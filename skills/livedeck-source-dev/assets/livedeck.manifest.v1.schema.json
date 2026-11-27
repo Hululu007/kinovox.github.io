@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://livedeck.app/schemas/livedeck.manifest.v1.schema.json",
+  "title": "LiveDeck Manifest v1",
+  "description": "Canonical schema for livedeck.manifest/v1 unified live & VOD subscription manifests.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "name", "items"],
+  "properties": {
+    "schema": {
+      "const": "livedeck.manifest/v1"
+    },
+    "id": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "author": { "type": ["string", "null"] },
+    "homepage": { "type": ["string", "null"] },
+    "updatedAt": { "type": ["string", "null"] },
+    "ttlSec": { "type": ["integer", "null"], "minimum": 0 },
+    "minAppVersion": { "type": ["string", "null"] },
+    "requiredPermissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["network:public", "network:lan", "storage", "auth:session", "local_proxy"]
+      }
+    },
+    "includes": {
+      "type": "array",
+      "maxItems": 16,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "mirrors": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "\\{url\\}" }
+    },
+    "network": { "$ref": "#/$defs/networkConfig" },
+    "resolvers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/resolverConfig" }
+    },
+    "adRules": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/adRuleConfig" }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/manifestItem" }
+    }
+  },
+  "$defs": {
+    "networkConfig": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "userAgent": { "type": ["string", "null"] },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "method": { "type": ["string", "null"] },
+        "query": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "body": {},
+        "cookies": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "proxy": { "type": ["string", "null"] },
+        "hosts": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "doh": { "type": ["string", "null"] },
+        "insecureTls": { "type": ["boolean", "null"] },
+        "followRedirects": { "type": ["boolean", "null"] },
+        "timeoutMs": { "type": ["integer", "null"], "minimum": 1 },
+        "retry": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "maxAttempts": { "type": ["integer", "null"], "minimum": 0 },
+            "backoffMs": { "type": ["integer", "null"], "minimum": 0 }
+          }
+        }
+      }
+    },
+    "resolverConfig": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "mode"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "mode": { "type": "string", "minLength": 1 },
+        "url": { "type": ["string", "null"] },
+        "method": { "type": ["string", "null"] },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "match": { "type": "array", "items": { "type": "string" } },
+        "blockUrlRegex": { "type": "array", "items": { "type": "string" } },
+        "userAgent": { "type": ["string", "null"] },
+        "timeoutMs": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "adRuleConfig": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "hosts": { "type": "array", "items": { "type": "string" } },
+        "itemIds": { "type": "array", "items": { "type": "string" } },
+        "stripDiscontinuity": { "type": ["boolean", "null"] },
+        "stripOffHostSegments": { "type": ["boolean", "null"] },
+        "segmentUrlRegex": { "type": "array", "items": { "type": "string" } },
+        "maxSuspectSegmentSec": { "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "configField": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["key", "label", "type"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+        "label": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "string",
+          "enum": ["text", "secret", "bool", "number", "select"]
+        },
+        "default": {},
+        "options": { "type": "array", "items": { "type": "string" } },
+        "maxLength": { "type": ["integer", "null"], "minimum": 1, "maximum": 4096 },
+        "required": { "type": ["boolean", "null"] }
+      }
+    },
+    "manifestItem": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "name", "driver", "capabilities", "source"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "driver": {
+          "type": "string",
+          "enum": ["angellive_zip", "playlist", "cms", "t4", "script_js", "http_api"]
+        },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": ["live", "vod", "danmaku", "subtitle", "discover"]
+          }
+        },
+        "requiredPermissions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["network:public", "network:lan", "storage", "auth:session", "local_proxy"]
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "url": { "type": ["string", "null"] },
+            "urls": { "type": "array", "items": { "type": "string" } },
+            "format": { "type": ["string", "null"], "enum": ["auto", "js", "zip", null] },
+            "entry": { "type": ["string", "null"] },
+            "version": { "type": ["string", "null"] },
+            "sha256": { "type": ["string", "null"], "pattern": "^[A-Fa-f0-9]{64}$" },
+            "minAppVersion": { "type": ["string", "null"] }
+          }
+        },
+        "network": { "$ref": "#/$defs/networkConfig" },
+        "configSchema": {
+          "type": "array",
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/configField" }
+        },
+        "config": { "type": "object" },
+        "vod": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "searchable": { "type": ["boolean", "null"] },
+            "quickSearch": { "type": ["boolean", "null"] },
+            "filterable": { "type": ["boolean", "null"] },
+            "categories": { "type": "array", "items": { "type": "string" } },
+            "resolverIds": { "type": "array", "items": { "type": "string" } },
+            "danmakuIds": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "danmaku": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "protocol": { "type": ["string", "null"] },
+            "format": { "type": ["string", "null"] },
+            "priority": { "type": ["integer", "null"] },
+            "autoMatch": { "type": ["boolean", "null"] }
+          }
+        },
+        "extensions": { "type": "object" }
+      }
+    }
+  }
+}

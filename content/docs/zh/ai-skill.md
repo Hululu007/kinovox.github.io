@@ -61,17 +61,22 @@ Copy-Item -Recurse -Force "$env:TEMP\livedeck-docs\skills\livedeck-source-dev" "
 
 ## 3. Skill 内部结构
 
-遵循渐进式披露规范，Skill 本体保持精简高效，详细规格放在按需读取的参考文件中：
+遵循渐进式披露规范，`SKILL.md` 仅保留核心决策矩阵与避坑契约，详细规格与完整可运行示例按专题拆分在 `references/` 与 `assets/` 中：
 
 ```text
 skills/livedeck-source-dev/
-├── SKILL.md                          # 触发规则、Driver 决策树与核心避坑契约
+├── SKILL.md                                  # 触发规则、Driver 矩阵与核心避坑契约
 ├── references/
-│   ├── manifest-v1.md                # livedeck.manifest/v1 全字段精简速查
-│   ├── host-sdk.md                   # QuickJS 全局对象与 Host.* 全部 API 签名
-│   └── migration-cheatsheet.md       # Python / TVBox / drpy / CMS 迁移映射表
+│   ├── manifest-v1.md                        # livedeck.manifest/v1 全字段、继承、去广告与错误码
+│   ├── vod-scripting-and-examples.md         # LiveDeckVod 8 个接口契约 + 5 套可运行完整示例
+│   ├── live-angellive.md                     # AngelLive ZIP / plugins.json、9 个方法与登录态
+│   ├── danmaku.md                            # VOD 弹幕三层解析 + Live WebSocket plugin_js_v1
+│   ├── iptv-playlist.md                      # M3U / M3U8 / #genre# TXT 指令与容错合并规范
+│   ├── host-sdk.md                           # QuickJS 沙箱配额与 Host.* 全量 API 签名
+│   └── migration-cheatsheet.md               # Python / drpy2 / MacCMS / T4 / SimpleLive 迁移对照
 └── assets/
-    └── livedeck-sdk.d.ts             # TypeScript 类型定义（供静态检查与补全）
+    ├── livedeck-sdk.d.ts                     # TypeScript SDK 完整类型声明
+    └── livedeck.manifest.v1.schema.json      # livedeck.manifest/v1 JSON Schema 校验文件
 ```
 
 ## 4. 实战提问词模板

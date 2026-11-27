@@ -37,15 +37,22 @@ Copy `skills/livedeck-source-dev` into your tool's global or project directory:
 
 ## 3. What's Inside the Skill
 
+Designed for progressive disclosure — `SKILL.md` stays concise with the driver matrix and non-negotiable runtime invariants, while full specifications and runnable templates live in focused modules:
+
 ```text
 skills/livedeck-source-dev/
-├── SKILL.md                          # Driver selection tree, runtime contracts & pitfalls
+├── SKILL.md                                  # Driver matrix, runtime invariants & routing table
 ├── references/
-│   ├── manifest-v1.md                # Compact livedeck.manifest/v1 schema reference
-│   ├── host-sdk.md                   # QuickJS globals & Host.* API signatures
-│   └── migration-cheatsheet.md       # Python / TVBox / drpy / CMS mapping tables
+│   ├── manifest-v1.md                        # Exhaustive livedeck.manifest/v1 spec, adRules & errors
+│   ├── vod-scripting-and-examples.md         # LiveDeckVod 8-method contract + 5 runnable examples
+│   ├── live-angellive.md                     # AngelLive ZIP / plugins.json, 9 hooks & auth sessions
+│   ├── danmaku.md                            # VOD 3-tier danmaku + Live WebSocket plugin_js_v1
+│   ├── iptv-playlist.md                      # M3U / M3U8 / #genre# TXT directives & failover rules
+│   ├── host-sdk.md                           # QuickJS sandbox quotas & complete Host.* APIs
+│   └── migration-cheatsheet.md               # Python / drpy2 / MacCMS / T4 / SimpleLive mapping
 └── assets/
-    └── livedeck-sdk.d.ts             # TypeScript SDK definitions
+    ├── livedeck-sdk.d.ts                     # Complete TypeScript SDK declarations
+    └── livedeck.manifest.v1.schema.json      # livedeck.manifest/v1 JSON Schema
 ```
 
 ## 4. Prompt Recipes
