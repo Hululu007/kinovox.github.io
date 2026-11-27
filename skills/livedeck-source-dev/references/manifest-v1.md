@@ -4,7 +4,7 @@ Every field below maps 1:1 to `livedeck-manifest` (`schema.rs`). Unknown JSON fi
 
 ## 1. Root Manifest (`RawManifest`)
 
-Max payload size: **2 MB** (`ManifestTooLarge`).
+Max payload size: **4 MB** (`ManifestTooLarge`).
 
 ```jsonc
 {
@@ -206,7 +206,7 @@ Applies automatic HLS playlist filtering before playback:
 | :--- | :--- |
 | `INVALID_MANIFEST` | Generic structural/parse failure |
 | `INVALID_JSON` | Malformed JSON syntax |
-| `MANIFEST_TOO_LARGE` | File exceeds 2 MB cap |
+| `MANIFEST_TOO_LARGE` | File exceeds 4 MB cap |
 | `INVALID_SCHEMA` | `schema` !== `"livedeck.manifest/v1"` |
 | `MISSING_REQUIRED_FIELD` | Missing `schema`, `id`, `name`, or item fields |
 | `INVALID_IDENTIFIER` | ID fails `[a-zA-Z0-9._-]`, length 1–128, or reserved `playlist:` |

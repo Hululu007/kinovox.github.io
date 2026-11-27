@@ -143,3 +143,4 @@ const results = await Host.http.batch([
 | `Host.ws.open({ url, headers? })` | 发起受 SSRF 校验的 WebSocket 连接，返回 `{ id, onMessage, send, close }` |
 | `Host.runtime.inflateZlib / inflateGzip / decompressGzip` | AngelLive 兼容二进制解压入口 |
 | `Host.makeError(code, message, context?)` / `Host.raise(...)` | 构造并抛出标准化插件错误 |
+| `console.log / info / warn / error / debug` | 实时写入 `<data_dir>/cache/diagnostic.log`（单文件 10 MB 上限，重启覆写） |

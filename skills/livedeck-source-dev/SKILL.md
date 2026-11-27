@@ -30,8 +30,9 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 4. **Proxy scheme**: Always return `livedeck-proxy://<path>?url=...` (never `plugin_proxy://`) from `play()` when headers, TS ad-stripping, or PNG header removal (`stripImageHeader: true`) are needed.
 5. **Fail-closed `requiredPermissions`**: Unknown permission strings mark an item `blocked_by_security`. Only use `"network:public"`, `"network:lan"`, `"storage"`, `"auth:session"`, `"local_proxy"`.
 6. **Valid identifiers**: Top-level `id`, `item.id`, `resolver.id`, `adRule.id` must be 1–128 chars matching `[a-zA-Z0-9._-]`. **Never** start a JS plugin `pluginId` with `"playlist:"` (reserved for IPTV).
-7. **Sync exports only**: VOD (`LiveDeckVod`), Live (`LiveParsePlugin`), and Danmaku (`plugin_js_v1`) hooks are called **synchronously** from Rust/QuickJS; do not return unresolved `Promise`s from entry methods.
-8. **Bundle & text limits**: Max manifest size **2 MB**; max single JS **4 MB**; max ZIP **16 MB**; max `Host.cache` **256 keys / 8 MB** total. Never leave unencrypted keys in shared repos without marking secret fields as `type: "secret"` in `configSchema`.
+7. **Sync or `async` exports (never hang)**: VOD (`LiveDeckVod`), Live (`LiveParsePlugin`), and Danmaku (`plugin_js_v1`) hooks support both synchronous returns and `async`/Promise exports (microtask pump runs up to 20,000 jobs). Never leave unresolved promises or infinite loops.
+8. **Bundle & text limits**: Max manifest size **4 MB**; max single JS **4 MB**; max ZIP **16 MB** (max 128 files); max `Host.cache` **256 keys / 8 MB** total. Never leave unencrypted keys in shared repos without marking secret fields as `type: "secret"` in `configSchema`.
+9. **Diagnostics (`cache/diagnostic.log`)**: `console.log/info/warn/error/debug`, unhandled JS stack traces, and `Host.http` failures (`>= 400` or timeouts) write automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MB** cap, overwritten on app launch).
 
 ## 3. Progressive Routing (Load Only What You Need)
 

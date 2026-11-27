@@ -10,7 +10,7 @@ description: 详尽定义 livedeck.manifest/v1 清单的顶层与条目字段、
 
 ## 1. 顶层结构（RawManifest）
 
-清单文件必须为 UTF-8（解析器自动剥离 BOM）JSON 对象，单文件大小上限 **`2 MB`**（超过返回 `ManifestTooLarge`）。
+清单文件必须为 UTF-8（解析器自动剥离 BOM）JSON 对象，单文件大小上限 **`4 MB`**（超过返回 `ManifestTooLarge`）。
 
 | 字段 | 类型 | 必填 | 说明 |
 | :--- | :--- | :---: | :--- |

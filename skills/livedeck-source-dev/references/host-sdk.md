@@ -1,6 +1,6 @@
 # QuickJS Host SDK & Runtime Reference
 
-LiveDeck embeds QuickJS (`rquickjs`) with strict resource bounds and synchronous `Host.*` bridges implemented in Rust (`src/plugin_runtime/host_bridge.rs`). See [assets/livedeck-sdk.d.ts](../assets/livedeck-sdk.d.ts) for complete TypeScript declarations.
+LiveDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and native Rust bridges. See [assets/livedeck-sdk.d.ts](../assets/livedeck-sdk.d.ts) for full TypeScript definitions.
 
 ## 1. Execution Quotas & Globals
 
@@ -8,128 +8,64 @@ LiveDeck embeds QuickJS (`rquickjs`) with strict resource bounds and synchronous
 | :--- | :--- |
 | Heap Memory | **32 MB** per runtime instance |
 | Call Stack | **512 KB** max stack size |
-| Execution Timeout | **8 seconds** (VOD) · **5 seconds** (multi-source search budget) · **30 seconds** (Live) |
-| Worker Pool | Max **4** workers · **45 seconds** idle GC eviction |
-| Bundle Size | Max **4 MB** single `.js` · **16 MB** `.zip` archive |
-| Module Loading (`require`) | Synchronous CommonJS `require("./mod.js")`, strictly jailed inside ZIP root (4 MB file cap) |
-| Cache (`Host.cache`) | Max **256** keys · **8 MB** aggregate value budget (process-memory LRU/TTL) |
-| Available Web/JS Globals | `globalThis`, `window` (`=== globalThis`), `self`, `console` (`log`/`info`/`warn`/`error`/`debug`), `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams` |
-| **Unavailable** Globals | `fetch`, `XMLHttpRequest`, `setTimeout`, `setInterval`, `Promise` network I/O, `document`, `localStorage`, Node `fs`/`Buffer`/`process` |
+| Execution Timeout | **8s** VOD (**5s** aggregated search budget) · **30s** Live |
+| Worker Pool | Max **4** workers · **45s** idle GC eviction |
+| Bundle Size | Max **4 MB** single `.js` · **16 MB** `.zip` (**128** files) · **4 MB** manifest |
+| Module Loading (`require`) | Synchronous CommonJS `require("./mod.js")`, jailed inside package root (`<= 4 MB` `.js`/`.json` only) |
+| Cache (`Host.cache`) | Max **256** keys · **8 MB** aggregate value budget (process-memory TTL LRU) |
+| Globals | `window === self === globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, `require` |
+| Diagnostic Logging | `console.log / info / warn / error / debug` + uncaught JS stack traces -> `<data_dir>/cache/diagnostic.log` (**10 MB** cap, overwritten on launch) |
 
 ---
 
-## 2. `Host.capabilities` & `Host.runtime`
-
-- **`Host.capabilities.has(name: string): boolean`** — check before using gated features (`"http"`, `"html"`, `"xml"`, `"crypto"`, `"codec"`, `"text"`, `"cache"`, `"storage"`, `"session"`, `"ws"`, `"zlib"`).
-- **`Host.runtime`**:
-  - `inflateZlib(base64Input: string): string` (returns Base64 of inflated bytes)
-  - `deflateZlib(base64Input: string): string`
-  - `gunzip(base64Input: string): string`
-  - `sleepMs(ms: number): void` (bounded short pause for rate-limited retries)
-
----
-
-## 3. `Host.http`
+## 2. `Host.http`
 
 > **CRITICAL**: `options.timeout` is in **seconds** (e.g. `timeout: 6`), NOT milliseconds!
 
-```ts
-interface HttpRequestOptions {
-  url: string;
-  method?: "GET" | "POST" | "PUT" | "DELETE" | "HEAD";
-  headers?: Record<string, string>;
-  body?: string;
-  bodyBase64?: string;
-  timeout?: number;              // SECONDS
-  followRedirects?: boolean;
-  responseType?: "text" | "base64";
-  charset?: string;              // e.g. "gbk", "gb18030", "utf-8"
-}
-```
-Helpers:
-- `Host.http.request(options) -> { status, url, headers, text, bodyBase64 }`
-- `Host.http.get(url, options?)`
-- `Host.http.post(url, body?, options?)`
-- `Host.http.postJson(url, payloadObj, options?)` — automatically serializes `payloadObj` and sets `Content-Type: application/json`.
-- `Host.http.postForm(url, formObj, options?)` — encodes `application/x-www-form-urlencoded`.
+- `Host.http.request(options) -> Promise<HostHttpResponse>`
+- `Host.http.get(url, options?)` / `post(url, body?, options?)` / `head(url, options?)`
+- `Host.http.batch(requests, concurrency = 4) -> Promise<Array<{ ok, response?, error? }>>`
+- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, timeout?, followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId? }`
+- Response (`HostHttpResponse`): `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>() }`
 
 ---
 
-## 4. `Host.html` & `Host.xml`
+## 3. `Host.html` & `Host.xml`
 
-Fast Rust HTML (`scraper`) and XML parsers — never write fragile giant regexes for DOM scraping:
+DOM snapshots return `{ tag, text, html, attrs }`:
 
-- `Host.html.queryAll(html, cssSelector)` -> `Array<{ text: string; html: string; attrs: Record<string, string> }>`
-- `Host.html.queryFirst(html, cssSelector)` -> `{ text, html, attrs } | null`
-- `Host.html.text(html, cssSelector)` -> `string`
-- `Host.html.texts(html, cssSelector)` -> `string[]`
-- `Host.html.attr(html, cssSelector, attrName)` -> `string`
-- `Host.html.attrs(html, cssSelector, attrName)` -> `string[]`
-- `Host.xml.toJson(xmlStr)` -> parsed JSON value (`object` / `array`)
+- **CSS**: `select(html, sel)`, `selectAll(html, sel)`, `selectTexts(html, sel)`, `selectAttrs(html, sel, attr)`, `text(html, sel)`, `attr(html, sel, attr)`, `rawHtml(html, sel)`
+- **XPath**: `xpath(html, expr)`, `xpathOne(html, expr)`, `xpathNodes(html, expr)`
+- **`drpy` rules**: `pdfa(html, rule)`, `pdfh(html, rule)`, `pd(html, rule, baseUrl?)` (`&&` chaining, `Text`, `Html`, attributes)
+- **XML**: `Host.xml.select`, `selectAll`, `xpath`, `xpathOne`, `xpathNodes`, `toJson(xml)`
 
 ---
 
-## 5. `Host.crypto` & `Host.codec`
+## 4. `Host.crypto` & `Host.codec`
 
 ### `Host.crypto`
-- `md5Hex(str: string): string`
-- `sha1Hex(str: string): string`
-- `sha256Hex(str: string): string`
-- `hmacSha256Hex(key: string, data: string): string`
-- `hmacSha256Base64(key: string, data: string): string`
-- `aesCbcEncryptBase64(plainText: string, key: string, iv: string): string`
-- `aesCbcDecryptBase64(cipherBase64: string, key: string, iv: string): string`
-- `aesEcbEncryptBase64(plainText: string, key: string): string`
-- `aesEcbDecryptBase64(cipherBase64: string, key: string): string`
-- `randomHex(byteLen: number): string`
+- `md5(input)` / `sha1(input)` / `sha256(input)` / `sha512(input)`
+- `hmac(algo: "md5"|"sha1"|"sha256"|"sha512", key, data)`
+- `aesEncrypt(opts)` / `aesDecrypt(opts)` (`mode`: `"cbc"|"ecb"|"ctr"|"gcm"`, `padding`: `"pkcs7"|"pkcs5"|"zero"|"none"`, `aad?`, `*Encoding`: `"utf8"|"base64"|"base64url"|"hex"`)
+- `desEncrypt(opts)` / `desDecrypt(opts)` / `tripleDesEncrypt(opts)` / `tripleDesDecrypt(opts)`
+- `rsaEncrypt(opts)` / `rsaDecrypt(opts)` / `rsaPublicDecrypt(opts)`
+- `rc4(key, data, opts?)`, `randomBytes(len, outputEncoding?)`, `uuid()`
+- `base64Encode(in)` / `base64Decode(in)` / `base64DecodeBytes(in)` / `base64UrlEncode(in)` / `base64UrlDecode(in)` / `hexEncode(in)` / `hexDecode(in)`
 
 ### `Host.codec`
-- `base64Encode(str: string): string` / `base64Decode(b64: string): string`
-- `base64EncodeBytes(bytes: Uint8Array): string` / `base64DecodeBytes(b64: string): Uint8Array`
-- `hexEncode(str: string): string` / `hexDecode(hex: string): string`
-- `urlEncode(str: string): string` / `urlDecode(str: string): string`
+- `gzipCompress(in)` / `gzipDecompress(in)` / `zlibCompress(in)` / `zlibDecompress(in)` / `deflateCompress(in)` / `deflateDecompress(in)` -> `number[]`
+- `decodeText(bin, encoding = "utf-8")` / `encodeText(str, encoding = "utf-8")` (`gbk`, `gb18030`, `big5`, `utf-8`)
+- `urlEncode(str)` / `urlDecode(str)`
 
 ---
 
-## 6. `Host.text` (VOD & Scraper Helpers)
+## 5. `Host.text`, `Host.cache`, `Host.storage`, `Host.session`, `Host.time`, `Host.runtime`, `Host.ws`, Errors
 
-- `Host.text.extractJson(htmlOrScript: string, varName?: string): any | null` — safely extracts `var player_aaaa = {...}` or first balanced JSON object without regex backtracking!
-- `Host.text.parseDelimitedSources(playFrom: string, playUrl: string): SdkVodPlaySource[]` — splits MacCMS `$$$` play sources and `#` / `$` episodes (`"线路1$$$线路2"`, `"第1集$url1#第2集$url2$$$..."`) directly into normalized `playSources`.
-- `Host.text.cleanHtml(str: string): string` — strips tags & decodes HTML entities cleanly.
-- `Host.text.regexFirst(input: string, pattern: string): string | null`
-- `Host.text.regexAll(input: string, pattern: string): string[][]`
-
----
-
-## 7. `Host.cache`, `Host.storage`, `Host.session` & `Host.time`
-
-- **`Host.cache`** (volatile RAM cache, 256 keys / 8 MB cap):
-  - `get(key: string): string | null`
-  - `set(key: string, value: string, ttlSec?: number): void`
-  - `delete(key: string): void`
-  - `clear(): void`
-- **`Host.storage`** (requires `"storage"` permission; persisted on disk per source ID):
-  - `get(key: string): string | null`
-  - `set(key: string, value: string): void`
-  - `delete(key: string): void`
-- **`Host.session`** (requires `"auth:session"` permission):
-  - `getCookie(domainOrKey?: string): string | null`
-  - `getAccount(): { uid?: string; name?: string; token?: string; cookies?: Record<string, string> } | null`
-- **`Host.time`**:
-  - `nowMs(): number`
-  - `unix(): number` (integer seconds)
-  - `isoNow(): string`
-
----
-
-## 8. `Host.makeError` & `Host.raise`
-
-Use structured errors so LiveDeck displays clear actionable feedback instead of opaque panics:
-```javascript
-// Standard codes: NETWORK_ERROR | TIMEOUT | INVALID_RESPONSE | PARSE_FAILED |
-// NOT_FOUND | AUTH_FAILED | RATE_LIMITED | BLOCKED | UNSUPPORTED |
-// PLUGIN_ERROR | PROXY_ERROR | INVALID_ARGUMENT
-if (res.status === 401 || res.status === 403) {
-  Host.raise("AUTH_FAILED", "Cookie expired; please re-login in Source Settings");
-}
-```
+- **`Host.text`**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `parseDelimitedSources(playFrom, playUrl)`
+- **`Host.cache`** (in-memory, 256 keys / 8 MB): `get(key)`, `set(key, value, ttlSec = 300)`, `del(key)`
+- **`Host.storage`** (requires `"storage"`): `get(key)`, `set(key, value)` (per-plugin persistent disk JSON KV)
+- **`Host.session`** (requires `"auth:session"`): `getCookieHeader(platformId?)`, `seedTransactionCookies(txId, cookies, scope?)`
+- **`Host.time`**: `nowMillis()`, `sleep(ms)`
+- **`Host.runtime`**: `inflateZlib(bytesOrBase64)`, `inflateGzip(bytesOrBase64)`, `decompressGzip(bytesOrBase64)`, `loadBuiltinScript(name)`
+- **`Host.ws`**: `open({ url, headers? }) -> Promise<{ id, onMessage, send, close }>`
+- **Errors**: `throw Host.makeError(code, msg, context?)` or `Host.raise(code, msg, context?)`

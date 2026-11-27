@@ -1,35 +1,25 @@
 # Danmaku Architecture (VOD Timeline + Live WebSocket `plugin_js_v1`)
 
-LiveDeck splits danmaku into two cleanly decoupled protocols:
-1. **VOD Danmaku** (time-coded comments attached to a VOD episode)
+LiveDeck separates danmaku into two cleanly decoupled protocols:
+1. **VOD Danmaku** (time-coded comments synced to VOD playback)
 2. **Live Danmaku** (real-time WebSocket chat stream via `plugin_js_v1` callbacks)
 
 ---
 
 ## 1. VOD Danmaku (3-Tier Resolution Order)
 
-When playing a VOD episode, LiveDeck resolves comments in priority order:
-1. **`play()` inline `danmakuTracks`**: `SdkVodMediaPlayResult.danmakuTracks` returned directly by the VOD plugin.
-2. **Plugin `danmaku(ctx, params)` hook**: invoked on the VOD plugin itself if defined.
-3. **Linked `http_api` / `script_js` danmaku items**: resolved across IDs listed in `item.vod.danmakuIds` (sorted by `danmaku.priority`, descending).
+1. **`play()` inline `danmakuTracks`**: returned directly on `SdkMediaPlayResult`.
+2. **Plugin hooks `searchDanmaku` / `getDanmaku`**: invoked on the VOD/danmaku JS plugin.
+3. **Linked `http_api` / `script_js` danmaku items**: resolved across `item.vod.danmakuIds` (sorted by `danmaku.priority` desc).
 
 ### Supported VOD Formats & Normalized Shape
 | `format` | Expected Payload |
 | :--- | :--- |
-| `bilibili_xml` | Standard `<i ...><d p="timeSec,mode,fontSize,colorInt,ts,pool,uid,id">text</d></i>` XML |
+| `bilibili_xml` | Standard `<i><d p="timeSec,mode,fontSize,colorInt,...">text</d></i>` XML |
 | `dandanplay_json` | `{ comments: [{ p: "12.5,1,16777215", m: "text" }] }` |
 | `dplayer_json` | `{ code: 0, data: [[12.5, 0, 16777215, "uid", "text"], ...] }` |
 
-Normalized `TimedDanmakuComment`:
-```ts
-{
-  timeSec: number,
-  text: string,
-  color?: string,      // hex "#ffffff" or normalized decimal
-  mode?: "scroll" | "top" | "bottom",
-  user?: string
-}
-```
+`SdkTimedDanmakuComment`: `{ timeSec: number, mode?: 0|1|2, color?: number, text: string }`.
 
 ### A. Manifest-Only `danmu_api` (`driver: "http_api"`)
 ```json
@@ -40,40 +30,33 @@ Normalized `TimedDanmakuComment`:
   "capabilities": ["danmaku"],
   "requiredPermissions": ["network:lan", "network:public"],
   "source": { "url": "http://127.0.0.1:9321/api/v2", "format": "auto" },
-  "danmaku": {
-    "protocol": "danmu_api",
-    "format": "dandanplay_json",
-    "priority": 100,
-    "autoMatch": true
-  }
+  "danmaku": { "protocol": "danmu_api", "format": "dandanplay_json", "priority": 100, "autoMatch": true }
 }
 ```
-And bind it from any VOD item:
-```json
-"vod": {
-  "searchable": true,
-  "danmakuIds": ["danmu.api.local"]
-}
-```
+Bind via `"vod": { "danmakuIds": ["danmu.api.local"] }` on any VOD item.
 
-### B. Custom VOD Danmaku Searcher (`driver: "script_js"`, `capabilities: ["danmaku"]`)
+### B. Custom VOD Danmaku Hooks (`searchDanmaku` + `getDanmaku`)
 ```javascript
 globalThis.LiveDeckVod = {
-  danmaku: function (ctx, params) {
-    var title = (params && params.title) || "";
-    if (!title) return [];
-    var search = JSON.parse(Host.http.get(
-      ctx.baseUrl + "/api/v2/search/episodes?anime=" + encodeURIComponent(title),
-      { timeout: 5 }
-    ).text);
-    var firstEp = search.animes && search.animes[0] && search.animes[0].episodes && search.animes[0].episodes[0];
-    if (!firstEp) return [];
-    return [{
-      id: String(firstEp.episodeId),
-      name: search.animes[0].animeTitle + " - " + firstEp.episodeTitle,
-      format: "dandanplay_json",
-      url: ctx.baseUrl + "/api/v2/comment/" + firstEp.episodeId + "?withRelated=true"
-    }];
+  async searchDanmaku({ keyword, config }) {
+    const res = await Host.http.get(config.danmuBase + "/api/v2/search/episodes", {
+      params: { anime: keyword },
+      timeout: 5
+    });
+    const list = [];
+    for (const a of (res.json().animes || [])) {
+      for (const ep of (a.episodes || [])) {
+        list.push({ episodeId: String(ep.episodeId), animeTitle: a.animeTitle, episodeTitle: ep.episodeTitle });
+      }
+    }
+    return { matches: list };
+  },
+
+  async getDanmaku({ episodeId, config }) {
+    return {
+      url: config.danmuBase + "/api/v2/comment/" + encodeURIComponent(episodeId) + "?withRelated=true",
+      format: "dandanplay_json"
+    };
   }
 };
 ```
@@ -82,71 +65,55 @@ globalThis.LiveDeckVod = {
 
 ## 2. Live WebSocket Danmaku (`plugin_js_v1`)
 
-Live platforms run stateful WebSocket connections managed in Rust, calling 5 synchronous JS callbacks per session:
+When `LiveParsePlugin.getDanmaku({ roomId, userId })` returns `runtime: { driver: "plugin_js_v1" }`, Rust owns the native WebSocket I/O + heartbeat timer and invokes 5 callbacks inside the plugin context:
 
-| Callback | Signature | Return | Purpose |
-| :--- | :--- | :--- | :--- |
-| `createDanmakuSession` | `(args)` | `{ url, headers?, heartbeatIntervalMs?, timeoutMs? }` | Compute WS URL + headers from `detail.danmakuData` |
-| `onDanmakuOpen` | `(sessionCtx)` | `{ sendFrames: Frame[] }` | Initial auth/join-room handshake frame(s) |
-| `onDanmakuFrame` | `(sessionCtx, frame)` | `{ messages?: DanmakuMessage[], sendFrames?: Frame[], close?: boolean }` | Decode incoming `text` or `base64` binary packet into chat messages |
-| `onDanmakuTick` | `(sessionCtx)` | `{ sendFrames?: Frame[] }` | Periodic heartbeat packet |
-| `destroyDanmakuSession` | `(sessionCtx)` | `void` | Release JS-side session buffers |
+| Callback | Input Payload | Returned Step Output |
+| :--- | :--- | :--- |
+| `createDanmakuSession` | `{ protocolId, protocolVersion, roomId, userId, args, headers, transport }` | `{ state, writes?, timer?, messages? }` |
+| `onDanmakuOpen` | `{ state, ... }` | `{ state, writes?, timer?, messages? }` (join frame + `{ mode: "heartbeat"\|"off", intervalMs }`) |
+| `onDanmakuFrame` | `{ state, kind: "binary"\|"text", bytesBase64?, text? }` | `{ state, writes?, messages? }` |
+| `onDanmakuTick` | `{ state }` | `{ state, writes?, timer? }` (keepalive heartbeat packet) |
+| `destroyDanmakuSession` | `{ state }` | `void` |
 
-### `Frame` & `DanmakuMessage` Shapes
-- **Outgoing `Frame`**: `{ type: "text", data: "..." }` OR `{ type: "binary", dataBase64: "..." }`
-- **Incoming `frame`**: `{ type: "text" | "binary", text?: string, dataBase64?: string }`
-- **`DanmakuMessage`**:
-  ```ts
-  {
-    nickname?: string,   // legacy alias userName also accepted
-    text: string,
-    color?: string,      // "#RRGGBB"
-    image?: string,      // optional sticker/badge URL
-    segments?: Array<
-      | { type: "text"; text: string }
-      | { type: "emoji"; url: string; alt?: string }
-    >
-  }
-  ```
+- **`writes`**: `Array<{ kind: "binary" | "text", bytesBase64?: string, text?: string }>`
+- **`DanmakuMessage`**: `{ nickname?: string, userName?: string, text: string, color?: string | number, image?: { url, alt?, width?, height? }, segments?: Array<{ type: "text"|"image", text?, url?, alt? }> }`
 
-### Complete Runnable Live `plugin_js_v1` Example (Binary Header + Zlib Inflate)
+### Complete Runnable Live `plugin_js_v1` Example (Binary Header + `Host.runtime.inflateZlib`)
 
 ```javascript
 (function (global) {
   "use strict";
 
   function encodePacket(op, jsonObj) {
-    var payload = new TextEncoder().encode(JSON.stringify(jsonObj));
-    var totalLen = 16 + payload.length;
-    var buf = new Uint8Array(totalLen);
-    var dv = new DataView(buf.buffer);
-    dv.setUint32(0, totalLen, false); // packet length (BE)
-    dv.setUint16(4, 16, false);       // header length
-    dv.setUint16(6, 1, false);        // protocol ver
-    dv.setUint32(8, op, false);       // opcode: 7=auth, 2=heartbeat
-    dv.setUint32(12, 1, false);       // seq
+    const payload = Host.codec.encodeText(JSON.stringify(jsonObj), "utf-8");
+    const totalLen = 16 + payload.length;
+    const buf = new Uint8Array(totalLen);
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(0, totalLen, false);
+    dv.setUint16(4, 16, false);
+    dv.setUint16(6, 1, false);
+    dv.setUint32(8, op, false); // 7=auth, 2=heartbeat
+    dv.setUint32(12, 1, false);
     buf.set(payload, 16);
-    return Host.codec.base64EncodeBytes(buf);
+    return Host.crypto.base64Encode(buf);
   }
 
   function decodePackets(rawBytes, outMessages) {
-    var offset = 0;
-    var dv = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
+    let offset = 0;
+    const dv = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
     while (offset + 16 <= rawBytes.length) {
-      var pktLen = dv.getUint32(offset, false);
-      var hdrLen = dv.getUint16(offset + 4, false);
-      var proto = dv.getUint16(offset + 6, false);
-      var op = dv.getUint32(offset + 8, false);
+      const pktLen = dv.getUint32(offset, false);
+      const hdrLen = dv.getUint16(offset + 4, false);
+      const proto = dv.getUint16(offset + 6, false);
+      const op = dv.getUint32(offset + 8, false);
       if (pktLen < 16 || offset + pktLen > rawBytes.length) break;
 
-      var bodySlice = rawBytes.subarray(offset + hdrLen, offset + pktLen);
+      const bodySlice = rawBytes.subarray(offset + hdrLen, offset + pktLen);
       if (proto === 2) {
-        // Compressed batch -> inflate with Rust Host.runtime.inflateZlib
-        var b64 = Host.codec.base64EncodeBytes(bodySlice);
-        var inflated = Host.codec.base64DecodeBytes(Host.runtime.inflateZlib(b64));
+        const inflated = new Uint8Array(Host.runtime.inflateZlib(Array.from(bodySlice)));
         decodePackets(inflated, outMessages);
       } else if (op === 5) {
-        var json = JSON.parse(new TextDecoder("utf-8").decode(bodySlice));
+        const json = JSON.parse(Host.codec.decodeText(bodySlice, "utf-8"));
         if (json.cmd === "DANMU_MSG") {
           outMessages.push({
             nickname: json.user || "观众",
@@ -159,32 +126,32 @@ Live platforms run stateful WebSocket connections managed in Rust, calling 5 syn
     }
   }
 
-  global.createDanmakuSession = function (args) {
+  global.createDanmakuSession = function (desc) {
+    return { state: { roomId: Number(desc.roomId || 0), token: String((desc.args && desc.args.token) || "") } };
+  };
+
+  global.onDanmakuOpen = function (ctx) {
     return {
-      url: args.wsUrl || "wss://chat.example.com/ws",
-      headers: { Origin: "https://live.example.com" },
-      heartbeatIntervalMs: 30000
+      state: ctx.state,
+      writes: [{ kind: "binary", bytesBase64: encodePacket(7, { roomid: ctx.state.roomId, key: ctx.state.token }) }],
+      timer: { mode: "heartbeat", intervalMs: 30000 }
     };
   };
 
-  global.onDanmakuOpen = function (sessionCtx) {
-    var auth = {
-      roomid: Number(sessionCtx.args.roomId || 0),
-      key: String(sessionCtx.args.token || "")
+  global.onDanmakuTick = function (ctx) {
+    return {
+      state: ctx.state,
+      writes: [{ kind: "binary", bytesBase64: encodePacket(2, {}) }]
     };
-    return { sendFrames: [{ type: "binary", dataBase64: encodePacket(7, auth) }] };
   };
 
-  global.onDanmakuTick = function () {
-    return { sendFrames: [{ type: "binary", dataBase64: encodePacket(2, {}) }] };
-  };
-
-  global.onDanmakuFrame = function (_sessionCtx, frame) {
-    if (frame.type !== "binary" || !frame.dataBase64) return {};
-    var bytes = Host.codec.base64DecodeBytes(frame.dataBase64);
-    var messages = [];
-    decodePackets(bytes, messages);
-    return { messages: messages };
+  global.onDanmakuFrame = function (ctx, frame) {
+    const messages = [];
+    if (frame.kind === "binary" && frame.bytesBase64) {
+      const bytes = new Uint8Array(Host.crypto.base64DecodeBytes(frame.bytesBase64));
+      decodePackets(bytes, messages);
+    }
+    return { state: ctx.state, messages: messages };
   };
 
   global.destroyDanmakuSession = function () {};

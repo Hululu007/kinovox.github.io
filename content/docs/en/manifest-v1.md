@@ -10,7 +10,7 @@ description: Complete schema for top-level and item fields, mirror failover, mod
 
 ## 1. Top-Level Fields (`RawManifest`)
 
-Manifest files must be UTF-8 JSON objects up to **`2 MB`**.
+Manifest files must be UTF-8 JSON objects up to **`4 MB`**.
 
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |

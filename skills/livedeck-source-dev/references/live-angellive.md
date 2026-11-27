@@ -1,52 +1,76 @@
 # Live Extensions (`angellive_zip` & `plugin_repo`) Complete Guide
 
-LiveDeck natively runs both **AngelLive JS bundles (`.zip`)** and **`plugin_repo` (`plugins.json`)** catalogs. QuickJS executes Live plugin calls with a **30s timeout**, **32 MB heap**, and **512 KB stack**.
+LiveDeck natively runs both **AngelLive JS bundles (`.zip`)** and **`plugin_repo` (`plugins.json`)** catalogs. QuickJS executes Live plugin calls with a **30s timeout**, **32 MB heap**, and **512 KB stack**, supporting both synchronous and `async`/Promise exports.
 
 ## 1. Distribution Formats
 
 ### A. Single ZIP Bundle (`driver: "angellive_zip"`, `source.format: "zip"`)
-Required files inside archive root (max **16 MB**):
+Required files inside archive root (max **16 MB**, **128** files):
 ```text
-sample-live-1.0.0.zip
+example-live-1.0.5.zip
 ├── manifest.json         # REQUIRED AngelLive plugin metadata
-├── index.js              # REQUIRED entry exporting globalThis.LiveParsePlugin (or exports)
-├── danmaku.js            # optional (or preloadScripts) plugin_js_v1 script
+├── index.js              # REQUIRED entry exporting globalThis.LiveParsePlugin (or module.exports)
+├── danmaku.js            # optional preloadScripts + plugin_js_v1 danmaku handler
 └── assets/
-    └── icon.png          # optional icon
+    └── icon.png          # optional icon referenced by manifest.icon
 ```
 
 **`manifest.json` inside `.zip`**:
 ```json
 {
-  "id": "example_live",
-  "name": "Example Live",
-  "version": "1.0.0",
+  "pluginId": "example-live",
+  "version": "1.0.5",
+  "apiVersion": 1,
   "entry": "index.js",
-  "minAppVersion": "0.9.0",
-  "preloadScripts": ["utils.js"],
-  "authMode": "platform_cookie",
-  "capabilities": ["live", "danmaku"],
-  "configSchema": [
-    { "key": "cookie", "label": "Account Cookie", "type": "secret", "default": "" }
-  ]
+  "preloadScripts": ["danmaku.js"],
+  "platform": "example",
+  "platformName": "示例直播",
+  "displayName": "示例直播插件",
+  "icon": "assets/icon.png",
+  "capabilities": {
+    "home": { "status": "available" },
+    "categories": { "status": "available" },
+    "search": { "status": "available" },
+    "danmaku": { "status": "available" }
+  }
 }
 ```
-> **Never** start `manifest.id` with `"playlist:"` — that prefix is reserved internally for IPTV instances.
+> **Never** start `pluginId` with `"playlist:"` — that prefix is reserved exclusively for IPTV instances.
 
 ### B. Multi-Plugin Repository (`plugins.json`)
-You can still publish an AngelLive repository index `plugins.json`, referenced by a `livedeck.manifest/v1` item or imported directly:
 ```json
 {
-  "name": "Community Live Plugins",
+  "apiVersion": 1,
+  "generatedAt": "2026-11-27T00:00:00Z",
+  "sourceName": "Example Live Plugins",
   "plugins": [
     {
-      "id": "example_live",
-      "name": "Example Live",
-      "version": "1.0.0",
-      "url": "https://cdn.example.com/live/example_live-1.0.0.zip",
-      "sha256": "e3b0c442...",
-      "icon": "https://cdn.example.com/live/example_live.png",
-      "description": "HD live platform plugin"
+      "pluginId": "example-live",
+      "version": "1.0.5",
+      "platform": "example",
+      "platformName": "示例直播",
+      "displayName": "示例直播插件",
+      "platformDescription": "HD live streams & real-time danmaku",
+      "changelog": ["1.0.5: Fixed stream playback signature"],
+      "zipURL": "https://cdn.example.com/example-live-1.0.5.zip",
+      "zipURLs": [
+        "https://cdn.example.com/example-live-1.0.5.zip",
+        "https://mirror.example.com/example-live-1.0.5.zip"
+      ],
+      "sha256": "<64-char lowercase hex SHA-256>",
+      "icon": "assets/icon.png",
+      "auth": {
+        "required": false,
+        "credentialKinds": ["cookie"],
+        "supportsStatusCheck": true,
+        "supportsValidation": true
+      },
+      "capabilities": {
+        "home": { "status": "available" },
+        "categories": { "status": "available" },
+        "search": { "status": "available" },
+        "danmaku": { "status": "available" }
+      }
     }
   ]
 }
@@ -56,87 +80,73 @@ You can still publish an AngelLive repository index `plugins.json`, referenced b
 
 ## 2. `LiveParsePlugin` 9-Method Contract
 
-All methods run synchronously on `globalThis.LiveParsePlugin`:
+Attach methods to `globalThis.LiveParsePlugin` (or `module.exports`). All methods take a single object payload and support sync or `async`/Promise returns:
 
-| Method | Signature | Returns |
+| Method | Payload | Expected Return |
 | :--- | :--- | :--- |
-| `getCategories` | `()` | `LiveCategory[]`: `[{ id, name, children: [{ id, parentId, name, pic? }] }]` |
-| `getRecommendRooms` | `(page: number)` | `LiveRoomListResult`: `{ hasMore: boolean, items: LiveRoomItem[] }` |
-| `getCategoryRooms` | `(category: { id, parentId?, name? }, page: number)` | `LiveRoomListResult` |
-| `searchRooms` | `(keyword: string, page: number)` | `LiveRoomListResult` |
-| `searchAnchors` | `(keyword: string, page: number)` | `LiveAnchorListResult`: `{ hasMore: boolean, items: LiveAnchorItem[] }` |
-| `getRoomDetail` | `(roomId: string)` | `LiveRoomDetail` (status, streamer info, cover, title, `danmakuData` / session seed) |
-| `getPlayQualities` | `(detail: LiveRoomDetail)` | `LivePlayQuality[]`: `[{ quality: string, data: unknown, sort?: number }]` |
-| `getPlayUrls` | `(detail: LiveRoomDetail, quality: LivePlayQuality)` | `{ urls: string[], headers?: Record<string, string> }` |
-| `getDanmakuArgs` | `(detail: LiveRoomDetail)` (or inside `detail.danmakuData`) | Parameters forwarded to WebSocket `plugin_js_v1` danmaku worker |
-
-### `LiveRoomItem` Fields
-```ts
-{
-  roomId: string,
-  title: string,
-  cover: string,
-  userName: string,
-  userAvatar?: string,
-  online?: number,
-  areaName?: string,
-  isLive?: boolean
-}
-```
+| `getHomeFeed` | `{}` | `{ schemaVersion, banners, sections: [{ id, title, items, seeAll? }] }` |
+| `getCategories` | `{}` | `Category[]`, where each item may include `subList: [{ id, parentId, name, pic? }]` |
+| `getRooms` | `{ id, parentId?, page }` | `RoomItem[]` OR `{ hasMore: boolean, rooms: RoomItem[] }` |
+| `search` | `{ keyword, page }` | `RoomItem[]` OR `{ hasMore: boolean, rooms: RoomItem[] }` |
+| `getRoomDetail` | `{ roomId, userId? }` | Standardized room detail object (`roomId`, `userId`, `title`, `cover`, `userName`, `status`, `isRecord`, `url`, `danmakuData`, etc.) |
+| `getPlayback` | `{ roomId, userId? }` | `[{ cdn, qualitys: [{ roomId, title, qn, url, liveCodeType, liveType, userAgent?, headers?, playbackHints? }] }]` |
+| `getLiveState` | `{ roomId, userId? }` | `{ state, rawState?, isLive? }` |
+| `resolveShare` | `{ shareCode }` | Standardized `RoomItem` or `{ roomId, ... }` |
+| `getDanmaku` | `{ roomId, userId? }` | `{ args, headers, transport: { url }, runtime: { driver: "plugin_js_v1" } }` |
 
 ---
 
-## 3. Authentication & `Host.session`
+## 3. Auth Sessions & AngelLive Cookie Envelope
 
-Declare `"auth:session"` in `requiredPermissions` inside the subscription manifest. Inside Live plugins:
+`Host.http.request` supports both flat parameters and the AngelLive **auth envelope**:
 
-- **`authMode: "platform_cookie"`**: reads user's logged-in platform cookies / QR session managed by LiveDeck's auth center (`Host.session.getCookie(name)` or injected `Host.session.getAccount()`).
-- **`authMode: "login_transaction"`**: multi-step QR / SMS / WebView login transaction persisted in encrypted app session store.
-- Always check `Host.capabilities.has("session")` before calling `Host.session.*`, and fall back gracefully to anonymous public APIs or throw an actionable message if login is required for 1080p/4K streams.
+```js
+const res = await Host.http.request({
+  platformId: "example-live",
+  authMode: "platform_cookie", // or "login_transaction" (with transactionId)
+  request: {
+    url: "https://live-api.example.com/v1/room/play",
+    method: "GET",
+    headers: { Referer: "https://live.example.com/" }
+  }
+});
+```
+- `"platform_cookie"`: auto-injects stored `Cookie` for `platformId` unless overridden.
+- `"login_transaction"`: merges temporary QR/WebView login transaction cookies + stored cookies, capturing `Set-Cookie` automatically.
+- Direct helpers: `Host.session.getCookieHeader(platformId?)` and `Host.session.seedTransactionCookies(txId, cookies, scope?)`.
 
 ---
 
 ## 4. Full Runnable AngelLive Plugin Bundle Example
 
-**`manifest.json`**:
-```json
-{
-  "id": "demo_stream",
-  "name": "Demo Stream",
-  "version": "1.0.0",
-  "entry": "index.js",
-  "capabilities": ["live", "danmaku"],
-  "authMode": "platform_cookie"
-}
-```
-
 **`index.js`**:
 ```javascript
+/// <reference path="../assets/livedeck-sdk.d.ts" />
 (function (global) {
   "use strict";
 
-  var API = "https://live-api.example.com";
+  const API = "https://live-api.example.com";
+  const ORIGIN = "https://live.example.com";
 
-  function requestJson(path, params) {
-    var query = "";
-    if (params) {
-      var qs = new URLSearchParams(params).toString();
-      if (qs) query = "?" + qs;
+  async function apiGet(path, params) {
+    const res = await Host.http.request({
+      platformId: "example-live",
+      authMode: "platform_cookie",
+      request: {
+        url: API + path,
+        method: "GET",
+        params: params || {},
+        headers: {
+          Referer: ORIGIN + "/",
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        },
+        timeout: 10
+      }
+    });
+    if (!res.ok) {
+      Host.raise("NETWORK_ERROR", "HTTP " + res.status + " on " + path);
     }
-    var cookie = Host.capabilities.has("session") && Host.session.getCookie
-      ? (Host.session.getCookie() || "")
-      : "";
-    var headers = {
-      "Referer": "https://live.example.com/",
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-    };
-    if (cookie) headers["Cookie"] = cookie;
-
-    var res = Host.http.get(API + path + query, { headers: headers, timeout: 10 });
-    if (res.status >= 400) {
-      throw new Error("Upstream HTTP " + res.status + " on " + path);
-    }
-    return JSON.parse(res.text);
+    return res.json();
   }
 
   function mapRoom(r) {
@@ -148,72 +158,62 @@ Declare `"auth:session"` in `requiredPermissions` inside the subscription manife
       userAvatar: String(r.avatar || ""),
       online: Number(r.hot || 0),
       areaName: String(r.area_name || ""),
+      liveStatus: r.live_status === 1 ? "living" : "offline",
       isLive: r.live_status === 1
     };
   }
 
   global.LiveParsePlugin = {
-    getCategories: function () {
-      var body = requestJson("/v1/categories");
-      return (body.data || []).map(function (parent) {
-        return {
-          id: String(parent.id),
-          name: String(parent.name),
-          children: (parent.subs || []).map(function (c) {
-            return {
-              id: String(c.id),
-              parentId: String(parent.id),
-              name: String(c.name),
-              pic: c.icon || ""
-            };
-          })
-        };
-      });
-    },
-
-    getRecommendRooms: function (page) {
-      var body = requestJson("/v1/rooms/recommend", { page: String(page || 1), size: "30" });
-      var list = (body.data && body.data.list) || [];
-      return { hasMore: Boolean(body.data && body.data.has_more), items: list.map(mapRoom) };
-    },
-
-    getCategoryRooms: function (category, page) {
-      var body = requestJson("/v1/rooms/by-cate", {
-        cateId: String(category.id),
-        page: String(page || 1),
-        size: "30"
-      });
-      var list = (body.data && body.data.list) || [];
-      return { hasMore: Boolean(body.data && body.data.has_more), items: list.map(mapRoom) };
-    },
-
-    searchRooms: function (keyword, page) {
-      var body = requestJson("/v1/search/rooms", { q: keyword, page: String(page || 1) });
-      var list = (body.data && body.data.list) || [];
-      return { hasMore: Boolean(body.data && body.data.has_more), items: list.map(mapRoom) };
-    },
-
-    searchAnchors: function (keyword, page) {
-      var body = requestJson("/v1/search/anchors", { q: keyword, page: String(page || 1) });
-      var list = (body.data && body.data.list) || [];
+    async getHomeFeed() {
+      const body = await apiGet("/v1/home");
       return {
-        hasMore: Boolean(body.data && body.data.has_more),
-        items: list.map(function (a) {
-          return {
-            roomId: String(a.room_id),
-            userName: String(a.anchor_name || ""),
-            avatar: String(a.avatar || ""),
-            liveStatus: a.live_status === 1
-          };
-        })
+        schemaVersion: 1,
+        banners: body.banners || [],
+        sections: (body.sections || []).map((s) => ({
+          id: String(s.id),
+          title: String(s.title),
+          items: (s.rooms || []).map(mapRoom),
+          seeAll: Boolean(s.hasMore)
+        }))
       };
     },
 
-    getRoomDetail: function (roomId) {
-      var body = requestJson("/v1/room/info", { roomId: String(roomId) });
-      var d = body.data || {};
+    async getCategories() {
+      const body = await apiGet("/v1/categories");
+      return (body.data || []).map((parent) => ({
+        id: String(parent.id),
+        name: String(parent.name),
+        subList: (parent.subs || []).map((c) => ({
+          id: String(c.id),
+          parentId: String(parent.id),
+          name: String(c.name),
+          pic: c.icon || ""
+        }))
+      }));
+    },
+
+    async getRooms({ id, parentId, page }) {
+      const body = await apiGet("/v1/rooms", {
+        cateId: String(id),
+        parentId: String(parentId || ""),
+        page: String(page || 1)
+      });
+      const list = (body.data && body.data.list) || [];
+      return { hasMore: Boolean(body.data && body.data.hasMore), rooms: list.map(mapRoom) };
+    },
+
+    async search({ keyword, page }) {
+      const body = await apiGet("/v1/search", { q: keyword, page: String(page || 1) });
+      const list = (body.data && body.data.list) || [];
+      return { hasMore: Boolean(body.data && body.data.hasMore), rooms: list.map(mapRoom) };
+    },
+
+    async getRoomDetail({ roomId }) {
+      const body = await apiGet("/v1/room/info", { roomId: String(roomId) });
+      const d = body.data || {};
       return {
         roomId: String(roomId),
+        userId: String(d.uid || ""),
         title: String(d.title || ""),
         cover: String(d.cover || ""),
         userName: String(d.anchor_name || ""),
@@ -221,7 +221,7 @@ Declare `"auth:session"` in `requiredPermissions` inside the subscription manife
         online: Number(d.hot || 0),
         status: d.live_status === 1,
         isRecord: false,
-        url: "https://live.example.com/" + roomId,
+        url: ORIGIN + "/" + roomId,
         introduction: String(d.notice || ""),
         danmakuData: {
           wsUrl: d.danmaku_ws || "wss://chat.example.com/ws",
@@ -231,42 +231,52 @@ Declare `"auth:session"` in `requiredPermissions` inside the subscription manife
       };
     },
 
-    getPlayQualities: function (detail) {
-      var body = requestJson("/v1/room/qualities", { roomId: String(detail.roomId) });
-      return (body.data || []).map(function (q, idx) {
-        return {
-          quality: String(q.label),   // e.g. "原画 1080P60", "高清 720P"
-          data: { qn: q.qn, streamId: q.stream_id },
-          sort: idx
-        };
-      });
+    async getPlayback({ roomId }) {
+      const body = await apiGet("/v1/room/playurl", { roomId: String(roomId) });
+      return (body.cdns || []).map((cdn) => ({
+        cdn: String(cdn.name || "默认线路"),
+        qualitys: (cdn.streams || []).map((q) => ({
+          roomId: String(roomId),
+          title: String(q.label || "原画 1080P"),
+          qn: Number(q.qn || 10000),
+          url: String(q.url),
+          liveCodeType: String(q.format || "flv"),
+          liveType: "example",
+          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          headers: { Referer: ORIGIN + "/" }
+        }))
+      }));
     },
 
-    getPlayUrls: function (detail, quality) {
-      var qData = quality && quality.data ? quality.data : {};
-      var body = requestJson("/v1/room/playurl", {
-        roomId: String(detail.roomId),
-        qn: String(qData.qn || 10000)
-      });
-      var cdns = (body.data && body.data.urls) || [];
+    async getLiveState({ roomId }) {
+      const body = await apiGet("/v1/room/state", { roomId: String(roomId) });
+      return { state: body.isLive ? "living" : "offline", rawState: body.rawStatus, isLive: Boolean(body.isLive) };
+    },
+
+    async resolveShare({ shareCode }) {
+      const m = String(shareCode || "").match(/live\.example\.com\/(\d+)/i);
+      const id = m ? m[1] : String(shareCode || "").trim();
+      return await this.getRoomDetail({ roomId: id });
+    },
+
+    async getDanmaku({ roomId, userId }) {
+      const detail = await this.getRoomDetail({ roomId, userId });
+      const d = detail.danmakuData || {};
       return {
-        urls: cdns,
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-          "Referer": "https://live.example.com/"
-        }
+        args: { roomId: String(roomId), token: String(d.token || "") },
+        headers: { Origin: ORIGIN },
+        transport: { url: d.wsUrl || "wss://chat.example.com/ws" },
+        runtime: { driver: "plugin_js_v1" }
       };
     }
   };
 })(globalThis);
 ```
 
-### Packaging & Verifying SHA-256
+### Packaging, SHA-256 & Log Debugging
 ```bash
-cd demo_stream
-zip -r ../demo_stream-1.0.0.zip manifest.json index.js
-sha256sum ../demo_stream-1.0.0.zip
-# Windows PowerShell:
-# Compress-Archive -Path manifest.json,index.js -DestinationPath ../demo_stream-1.0.0.zip -Force
-# Get-FileHash ../demo_stream-1.0.0.zip -Algorithm SHA256
+cd example-live
+zip -r ../example-live-1.0.5.zip manifest.json index.js danmaku.js assets/icon.png
+sha256sum ../example-live-1.0.5.zip
 ```
+`console.log / warn / error` and uncaught JS stack traces automatically land in `<data_dir>/cache/diagnostic.log` (**10 MB** cap, overwritten on app launch).

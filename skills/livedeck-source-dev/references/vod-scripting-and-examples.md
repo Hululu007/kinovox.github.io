@@ -1,61 +1,46 @@
 # VOD Scripting (`script_js`, `cms`, `t4`) & Complete Runnable Examples
 
-LiveDeck VOD supports zero-code drivers (`cms`, `t4`) and full QuickJS programmable plugins (`script_js`). In QuickJS VOD plugins, your script attaches exports to `globalThis.LiveDeckVod` (or `module.exports`). **Every method executes synchronously** inside the **8s VOD budget** (**5s** per-source during aggregated multi-source search).
+LiveDeck VOD supports zero-code drivers (`cms`, `t4`) and full QuickJS programmable plugins (`script_js`). Attach exports to `globalThis.LiveDeckVod` (or `module.exports`). Both **synchronous and `async`/Promise** exports run inside the **8s VOD budget** (**5s** per-source during aggregated multi-source search). See [assets/livedeck-sdk.d.ts](../assets/livedeck-sdk.d.ts) for exact TypeScript interfaces.
 
-## 1. `LiveDeckVod` Contract (8 Methods + Context)
+## 1. `LiveDeckVod` Contract (Single Payload Argument)
 
-Each method receives `(ctx: SdkVodContext, ...args)`:
+Every method receives a single payload object (including `config`, merged from `configSchema` defaults + user overrides + `item.config`):
 
-```ts
-ctx = {
-  sourceId: string,
-  baseUrl: string,
-  config: Record<string, unknown>,     // merged configSchema defaults + user overrides + item.config
-  userAgent: string,
-  headers: Record<string, string>,
-  timeoutMs: number
-}
-```
-
-| Method | Required? | Signature | Return Type |
+| Method | Required? | Payload | Return Shape |
 | :--- | :--- | :--- | :--- |
-| `init` | Optional | `(ctx)` | `void` (hydrate keys, validate config) |
-| `home` | **Required** | `(ctx)` | `{ categories: SdkVodCategory[], filters?: Record<string, SdkVodFilterGroup[]>, list: SdkVodItem[] }` |
-| `category` | **Required** | `(ctx, tid: string, page: number, filters?: Record<string, string>)` | `SdkVodPage` (`{ page, pageCount, limit, total, list }`) |
-| `detail` | **Required** | `(ctx, vodId: string)` | `SdkVodDetail` (includes `playSources: SdkVodPlaySource[]`) |
-| `search` | Recommended | `(ctx, keyword: string, page: number, quick?: boolean)` | `SdkVodPage` |
-| `play` | **Required** | `(ctx, flag: string, episodeId: string, flags?: string[])` | `SdkVodMediaPlayResult` |
-| `proxy` | If using `livedeck-proxy://` | `(ctx, url: string, params: Record<string, string>)` | `SdkProxyResponse` (`bodyBase64`, `contentType`, `status`, `stripImageHeader`) |
-| `danmaku` | Optional | `(ctx, params: { vodId?: string, episodeId?: string, title?: string, url?: string })` | `SdkDanmakuTrack[]` |
+| `home` | **Required** | `{ config }` | `{ categories: SdkVodCategory[], featured: SdkVodItem[] }` (`list` alias also accepted) |
+| `category` | **Required** | `{ categoryId, page, filters, config }` | `{ items: SdkVodItem[], page, totalPages?, hasMore }` |
+| `search` | Recommended | `{ keyword, page, config }` | `{ items: SdkVodItem[], page, totalPages?, hasMore }` |
+| `detail` | **Required** | `{ vodId, config }` | `SdkVodDetail` (with `sources: SdkVodPlaySource[]`, or legacy `vod_play_from`/`vod_play_url`) |
+| `play` | **Required** | `{ vodId, sourceId, episodeId, playData, config }` | `SdkMediaPlayResult` (with `streams[]`, or flat `{ url, headers?, parse? }`) |
+| `proxy` | If using `livedeck-proxy://` | `{ path, query, params, headers, config }` | `SdkProxyResponse` (`status`, `contentType`, `body` \| `bodyBase64` \| `bodyBytes` \| `upstreamUrl`, `stripImageHeader`) |
+| `searchDanmaku` | Optional | `{ keyword, year?, season?, episode?, config }` | `{ matches: SdkDanmakuSearchMatch[] }` |
+| `getDanmaku` | Optional | `{ episodeId?, title?, episode?, playUrl?, config }` | `{ comments?, url?, format? }` |
 
 ### Core Data Shapes
-- **`SdkVodCategory`**: `{ id: string; name: string }`
-- **`SdkVodFilterGroup`**: `{ key: string; name: string; options: Array<{ name: string; value: string }> }`
-- **`SdkVodItem`**: `{ vodId: string; title: string; pic?: string; remarks?: string; score?: string; year?: string; area?: string; tag?: string }`
-- **`SdkVodDetail`**: extends `SdkVodItem` plus `{ kind?: "movie"|"series"|"anime"|"variety"|"documentary"|"short"|"other", subTitle?: string, actors?: string, directors?: string, content?: string, playSources: Array<{ name: string; episodes: Array<{ name: string; id: string; isAd?: boolean; skip?: { introSec?: number; outroSec?: number } }> }> }`
-- **`SdkVodMediaPlayResult`**:
+- **`SdkVodCategory`**: `{ id: string, name: string, filters?: SdkVodFilterGroup[] }`
+- **`SdkVodFilterGroup`**: `{ key: string, name: string, defaultValue?: string, options: Array<{ value: string, label: string }> }`
+- **`SdkVodItem`**: `{ vodId: string, title: string, poster?: string, remark?: string, rating?: string, year?: number, region?: string, genres?: string[], kind?: "movie"|"series"|"anime"|"variety"|"documentary"|"other" }`
+- **`SdkVodDetail`**: extends `SdkVodItem` plus `{ synopsis?: string, actors?: string[], directors?: string[], statusText?: string, sources: Array<{ sourceId: string, name: string, episodes: Array<{ episodeId: string, name: string, index: number, playData: string, durationSec?: number }> }> }`
+- **`SdkMediaPlayResult`**:
   ```json
   {
-    "url": "https://cdn.example.com/v.m3u8",
-    "parse": 0,
-    "headers": { "Referer": "https://site.example.com/" },
-    "subtitles": [{ "name": "简体中文", "lang": "zh-CN", "format": "ass", "url": "https://..." }],
-    "audioTracks": [{ "name": "国语", "lang": "zh", "url": "https://..." }],
-    "skip": { "introSec": 90, "outroSec": 120 },
-    "danmakuTracks": [{ "id": "bili", "name": "B站", "format": "bilibili_xml", "url": "https://..." }]
+    "streams": [{ "label": "HD", "quality": "1080p", "url": "https://cdn.example.com/v.m3u8", "headers": { "Referer": "https://site.example.com/" } }],
+    "subtitles": [{ "label": "简体中文", "lang": "zh-CN", "format": "ass", "url": "https://..." }],
+    "audioTracks": [{ "label": "国语", "lang": "zh", "url": "https://..." }],
+    "skip": { "intro": [5.5, 92.0], "outro": [2420.0, 2550.0] },
+    "danmakuTracks": [{ "label": "弹幕池", "format": "bilibili_xml", "url": "https://..." }]
   }
   ```
-- **Error Reporting**: `throw Host.makeError("AUTH_FAILED", "Cookie expired")` or `Host.raise("RATE_LIMITED", "Try again later")`. Standard `VodErrorCode` values:
-  - `NETWORK_ERROR`, `TIMEOUT`, `INVALID_RESPONSE`, `PARSE_FAILED`, `NOT_FOUND`, `AUTH_FAILED`, `RATE_LIMITED`, `BLOCKED`, `UNSUPPORTED`, `PLUGIN_ERROR`, `PROXY_ERROR`, `INVALID_ARGUMENT`.
+- **Errors & Logging**: Throw `Host.makeError(code, msg)` or `Host.raise(code, msg)`. Standard error codes: `NETWORK_ERROR`, `TIMEOUT`, `INVALID_RESPONSE`, `PARSE_FAILED`, `NOT_FOUND`, `AUTH_FAILED`, `RATE_LIMITED`, `BLOCKED`, `UNSUPPORTED`, `PLUGIN_ERROR`, `PROXY_ERROR`, `INVALID_ARGUMENT`. Use `console.log/warn/error` freely — all logs and JS stack traces write to `<data_dir>/cache/diagnostic.log` (**10 MB** cap).
 
 ---
 
 ## 2. Example A: Zero-Code MacCMS V10 + T4 with `adRules` (Manifest Only)
 
-When the target already exposes `/api.php/provide/vod` (JSON or XML) or a T4 endpoint, you don't need any JS file:
-
 ```json
 {
+  "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
   "schema": "livedeck.manifest/v1",
   "id": "vod.zero.code.bundle",
   "name": "Zero-Code CMS & T4 Bundle",
@@ -96,143 +81,120 @@ When the target already exposes `/api.php/provide/vod` (JSON or XML) or a T4 end
 
 ---
 
-## 3. Example B: Standard HTML VOD Site + Multi-Filter + `player_aaaa` + `parseDelimitedSources`
-
-Complete runnable `script_js` for classic SSR video sites using CSS selectors, URL template filters, and embedded `var player_aaaa = {...}` JSON:
+## 3. Example B: HTML VOD Site + Multi-Filter + `extractJson` + `parseDelimitedSources`
 
 ```javascript
+/// <reference path="../assets/livedeck-sdk.d.ts" />
 (function (global) {
   "use strict";
 
-  function baseUrl(ctx) {
-    return String(ctx.config.siteUrl || ctx.baseUrl || "https://vod.example.com").replace(/\/+$/, "");
+  function baseUrl(config) {
+    return String((config && config.siteUrl) || "https://vod.example.com").replace(/\/+$/, "");
   }
 
-  function absUrl(ctx, raw) {
-    if (!raw) return "";
-    if (/^https?:\/\//i.test(raw)) return raw;
-    if (raw.indexOf("//") === 0) return "https:" + raw;
-    var root = baseUrl(ctx);
-    return raw.charAt(0) === "/" ? root + raw : root + "/" + raw;
-  }
-
-  function fetchHtml(ctx, pathOrUrl) {
-    var url = absUrl(ctx, pathOrUrl);
-    var res = Host.http.get(url, {
-      headers: Object.assign({ Referer: baseUrl(ctx) + "/" }, ctx.headers || {}),
-      timeout: Math.max(2, Math.floor((ctx.timeoutMs || 8000) / 1000))
+  async function fetchHtml(config, pathOrUrl) {
+    const base = baseUrl(config);
+    const url = Host.text.resolveUrl(base, pathOrUrl);
+    const res = await Host.http.get(url, {
+      headers: {
+        Referer: base + "/",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      },
+      timeout: 7 // seconds
     });
-    if (res.status >= 400) {
+    if (!res.ok) {
       Host.raise("NETWORK_ERROR", "HTTP " + res.status + " for " + url);
     }
-    return res.text;
+    return res.bodyText;
   }
 
-  function parseCards(ctx, html) {
-    var cards = Host.html.queryAll(html, ".module-item, .vod-card");
-    return cards.map(function (node) {
-      var h = node.html || "";
-      var link = Host.html.attr(h, "a", "href") || "";
-      var title = Host.html.attr(h, "a", "title") || Host.html.text(h, ".module-poster-item-title") || "";
-      var pic = Host.html.attr(h, "img", "data-original") || Host.html.attr(h, "img", "src") || "";
-      var remarks = Host.html.text(h, ".module-item-note") || "";
+  function parseCards(base, html) {
+    return Host.html.pdfa(html, ".vod-grid .vod-card").map(function (block) {
       return {
-        vodId: absUrl(ctx, link),
-        title: title.trim(),
-        pic: absUrl(ctx, pic),
-        remarks: remarks.trim()
+        vodId: Host.html.pdfh(block, "a&&href"),
+        title: Host.html.pdfh(block, "a&&title") || Host.html.pdfh(block, ".title&&Text"),
+        poster: Host.html.pd(block, "img&&data-original", base),
+        remark: Host.html.pdfh(block, ".badge&&Text")
       };
     }).filter(function (x) { return x.vodId && x.title; });
   }
 
   global.LiveDeckVod = {
-    home: function (ctx) {
-      var html = fetchHtml(ctx, "/");
-      var cats = [
-        { id: "1", name: "电影" },
-        { id: "2", name: "连续剧" },
-        { id: "3", name: "综艺" },
-        { id: "4", name: "动漫" }
-      ];
-      var yearOpts = [
-        { name: "全部", value: "" },
-        { name: "2026", value: "2026" },
-        { name: "2025", value: "2025" },
-        { name: "2024", value: "2024" }
-      ];
-      var sortOpts = [
-        { name: "最新", value: "time" },
-        { name: "最热", value: "hits" },
-        { name: "评分", value: "score" }
-      ];
+    async home({ config }) {
+      const base = baseUrl(config);
+      const html = await fetchHtml(config, "/");
+      const yearFilter = {
+        key: "year",
+        name: "年份",
+        defaultValue: "",
+        options: [
+          { value: "", label: "全部" },
+          { value: "2026", label: "2026" },
+          { value: "2025", label: "2025" }
+        ]
+      };
       return {
-        categories: cats,
-        filters: {
-          "1": [{ key: "year", name: "年份", options: yearOpts }, { key: "by", name: "排序", options: sortOpts }],
-          "2": [{ key: "year", name: "年份", options: yearOpts }, { key: "by", name: "排序", options: sortOpts }],
-          "3": [{ key: "year", name: "年份", options: yearOpts }],
-          "4": [{ key: "year", name: "年份", options: yearOpts }]
-        },
-        list: parseCards(ctx, html)
+        categories: [
+          { id: "1", name: "电影", filters: [yearFilter] },
+          { id: "2", name: "连续剧", filters: [yearFilter] },
+          { id: "4", name: "动漫", filters: [yearFilter] }
+        ],
+        featured: parseCards(base, html).slice(0, 24)
       };
     },
 
-    category: function (ctx, tid, page, filters) {
-      filters = filters || {};
-      var by = filters.by || "time";
-      var year = filters.year || "";
-      var path = "/vodshow/" + encodeURIComponent(tid) + "---" + encodeURIComponent(by) + "-----" + page + "---" + encodeURIComponent(year) + ".html";
-      var html = fetchHtml(ctx, path);
-      var list = parseCards(ctx, html);
-      return { page: page, pageCount: list.length >= 24 ? page + 1 : page, limit: 24, total: 0, list: list };
+    async category({ categoryId, page, filters, config }) {
+      const base = baseUrl(config);
+      const yr = (filters && filters.year) ? "-" + filters.year : "";
+      const html = await fetchHtml(config, "/show/" + encodeURIComponent(categoryId) + yr + "/page/" + page + ".html");
+      const items = parseCards(base, html);
+      return { items: items, page: page, hasMore: items.length >= 20 };
     },
 
-    detail: function (ctx, vodId) {
-      var html = fetchHtml(ctx, vodId);
-      var title = Host.html.text(html, "h1") || "未知片名";
-      var pic = Host.html.attr(html, ".module-info-poster img", "data-original") || "";
-      var content = Host.html.text(html, ".module-info-introduction-content") || "";
-
-      // Extract line tabs & episode groups via HTML selectors or MacCMS delimiter helper
-      var tabNames = Host.html.texts(html, ".module-tab-items-box .module-tab-item span");
-      var listNodes = Host.html.queryAll(html, ".module-play-list");
-      var playSources = listNodes.map(function (listNode, idx) {
-        var links = Host.html.queryAll(listNode.html, "a");
-        var episodes = links.map(function (a) {
-          return {
-            name: (a.text || "").trim() || "正片",
-            id: absUrl(ctx, (a.attrs && a.attrs.href) || "")
-          };
-        }).filter(function (ep) { return ep.id; });
-        return { name: (tabNames[idx] || ("线路" + (idx + 1))).trim(), episodes: episodes };
-      }).filter(function (s) { return s.episodes.length > 0; });
-
-      return { vodId: vodId, title: title.trim(), pic: absUrl(ctx, pic), content: content.trim(), playSources: playSources };
+    async search({ keyword, page, config }) {
+      const base = baseUrl(config);
+      const html = await fetchHtml(config, "/search/" + Host.codec.urlEncode(keyword) + "/page/" + page + ".html");
+      const items = parseCards(base, html);
+      return { items: items, page: page, hasMore: false };
     },
 
-    search: function (ctx, keyword, page) {
-      var html = fetchHtml(ctx, "/vodsearch/" + encodeURIComponent(keyword) + "----------" + page + "---.html");
-      var list = parseCards(ctx, html);
-      return { page: page, pageCount: list.length >= 10 ? page + 1 : page, limit: 20, total: 0, list: list };
+    async detail({ vodId, config }) {
+      const base = baseUrl(config);
+      const html = await fetchHtml(config, vodId);
+      const fromNames = Host.html.selectTexts(html, ".play-tabs .tab-item").join("$$$");
+      const playLists = Host.html.pdfa(html, ".play-lists .list").map(function (ul) {
+        return Host.html.selectAll(ul, "a").map(function (a) {
+          return (a.text || "正片").trim() + "$" + ((a.attrs && a.attrs.href) || "");
+        }).join("#");
+      }).join("$$$");
+
+      return {
+        vodId: vodId,
+        title: Host.html.pdfh(html, "h1&&Text"),
+        poster: Host.html.pd(html, ".poster img&&src", base),
+        synopsis: Host.html.pdfh(html, ".synopsis&&Text"),
+        sources: Host.text.parseDelimitedSources(fromNames, playLists)
+      };
     },
 
-    play: function (ctx, flag, episodeId) {
-      var html = fetchHtml(ctx, episodeId);
-      var playerJson = Host.text.extractJson(html, "player_aaaa");
-      if (playerJson && playerJson.url) {
-        var rawUrl = playerJson.url;
-        if (playerJson.encrypt === 1) rawUrl = unescape(rawUrl);
-        if (playerJson.encrypt === 2) rawUrl = unescape(Host.codec.base64Decode(rawUrl));
-        if (/\.m3u8|\.mp4/i.test(rawUrl)) {
-          return {
-            url: rawUrl,
-            parse: 0,
-            headers: { "User-Agent": ctx.userAgent, Referer: baseUrl(ctx) + "/" }
-          };
-        }
-        return { url: rawUrl, parse: 1 };
+    async play({ playData, config }) {
+      const base = baseUrl(config);
+      const html = await fetchHtml(config, playData);
+      const jsonText = Host.text.extractJson(html, "var player_aaaa=");
+      const player = JSON.parse(jsonText || "{}");
+      if (!player || !player.url) {
+        Host.raise("PARSE_FAILED", "player_aaaa.url not found on " + playData);
       }
-      Host.raise("PARSE_FAILED", "player_aaaa not found on " + episodeId);
+      let rawUrl = String(player.url);
+      if (player.encrypt === 1) rawUrl = unescape(rawUrl);
+      if (player.encrypt === 2) rawUrl = unescape(Host.crypto.base64Decode(rawUrl));
+
+      if (/\.m3u8|\.mp4/i.test(rawUrl)) {
+        return {
+          streams: [{ label: "高清直连", url: rawUrl, headers: { Referer: base + "/" } }]
+        };
+      }
+      return { url: rawUrl, parse: 1 };
     }
   };
 })(globalThis);
@@ -240,69 +202,72 @@ Complete runnable `script_js` for classic SSR video sites using CSS selectors, U
 
 ---
 
-## 4. Example C: Encrypted API + HMAC Signature + AES-128-CBC + `Host.cache`
-
-Demonstrates caching auth nonces in `Host.cache` (max 256 keys / 8 MB total) and decrypting API payloads using `Host.crypto`:
+## 4. Example C: Encrypted API + HMAC Signing + AES-CBC + `Host.cache`
 
 ```javascript
 (function (global) {
   "use strict";
 
-  function getApiKey(ctx) {
-    var cached = Host.cache.get("session_nonce");
-    if (cached) return JSON.parse(cached);
+  async function getSessionCred(config) {
+    const cached = Host.cache.get("session_nonce");
+    if (cached) return cached;
 
-    var ts = Host.time.unix();
-    var secret = String(ctx.config.hmacSecret || "");
+    const base = String((config && config.apiBase) || "https://app.example.com");
+    const secret = String((config && config.hmacSecret) || "");
     if (!secret) Host.raise("AUTH_FAILED", "Missing hmacSecret in item settings");
 
-    var sig = Host.crypto.hmacSha256Hex(secret, "nonce:" + ts);
-    var res = Host.http.postJson(ctx.baseUrl + "/v1/handshake", { ts: ts, sig: sig }, { timeout: 5 });
-    var data = JSON.parse(res.text);
-    if (!data || !data.aesKey) Host.raise("AUTH_FAILED", "Handshake rejected");
-
-    Host.cache.set("session_nonce", JSON.stringify(data), 1800);
+    const ts = String(Math.floor(Host.time.nowMillis() / 1000));
+    const sig = Host.crypto.hmac("sha256", secret, "nonce:" + ts);
+    const res = await Host.http.post(base + "/v1/handshake", undefined, {
+      json: { ts: ts, sig: sig },
+      timeout: 5
+    });
+    if (!res.ok) Host.raise("AUTH_FAILED", "Handshake HTTP " + res.status);
+    const data = res.json();
+    Host.cache.set("session_nonce", data, 1800);
     return data;
   }
 
-  function signedRequest(ctx, endpoint, payload) {
-    var cred = getApiKey(ctx);
-    var iv = String(ctx.config.aesIv || "0123456789abcdef");
-    var cipherB64 = Host.crypto.aesCbcEncryptBase64(JSON.stringify(payload), cred.aesKey, iv);
-    var mac = Host.crypto.hmacSha256Hex(cred.hmacKey, cipherB64);
+  async function signedCall(config, endpoint, payload) {
+    const base = String((config && config.apiBase) || "https://app.example.com");
+    const cred = await getSessionCred(config);
+    const iv = String((config && config.aesIv) || "0123456789abcdef");
 
-    var res = Host.http.postJson(ctx.baseUrl + endpoint, {
-      token: cred.token,
-      data: cipherB64,
-      mac: mac
-    }, { timeout: 7 });
+    const cipherB64 = Host.crypto.aesEncrypt({
+      data: JSON.stringify(payload),
+      key: cred.aesKey,
+      iv: iv,
+      mode: "cbc",
+      padding: "pkcs7",
+      outputEncoding: "base64"
+    });
+    const mac = Host.crypto.hmac("sha256", cred.hmacKey, cipherB64);
 
-    var body = JSON.parse(res.text);
-    var plain = Host.crypto.aesCbcDecryptBase64(body.data, cred.aesKey, iv);
+    const res = await Host.http.post(base + endpoint, undefined, {
+      json: { token: cred.token, data: cipherB64, mac: mac },
+      timeout: 7
+    });
+    if (!res.ok) Host.raise("NETWORK_ERROR", "HTTP " + res.status);
+    const plain = Host.crypto.aesDecrypt({
+      data: res.json().data,
+      dataEncoding: "base64",
+      key: cred.aesKey,
+      iv: iv,
+      mode: "cbc",
+      padding: "pkcs7",
+      outputEncoding: "utf8"
+    });
     return JSON.parse(plain);
   }
 
   global.LiveDeckVod = {
-    home: function (ctx) {
-      var data = signedRequest(ctx, "/v1/home", {});
-      return { categories: data.categories || [], list: data.items || [] };
-    },
-    category: function (ctx, tid, page, filters) {
-      return signedRequest(ctx, "/v1/list", { tid: tid, page: page, filters: filters || {} });
-    },
-    detail: function (ctx, vodId) {
-      return signedRequest(ctx, "/v1/detail", { id: vodId });
-    },
-    search: function (ctx, keyword, page) {
-      return signedRequest(ctx, "/v1/search", { q: keyword, page: page });
-    },
-    play: function (ctx, flag, episodeId) {
-      var res = signedRequest(ctx, "/v1/play", { flag: flag, id: episodeId });
-      return {
-        url: res.streamUrl,
-        parse: 0,
-        headers: res.headers || {}
-      };
+    async home({ config }) { return await signedCall(config, "/v1/home", {}); },
+    async category({ categoryId, page, filters, config }) { return await signedCall(config, "/v1/list", { categoryId, page, filters }); },
+    async search({ keyword, page, config }) { return await signedCall(config, "/v1/search", { keyword, page }); },
+    async detail({ vodId, config }) { return await signedCall(config, "/v1/detail", { vodId }); },
+    async play({ vodId, sourceId, episodeId, playData, config }) {
+      const res = await signedCall(config, "/v1/play", { vodId, sourceId, episodeId, playData });
+      return { streams: [{ label: "加密专线", url: res.streamUrl, headers: res.headers || {} }] };
     }
   };
 })(globalThis);
@@ -310,35 +275,33 @@ Demonstrates caching auth nonces in `Host.cache` (max 256 keys / 8 MB total) and
 
 ---
 
-## 5. Example D: Subtitles, Multi-Audio Tracks, Skip Markers & Inline Danmaku
-
-For anime/movie sources providing ASS/SRT subtitles, multi-language audio, OP/ED skip markers, and episode danmaku URLs:
+## 5. Example D: DASH Separated Audio/Video, Subtitles, Skip Markers & Inline Danmaku
 
 ```javascript
-play: function (ctx, flag, episodeId) {
-  var info = JSON.parse(Host.http.get(ctx.baseUrl + "/api/episode/" + encodeURIComponent(episodeId)).text);
+async play({ playData, config }) {
+  const res = await Host.http.get(config.apiBase + "/episode/" + encodeURIComponent(playData));
+  const info = res.json();
   return {
-    url: info.videoUrl,
-    parse: 0,
-    headers: { Referer: ctx.baseUrl + "/" },
+    streams: [
+      {
+        label: "4K HDR (DASH)",
+        quality: "2160p",
+        codec: "hevc",
+        videoUrl: info.videoUrl,
+        audioUrl: info.audioUrl,
+        headers: { Referer: config.apiBase + "/" }
+      },
+      { label: "1080P Backup", url: info.fallbackUrl }
+    ],
     subtitles: (info.subs || []).map(function (s) {
-      return {
-        name: s.label,
-        lang: s.lang || "zh-CN",
-        format: s.format || "ass", // srt | ass | ssa | vtt
-        url: s.url                 // or body: rawSubtitleText
-      };
+      return { label: s.label, lang: s.lang || "zh-CN", format: s.format || "ass", url: s.url };
     }),
     audioTracks: (info.audios || []).map(function (a) {
-      return { name: a.label, lang: a.lang, url: a.url };
+      return { label: a.label, lang: a.lang, url: a.url };
     }),
-    skip: {
-      introSec: info.opEndSec || 90,
-      outroSec: info.edStartOffsetSec || 115
-    },
+    skip: { intro: [5.5, 92.0], outro: [2420.0, 2550.0] },
     danmakuTracks: info.cid ? [{
-      id: "bili:" + info.cid,
-      name: "弹幕池",
+      label: "弹幕池",
       format: "bilibili_xml",
       url: "https://comment.bilibili.com/" + info.cid + ".xml"
     }] : []
@@ -350,73 +313,33 @@ play: function (ctx, flag, episodeId) {
 
 ## 6. Example E: Multi-File ZIP + `livedeck-proxy://` + Fake PNG Image Header Stripping
 
-Some CDNs disguise `.ts` HLS segments by prepending fake PNG/BMP/GIF bytes before the `0x47` MPEG-TS sync byte. Rewrite segment URLs in `proxy()` to point back through `livedeck-proxy://` with `stripImageHeader: true`.
+Bundle modules with `zip -r myvod.zip index.js meta.json lib/` and declare `"local_proxy"` + `"network:public"` in `item.requiredPermissions`:
 
-Folder layout (`zip -r myvod.zip index.js lib/`):
-```text
-myvod.zip
-├── index.js
-└── lib/
-    └── hls.js
-```
-
-**`lib/hls.js`**:
 ```javascript
-exports.rewritePlaylist = function (rawM3u8, baseUrl) {
-  return rawM3u8.split(/\r?\n/).map(function (line) {
-    var trimmed = line.trim();
-    if (!trimmed || trimmed.charAt(0) === "#") return line;
-    var segUrl = /^https?:\/\//i.test(trimmed) ? trimmed : baseUrl.replace(/[^/]+$/, "") + trimmed;
-    return "livedeck-proxy://seg?url=" + encodeURIComponent(segUrl) + "&img=1";
-  }).join("\n");
-};
-```
-
-**`index.js`**:
-```javascript
-var hls = require("./lib/hls.js");
+const meta = require("./meta.json");
 
 globalThis.LiveDeckVod = {
-  home: function (ctx) { /* ... */ return { categories: [], list: [] }; },
-  category: function (ctx, tid, page) { /* ... */ return { page: page, pageCount: 1, limit: 20, total: 0, list: [] }; },
-  detail: function (ctx, vodId) { /* ... */ return { vodId: vodId, title: "", playSources: [] }; },
-  search: function (ctx, kw, page) { /* ... */ return { page: page, pageCount: 1, limit: 20, total: 0, list: [] }; },
-
-  play: function (ctx, flag, episodeId) {
-    var m3u8Url = ctx.baseUrl + "/stream/" + encodeURIComponent(episodeId) + ".m3u8";
+  // home / category / search / detail...
+  async play({ playData }) {
     return {
-      url: "livedeck-proxy://m3u8?url=" + encodeURIComponent(m3u8Url),
-      parse: 0
+      streams: [{ label: "代理净化线", url: "livedeck-proxy://hls.m3u8?id=" + encodeURIComponent(playData) }]
     };
   },
 
-  proxy: function (ctx, path, params) {
-    var target = params.url || "";
-    if (!target) Host.raise("PROXY_ERROR", "Missing target url");
-
-    if (params.img === "1") {
-      // Binary response: ask Rust proxy server to slice everything before MPEG-TS 0x47 sync byte
-      var bin = Host.http.get(target, {
-        headers: { Referer: ctx.baseUrl + "/" },
-        responseType: "base64",
-        timeout: 7
-      });
+  async proxy({ path, params }) {
+    if (path === "hls.m3u8") {
       return {
-        status: bin.status,
-        contentType: "video/mp2t",
-        bodyBase64: bin.bodyBase64,
-        stripImageHeader: true
+        status: 200,
+        contentType: "application/vnd.apple.mpegurl",
+        body: "#EXTM3U\n#EXTINF:5.0,\nlivedeck-proxy://seg.ts?id=" + encodeURIComponent(params.id) + "\n"
       };
     }
-
-    var m3u8 = Host.http.get(target, { headers: { Referer: ctx.baseUrl + "/" }, timeout: 7 });
-    var rewritten = hls.rewritePlaylist(m3u8.text, target);
+    // Or set `upstreamUrl` + `stripImageHeader: true` for direct pass-through stripping!
     return {
-      status: 200,
-      contentType: "application/vnd.apple.mpegurl",
-      bodyBase64: Host.codec.base64Encode(rewritten)
+      upstreamUrl: meta.cdnBase + "/" + encodeURIComponent(params.id) + ".png",
+      headers: { Referer: meta.referer },
+      stripImageHeader: true // Locate MPEG-TS 0x47 sync byte and strip fake PNG prefix
     };
   }
 };
 ```
-> Manifest `item.requiredPermissions` for Example E MUST include `"local_proxy"` alongside `"network:public"`.

@@ -51,4 +51,4 @@ Nodes return `DomNodeSnapshot`: `{ tag, text, html, attrs }`.
 - `Host.time`: `nowMillis()`, `sleep(ms)`
 - `Host.ws`: `open({ url, headers? })` -> `Promise<{ id, onMessage, send, close }>`
 - `Host.runtime`: `inflateZlib(in)`, `inflateGzip(in)`, `decompressGzip(in)`
-- Errors: `Host.makeError(code, msg, ctx?)` / `Host.raise(code, msg, ctx?)`
+- Errors & Logging: `Host.makeError(code, msg, ctx?)` / `Host.raise(code, msg, ctx?)`; `console.*` + unhandled JS stacks auto-write to `<data_dir>/cache/diagnostic.log` (single file, `10 MB` cap, overwritten on launch, clearable via Local Cache)

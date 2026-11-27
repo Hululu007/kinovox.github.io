@@ -116,7 +116,115 @@ Reference [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.ts) at the top of your `.js`
 
 ## 3. AES Decryption, HMAC Signing & `Host.cache`
 
-Cache short-lived API tokens in memory (`Host.cache.set(key, val, ttlSec)`), sign requests via `Host.crypto.hmac`, and decrypt payloads via `Host.crypto.aesDecrypt({ mode: "cbc", padding: "pkcs7", ... })`.
+Cache short-lived API tokens in memory (`Host.cache.set(key, val, ttlSec)`), sign requests via `Host.crypto.hmac`, and decrypt payloads via `Host.crypto.aesDecrypt({ mode: "cbc", padding: "pkcs7", ... })`:
+
+```js
+const AES_KEY = "0123456789abcdef";
+const AES_IV = "abcdef9876543210";
+
+async function signedGet(path, queryObj) {
+  let token = Host.cache.get("api_token");
+  if (!token) {
+    const authRes = await Host.http.post("https://app.example.com/v1/guest", "{}");
+    token = authRes.json().token;
+    Host.cache.set("api_token", token, 600); // cached for 600s
+  }
+
+  const ts = String(Math.floor(Host.time.nowMillis() / 1000));
+  const sig = Host.crypto.hmac("sha256", "app-secret-key", `${path}|${ts}|${token}`);
+
+  const res = await Host.http.get("https://app.example.com" + path, {
+    params: queryObj,
+    headers: { "X-Timestamp": ts, "X-Token": token, "X-Sign": sig }
+  });
+
+  const plain = Host.crypto.aesDecrypt({
+    data: res.json().payload,
+    dataEncoding: "base64",
+    key: AES_KEY,
+    iv: AES_IV,
+    mode: "cbc",
+    padding: "pkcs7",
+    outputEncoding: "utf8"
+  });
+  return JSON.parse(plain);
+}
+```
+
+## 4. DASH Video + Audio, Subtitles, Skip Markers & Inline Danmaku
+
+`play()` can return multi-quality streams, separated DASH video/audio URLs, remote or inline subtitles, intro/outro skip segments, and episode `danmakuTracks`:
+
+```js
+async function play({ playData }) {
+  return {
+    streams: [
+      {
+        label: "4K HDR (DASH)",
+        quality: "2160p",
+        codec: "hevc",
+        videoUrl: "https://cdn.example.com/video_4k.m4s",
+        audioUrl: "https://cdn.example.com/audio_flac.m4s",
+        headers: { Referer: "https://www.example.com/", "User-Agent": "LiveDeck/1.0" }
+      },
+      {
+        label: "1080P MP4 Backup",
+        url: "https://cdn.example.com/fallback_1080p.mp4"
+      }
+    ],
+    subtitles: [
+      { label: "Simplified Chinese", lang: "zh", format: "srt", url: "https://cdn.example.com/zh.srt" },
+      { label: "Inline Sub", lang: "zh", format: "srt", body: "1\n00:00:01,000 --> 00:00:04,000\nWelcome" }
+    ],
+    skip: {
+      intro: [5.5, 92.0],
+      outro: [2420.0, 2550.0],
+      segments: [{ start: 600.0, end: 625.0, kind: "ad" }]
+    },
+    danmakuTracks: [
+      { label: "Episode Comments", format: "bilibili_xml", url: "https://comment.example.com/1001.xml" }
+    ]
+  };
+}
+```
+
+## 5. Multi-Module `.zip` + `livedeck-proxy://` Image-Header Stripping
+
+When a site disguises `.ts` segments with a fake `.png`/`.jpg` header before the MPEG-TS `0x47` sync byte, bundle modules in a `.zip` and route through `livedeck-proxy://` with `stripImageHeader: true`:
+
+```js
+const meta = require("./meta.json");
+
+globalThis.LiveDeckVod = {
+  // home / category / search / detail...
+  async play({ playData }) {
+    return {
+      streams: [{ label: "Relay Stream", url: "livedeck-proxy://hls.m3u8?id=" + playData }]
+    };
+  },
+
+  async proxy({ path, params }) {
+    if (path === "hls.m3u8") {
+      return {
+        status: 200,
+        contentType: "application/vnd.apple.mpegurl",
+        body: `#EXTM3U\n#EXTINF:5.0,\nlivedeck-proxy://seg.ts?id=${params.id}\n`
+      };
+    }
+    return {
+      upstreamUrl: "https://cdn.example.com/disguised_seg.png",
+      headers: { Referer: meta.referer },
+      stripImageHeader: true
+    };
+  }
+};
+```
+
+> Make sure `item.requiredPermissions` includes `"local_proxy"` alongside `"network:public"`.
+
+## 6. Debugging with Diagnostic Log
+
+`console.log / warn / error`, unhandled JS stack traces, and HTTP errors (`>= 400` or timeouts) are written automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MB** cap, overwritten on every launch, openable or clearable under **Settings → Cache & Storage**).
 
 ## 4. DASH Split Streams, Subtitles, Skip & `danmakuTracks`
 

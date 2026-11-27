@@ -121,6 +121,237 @@ const res = await Host.http.request({
 });
 ```
 
+### 5. 完整可运行的 AngelLive 直播插件示例（`index.js` + `danmaku.js`）
+
+下面展示一个包含全部 9 个 `LiveParsePlugin` 导出方法、登录态信封请求与 `plugin_js_v1` 实时弹幕脚本的完整 `.zip` 插件示例：
+
+#### `index.js`
+
+```js
+/// <reference path="../sdk/livedeck-sdk.d.ts" />
+(function (global) {
+  "use strict";
+
+  const API = "https://live-api.example.com";
+  const ORIGIN = "https://live.example.com";
+
+  async function apiGet(path, params, authMode) {
+    const res = await Host.http.request({
+      platformId: "example-live",
+      authMode: authMode || "platform_cookie",
+      request: {
+        url: API + path,
+        method: "GET",
+        params: params || {},
+        headers: {
+          Referer: ORIGIN + "/",
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        },
+        timeout: 10
+      }
+    });
+    if (!res.ok) {
+      Host.raise("NETWORK_ERROR", `HTTP ${res.status} on ${path}`);
+    }
+    return res.json();
+  }
+
+  function mapRoom(r) {
+    return {
+      roomId: String(r.room_id),
+      title: String(r.title || ""),
+      cover: String(r.cover || ""),
+      userName: String(r.anchor_name || ""),
+      userAvatar: String(r.avatar || ""),
+      online: Number(r.hot || 0),
+      areaName: String(r.area_name || ""),
+      liveStatus: r.live_status === 1 ? "living" : "offline",
+      isLive: r.live_status === 1
+    };
+  }
+
+  global.LiveParsePlugin = {
+    async getHomeFeed() {
+      const body = await apiGet("/v1/home");
+      return {
+        schemaVersion: 1,
+        banners: body.banners || [],
+        sections: (body.sections || []).map((s) => ({
+          id: String(s.id),
+          title: String(s.title),
+          items: (s.rooms || []).map(mapRoom),
+          seeAll: Boolean(s.hasMore)
+        }))
+      };
+    },
+
+    async getCategories() {
+      const body = await apiGet("/v1/categories");
+      return (body.data || []).map((cat) => ({
+        id: String(cat.id),
+        name: String(cat.name),
+        subList: (cat.children || []).map((sub) => ({
+          id: String(sub.id),
+          parentId: String(cat.id),
+          name: String(sub.name),
+          pic: sub.icon || ""
+        }))
+      }));
+    },
+
+    async getRooms({ id, parentId, page }) {
+      const body = await apiGet("/v1/rooms", {
+        cateId: String(id),
+        parentId: String(parentId || ""),
+        page: String(page || 1)
+      });
+      const list = (body.data && body.data.list) || [];
+      return { hasMore: Boolean(body.data && body.data.hasMore), rooms: list.map(mapRoom) };
+    },
+
+    async search({ keyword, page }) {
+      const body = await apiGet("/v1/search", { q: keyword, page: String(page || 1) });
+      const list = (body.data && body.data.list) || [];
+      return { hasMore: Boolean(body.data && body.data.hasMore), rooms: list.map(mapRoom) };
+    },
+
+    async getRoomDetail({ roomId }) {
+      const body = await apiGet("/v1/room/detail", { roomId: String(roomId) });
+      const d = body.data || {};
+      return {
+        roomId: String(roomId),
+        userId: String(d.uid || ""),
+        title: String(d.title || ""),
+        cover: String(d.cover || ""),
+        userName: String(d.anchor_name || ""),
+        userAvatar: String(d.avatar || ""),
+        online: Number(d.hot || 0),
+        status: d.live_status === 1,
+        isRecord: false,
+        url: ORIGIN + "/" + roomId,
+        introduction: String(d.notice || ""),
+        danmakuData: {
+          wsUrl: d.ws_url || "wss://chat.example.com/sub",
+          roomId: String(roomId),
+          token: String(d.ws_token || "")
+        }
+      };
+    },
+
+    async getPlayback({ roomId }) {
+      const body = await apiGet("/v1/room/play", { roomId: String(roomId) });
+      return (body.cdns || []).map((cdn) => ({
+        cdn: String(cdn.name || "默认线路"),
+        qualitys: (cdn.streams || []).map((q) => ({
+          roomId: String(roomId),
+          title: String(q.label || "原画"),
+          qn: Number(q.qn || 10000),
+          url: String(q.url),
+          liveCodeType: String(q.format || "flv"),
+          liveType: "example",
+          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          headers: { Referer: ORIGIN + "/" }
+        }))
+      }));
+    },
+
+    async getLiveState({ roomId }) {
+      const body = await apiGet("/v1/room/state", { roomId: String(roomId) });
+      return {
+        state: body.isLive ? "living" : "offline",
+        rawState: body.rawStatus,
+        isLive: Boolean(body.isLive)
+      };
+    },
+
+    async resolveShare({ shareCode }) {
+      const m = String(shareCode || "").match(/live\.example\.com\/(\d+)/i);
+      const id = m ? m[1] : String(shareCode || "").trim();
+      return await this.getRoomDetail({ roomId: id });
+    },
+
+    async getDanmaku({ roomId, userId }) {
+      const detail = await this.getRoomDetail({ roomId, userId });
+      const d = detail.danmakuData || {};
+      return {
+        args: { roomId: String(roomId), token: String(d.token || "") },
+        headers: { Origin: ORIGIN },
+        transport: { url: d.wsUrl || "wss://chat.example.com/sub" },
+        runtime: { driver: "plugin_js_v1" }
+      };
+    }
+  };
+})(globalThis);
+```
+
+#### `danmaku.js`（可选，写入 `manifest.json` 的 `preloadScripts`）
+
+```js
+(function (global) {
+  "use strict";
+
+  global.createDanmakuSession = function (desc) {
+    return {
+      state: { roomId: String(desc.roomId || ""), token: String((desc.args && desc.args.token) || "") }
+    };
+  };
+
+  global.onDanmakuOpen = function (ctx) {
+    const auth = JSON.stringify({ op: "join", roomId: ctx.state.roomId, token: ctx.state.token });
+    return {
+      state: ctx.state,
+      writes: [{ kind: "text", text: auth }],
+      timer: { mode: "heartbeat", intervalMs: 30000 }
+    };
+  };
+
+  global.onDanmakuTick = function (ctx) {
+    return {
+      state: ctx.state,
+      writes: [{ kind: "text", text: JSON.stringify({ op: "ping" }) }]
+    };
+  };
+
+  global.onDanmakuFrame = function (ctx, frame) {
+    let raw = frame.text || "";
+    if (frame.kind === "binary" && frame.bytesBase64) {
+      const bytes = Host.runtime.inflateZlib(frame.bytesBase64);
+      raw = Host.codec.decodeText(bytes, "utf-8");
+    }
+    const messages = [];
+    if (raw) {
+      try {
+        const pkt = JSON.parse(raw);
+        if (pkt.type === "chat") {
+          messages.push({
+            nickname: pkt.user || "观众",
+            text: String(pkt.text || ""),
+            color: pkt.color || "#FFFFFF"
+          });
+        }
+      } catch (_) {}
+    }
+    return { state: ctx.state, messages };
+  };
+
+  global.destroyDanmakuSession = function () {};
+})(globalThis);
+```
+
+### 6. 打包、校验 SHA-256 与日志调试
+
+```bash
+cd example-live
+zip -r ../example-live-1.0.5.zip manifest.json index.js danmaku.js assets/icon.png
+sha256sum ../example-live-1.0.5.zip
+
+# Windows PowerShell:
+# Compress-Archive -Path manifest.json,index.js,danmaku.js,assets -DestinationPath ../example-live-1.0.5.zip -Force
+# Get-FileHash ../example-live-1.0.5.zip -Algorithm SHA256
+```
+
+- **调试排障**：脚本里的 `console.log / warn / error`、未捕获异常堆栈以及 `Host.http` >= 400 失败都会实时写入 `<data_dir>/cache/diagnostic.log`（单文件上限 **10 MB**，每次重启自动覆盖，可在 **设置 → 通用 → 缓存与存储** 一键打开或清理）。
+
 ---
 
 ## 二、IPTV 电视直播列表（M3U / M3U8 / `#genre#` TXT）
