@@ -68,7 +68,7 @@ skills/livedeck-source-dev/
 ├── SKILL.md                                  # 触发规则、Driver 矩阵与核心避坑契约
 ├── references/
 │   ├── manifest-v1.md                        # livedeck.manifest/v1 全字段、继承、去广告与错误码
-│   ├── vod-scripting-and-examples.md         # LiveDeckVod 8 个接口契约 + 5 套可运行完整示例
+│   ├── vod-scripting-and-examples.md         # LiveDeckVod 8 个接口契约 + 8 套可运行完整示例
 │   ├── live-angellive.md                     # AngelLive ZIP / plugins.json、9 个方法与登录态
 │   ├── danmaku.md                            # VOD 弹幕三层解析 + Live WebSocket plugin_js_v1
 │   ├── iptv-playlist.md                      # M3U / M3U8 / #genre# TXT 指令与容错合并规范

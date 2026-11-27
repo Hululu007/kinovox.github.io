@@ -1,6 +1,6 @@
 ---
-title: VOD Source Authoring Cookbook
-description: Five practical recipes for building LiveDeck VOD sources — CMS/T4, HTML scraping + filters, AES/HMAC APIs, DASH + subtitles + danmaku, and multi-module ZIPs with livedeck-proxy://.
+title: VOD Source Authoring Cookbook (8 Complete Recipes)
+description: Eight practical recipes for LiveDeck VOD sources — CMS/T4, HTML filters, AES/HMAC APIs, DASH+subtitles+danmaku, multi-module ZIP proxy, domain failover+Next.js, RSA+GB18030+S2T/T2S, and user config+resolver+stream renewal.
 ---
 
 Reference [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.ts) at the top of your `.js` file (`/// <reference path="../sdk/livedeck-sdk.d.ts" />`) for full IntelliSense, or install the [Official AI Skill](/docs/ai-skill/).
@@ -222,14 +222,75 @@ globalThis.LiveDeckVod = {
 
 > Make sure `item.requiredPermissions` includes `"local_proxy"` alongside `"network:public"`.
 
-## 6. Debugging with Diagnostic Log
+## 6. Multi-Domain Failover + `Host.http.batch` + Cookie Jar & Next.js `__NEXT_DATA__`
+
+Probe mirrors concurrently with `Host.http.batch`, cache the healthy origin in `Host.cache`, enable stateful `cookieJar: true`, and parse SSR `<script id="__NEXT_DATA__">` payloads:
+
+```js
+const DOMAINS = ["https://cdn1.example.com", "https://cdn2.example.com", "https://cdn3.example.com"];
+
+async function pickHealthyHost() {
+  const cached = Host.cache.get("active_host");
+  if (cached) return cached;
+
+  const results = await Host.http.batch(DOMAINS.map((u) => ({ url: u + "/", method: "HEAD", timeout: 4 })), 3);
+  for (let i = 0; i < results.length; i += 1) {
+    if (results[i].ok && results[i].response && results[i].response.ok) {
+      Host.cache.set("active_host", DOMAINS[i], 600);
+      return DOMAINS[i];
+    }
+  }
+  return DOMAINS[0];
+}
+
+function parseNextData(html) {
+  const raw = Host.text.extractJson(html, '<script id="__NEXT_DATA__" type="application/json">');
+  return raw ? JSON.parse(raw) : {};
+}
+```
+
+## 7. Hybrid RSA + AES, Legacy GBK/GB18030 Decoding & `s2t` / `t2s` Search
+
+```js
+async function searchLegacySite({ keyword }) {
+  const aesKey = "0123456789abcdef";
+  const encryptedKey = Host.crypto.rsaEncrypt({
+    data: aesKey,
+    publicKey: "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----",
+    outputEncoding: "base64"
+  });
+
+  const res = await Host.http.get("https://legacy.example.com/search.asp", {
+    params: { q: Host.text.s2t(keyword), k: encryptedKey },
+    responseType: "bytes",
+    timeout: 7
+  });
+  return Host.codec.decodeText(res.bytes || [], "gb18030");
+}
+```
+
+## 8. User `configSchema` + `Host.storage`, Resolver Fallback (`parse: 1`) & Signed URL Renewal
+
+```js
+globalThis.LiveDeckVod = {
+  async home({ config }) {
+    const host = (config && config.customHost) || Host.storage.get("last_mirror") || "https://vod.example.com";
+    Host.storage.set("last_mirror", host);
+    return { categories: [], featured: [] };
+  },
+
+  async play({ playData, config }) {
+    const data = (await Host.http.get(`${config.customHost}/api/play?id=${encodeURIComponent(playData)}`)).json();
+    if (!data.directUrl) {
+      return { url: data.webPlayerPage, parse: 1 }; // Triggers manifest root.resolvers[]
+    }
+    return {
+      streams: [{ label: "Signed HD", url: data.directUrl, ttlSec: 300 }]
+    };
+  }
+};
+```
+
+## 9. Debugging with Diagnostic Log
 
 `console.log / warn / error`, unhandled JS stack traces, and HTTP errors (`>= 400` or timeouts) are written automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MB** cap, overwritten on every launch, openable or clearable under **Settings → Cache & Storage**).
-
-## 4. DASH Split Streams, Subtitles, Skip & `danmakuTracks`
-
-`play()` natively accepts `videoUrl` + `audioUrl` DASH tracks, URL or inline `subtitles` (`body`), float `skip` intervals (`intro`, `outro`, `segments[]`), and `danmakuTracks[]`.
-
-## 5. Multi-Module ZIP & `livedeck-proxy://` (`stripImageHeader: true`)
-
-Package `index.js`, `lib/*.js`, and `meta.json` into a `.zip` and import modules via jailed relative `require("./lib/...")`. Return `livedeck-proxy://` URLs from `play()` and set `stripImageHeader: true` in `proxy()` to automatically locate `0x47` MPEG-TS sync bytes behind disguised PNG/GIF headers.

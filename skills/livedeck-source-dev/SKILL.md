@@ -39,7 +39,7 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 | Task Scope | Load Reference / Asset |
 | :--- | :--- |
 | Full `livedeck.manifest/v1` spec, inheritance, `mirrors`, `includes`, `resolvers`, `adRules`, `configSchema`, `playback`, `nsfw`, errors | [references/manifest-v1.md](references/manifest-v1.md) & [assets/livedeck.manifest.v1.schema.json](assets/livedeck.manifest.v1.schema.json) |
-| Writing VOD extensions (`script_js`, `cms`, `t4`), `LiveDeckVod` 8 methods, error codes, & 5 complete runnable VOD examples | [references/vod-scripting-and-examples.md](references/vod-scripting-and-examples.md) |
+| Writing VOD extensions (`script_js`, `cms`, `t4`), `LiveDeckVod` 8 methods, error codes, & 8 complete runnable VOD examples | [references/vod-scripting-and-examples.md](references/vod-scripting-and-examples.md) |
 | Writing Live extensions (`angellive_zip`, `plugin_repo`), 9 `LiveParsePlugin` methods, `authMode` / `Host.session`, & runnable Live bundle | [references/live-angellive.md](references/live-angellive.md) |
 | Configuring VOD `danmu_api` / custom JS danmaku & Live WebSocket `plugin_js_v1` danmaku decoders | [references/danmaku.md](references/danmaku.md) |
 | Authoring M3U/M3U8 & `#genre#` TXT IPTV playlists (`#EXTVLCOPT`, `#KODIPROP`, `$remark`, `GB18030`) | [references/iptv-playlist.md](references/iptv-playlist.md) |

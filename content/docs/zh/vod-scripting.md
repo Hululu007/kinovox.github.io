@@ -1,9 +1,9 @@
 ---
-title: 点播源开发实战（5 大完整范式）
-description: 手把手编写 livedeck.manifest/v1 与 QuickJS script_js 点播插件：CMS/T4 零代码、HTML 多维筛选、AES/HMAC 签名 API、DASH+字幕+弹幕、多模块 ZIP 与伪装切片代理。
+title: 点播源开发实战（8 大完整范式）
+description: 手把手编写 livedeck.manifest/v1 与 QuickJS script_js 点播插件：CMS/T4、HTML 筛选、AES/HMAC 签名、DASH+字幕+弹幕、多模块 ZIP 代理、并发探测+Next.js、RSA+GB18030+简繁、配置项与流链接续签。
 ---
 
-本章从最简单的声明式配置到复杂加密逆向，展示 **5 种最实用的 LiveDeck 点播源写法**，全部代码均可直接复制改造使用。
+本章从最简单的声明式配置到复杂加密逆向，覆盖 **8 种最实战的 LiveDeck 点播源写法**，全部代码均可直接复制改造使用。
 
 > [!TIP]
 > 在 `.js` 顶部添加 `/// <reference path="../sdk/livedeck-sdk.d.ts" />`（[下载类型文件](/sdk/livedeck-sdk.d.ts)），即可在 VS Code 等编辑器里获得 `Host.*` 全部参数、返回值和 `LiveDeckVod` 接口的完整智能提示。如果你使用 Claude Code / Codex / Antigravity 等 AI 助手，也可以直接安装 [官方 AI Skill](/docs/ai-skill/) 辅助编写。
@@ -305,6 +305,117 @@ globalThis.LiveDeckVod = {
     "sha256": "<sha256sum 算出的64位十六进制哈希>"
   }
 }
+```
+
+---
+
+## 范式 6：多域名故障转移 + `Host.http.batch` 并发探测 + Cookie Jar 与 Next.js 数据提取
+
+当网站主域名频繁失效、带防盗 Cookie（`cookieJar`），或者采用 Next.js SSR（页面内嵌 `<script id="__NEXT_DATA__">` JSON）时：
+
+```js
+const DOMAINS = ["https://cdn1.example.com", "https://cdn2.example.com", "https://cdn3.example.com"];
+
+async function pickHealthyHost() {
+  const cached = Host.cache.get("active_host");
+  if (cached) return cached;
+
+  const probes = DOMAINS.map((host) => ({ url: host + "/", method: "HEAD", timeout: 4 }));
+  const results = await Host.http.batch(probes, 3);
+  for (let i = 0; i < results.length; i += 1) {
+    if (results[i].ok && results[i].response && results[i].response.ok) {
+      Host.cache.set("active_host", DOMAINS[i], 600);
+      return DOMAINS[i];
+    }
+  }
+  return DOMAINS[0];
+}
+
+async function fetchWithCookie(path) {
+  const base = await pickHealthyHost();
+  const res = await Host.http.get(Host.text.resolveUrl(base, path), {
+    cookieJar: true,
+    headers: { Referer: base + "/" },
+    timeout: 7
+  });
+  return res.bodyText;
+}
+
+// 解析 Next.js 页面内嵌 __NEXT_DATA__
+function parseNextData(html) {
+  const raw = Host.text.extractJson(html, '<script id="__NEXT_DATA__" type="application/json">');
+  return raw ? JSON.parse(raw) : {};
+}
+```
+
+---
+
+## 范式 7：RSA + AES 混合加密、老旧 GBK/GB18030 网页解码与简繁检索兜底
+
+部分站点的接口先用 RSA 公钥加密会话密钥，再用 AES 解密业务响应；另一些老站点返回 `GBK` / `GB18030` 字节流或仅收录繁体标题：
+
+```js
+async function searchAndDecode({ keyword }) {
+  // 1. RSA 加密动态对称密钥 + AES 解密 API 载荷
+  const aesKey = "0123456789abcdef";
+  const rsaKey = Host.crypto.rsaEncrypt({
+    data: aesKey,
+    publicKey: "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----",
+    outputEncoding: "base64"
+  });
+
+  // 2. 自动把简体搜索词转为繁体（Host.text.s2t / t2s）
+  const tradKeyword = Host.text.s2t(keyword);
+  const res = await Host.http.get("https://legacy.example.com/search.asp", {
+    params: { q: tradKeyword, k: rsaKey },
+    responseType: "bytes",
+    timeout: 7
+  });
+
+  // 3. 对 GBK / GB18030 原始字节按正确字符集解码后再用 Host.html 提取
+  const html = Host.codec.decodeText(res.bytes || [], "gb18030");
+  return { html, items: [] };
+}
+```
+
+---
+
+## 范式 8：用户配置（`configSchema` + `Host.storage`）、外置解析回退（`parse: 1`）与限时链接续签
+
+需要用户填写自建域名/Token，或者遇到需要原生 WebView 嗅探的加密播放页，以及播放直链带有短时效签名的场景：
+
+```js
+globalThis.LiveDeckVod = {
+  async home({ config }) {
+    // 优先读取清单 configSchema 中用户保存的镜像站，其次读取持久化 Host.storage
+    const customHost = (config && config.customHost) || Host.storage.get("last_mirror") || "https://vod.example.com";
+    Host.storage.set("last_mirror", customHost);
+    // ...
+    return { categories: [], featured: [] };
+  },
+
+  async play({ playData, config }) {
+    const res = await Host.http.get(`${config.customHost}/api/play?id=${encodeURIComponent(playData)}`);
+    const data = res.json();
+
+    // 若接口暂未吐出直接视频流，返回 parse: 1 交由清单 root.resolvers[] 进行嗅探
+    if (!data.directUrl) {
+      return { url: data.webPlayerPage, parse: 1 };
+    }
+
+    // 带时效签名的直链声明 ttlSec，播放器过期前会自动重调 play() 续签
+    return {
+      streams: [
+        {
+          label: "签名高清",
+          url: data.directUrl,
+          ttlSec: 300,
+          headers: { Referer: config.customHost + "/" }
+        }
+      ]
+    };
+  }
+};
 ```
 
 ---

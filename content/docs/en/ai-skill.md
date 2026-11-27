@@ -44,7 +44,7 @@ skills/livedeck-source-dev/
 ├── SKILL.md                                  # Driver matrix, runtime invariants & routing table
 ├── references/
 │   ├── manifest-v1.md                        # Exhaustive livedeck.manifest/v1 spec, adRules & errors
-│   ├── vod-scripting-and-examples.md         # LiveDeckVod 8-method contract + 5 runnable examples
+│   ├── vod-scripting-and-examples.md         # LiveDeckVod 8-method contract + 8 runnable examples
 │   ├── live-angellive.md                     # AngelLive ZIP / plugins.json, 9 hooks & auth sessions
 │   ├── danmaku.md                            # VOD 3-tier danmaku + Live WebSocket plugin_js_v1
 │   ├── iptv-playlist.md                      # M3U / M3U8 / #genre# TXT directives & failover rules

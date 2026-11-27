@@ -343,3 +343,89 @@ globalThis.LiveDeckVod = {
   }
 };
 ```
+
+---
+
+## 7. Example F: Multi-Domain Failover + `Host.http.batch` + Cookie Jar & Next.js `__NEXT_DATA__`
+
+```javascript
+const DOMAINS = ["https://cdn1.example.com", "https://cdn2.example.com", "https://cdn3.example.com"];
+
+async function pickHealthyHost() {
+  const cached = Host.cache.get("active_host");
+  if (cached) return cached;
+
+  const probes = DOMAINS.map(function (u) { return { url: u + "/", method: "HEAD", timeout: 4 }; });
+  const results = await Host.http.batch(probes, 3);
+  for (let i = 0; i < results.length; i += 1) {
+    if (results[i].ok && results[i].response && results[i].response.ok) {
+      Host.cache.set("active_host", DOMAINS[i], 600);
+      return DOMAINS[i];
+    }
+  }
+  return DOMAINS[0];
+}
+
+async function fetchWithCookie(path) {
+  const base = await pickHealthyHost();
+  const res = await Host.http.get(Host.text.resolveUrl(base, path), {
+    cookieJar: true,
+    headers: { Referer: base + "/" },
+    timeout: 7
+  });
+  return res.bodyText;
+}
+
+function parseNextData(html) {
+  const raw = Host.text.extractJson(html, '<script id="__NEXT_DATA__" type="application/json">');
+  return raw ? JSON.parse(raw) : {};
+}
+```
+
+---
+
+## 8. Example G: RSA + AES Hybrid Encryption, Legacy GB18030 Decoding & `s2t` / `t2s` Search
+
+```javascript
+async function searchLegacySite({ keyword }) {
+  const aesKey = "0123456789abcdef";
+  const rsaKey = Host.crypto.rsaEncrypt({
+    data: aesKey,
+    publicKey: "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----",
+    outputEncoding: "base64"
+  });
+
+  const res = await Host.http.get("https://legacy.example.com/search.asp", {
+    params: { q: Host.text.s2t(keyword), k: rsaKey },
+    responseType: "bytes",
+    timeout: 7
+  });
+  const html = Host.codec.decodeText(res.bytes || [], "gb18030");
+  return { html: html };
+}
+```
+
+---
+
+## 9. Example H: User `configSchema` + `Host.storage`, Resolver Fallback (`parse: 1`) & `ttlSec` Renewal
+
+```javascript
+globalThis.LiveDeckVod = {
+  async home({ config }) {
+    const customHost = (config && config.customHost) || Host.storage.get("last_mirror") || "https://vod.example.com";
+    Host.storage.set("last_mirror", customHost);
+    return { categories: [], featured: [] };
+  },
+
+  async play({ playData, config }) {
+    const res = await Host.http.get(config.customHost + "/api/play?id=" + encodeURIComponent(playData));
+    const data = res.json();
+    if (!data.directUrl) {
+      return { url: data.webPlayerPage, parse: 1 }; // triggers manifest root.resolvers[]
+    }
+    return {
+      streams: [{ label: "Signed HD", url: data.directUrl, ttlSec: 300, headers: { Referer: config.customHost + "/" } }]
+    };
+  }
+};
+```
