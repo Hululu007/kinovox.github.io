@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Callout } from "@/components/Callout";
 import { CodeBlock } from "@/components/CodeBlock";
 import { CodeTabs } from "@/components/CodeTabs";
@@ -186,13 +188,20 @@ export default function SourcesDocsPage() {
                 <td className="px-4 py-3 font-mono">string</td>
                 <td className="px-4 py-3">
                   {lang === "zh"
-                    ? '"auto" | "always" | "never"。当流带自定义 Header、plugin_proxy:// 或命中 adRules 时自动启动本地中继。'
-                    : '"auto" | "always" | "never". Engages local HTTP relay when headers, plugin_proxy:// or adRules apply.'}
+                    ? '"auto" | "always" | "off"。当流带自定义 Header、livedeck-proxy:// 或命中 adRules 时自动启动本地中继。'
+                    : '"auto" | "always" | "off". Engages local HTTP relay when headers, livedeck-proxy:// or adRules apply.'}
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+
+        <p className="text-xs">
+          <Link href="/docs/manifest/" className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline">
+            <span>{lang === "zh" ? "查看 livedeck.manifest/v1 全部字段与安全权限完整规范" : "Read the complete livedeck.manifest/v1 field & security specification"}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </p>
 
         <Callout variant="warning" title={lang === "zh" ? "SSRF 隐私边界" : "SSRF Boundary"}>
           {lang === "zh"
@@ -316,6 +325,12 @@ CCTV-5 体育,http://stream1.example.com/cctv5.m3u8`,
               : "User-configured danmu_api or DandanPlay compatible endpoint."}
           </li>
         </ol>
+        <p className="pt-2 text-xs">
+          <Link href="/docs/danmaku/" className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline">
+            <span>{lang === "zh" ? "查看点播时间轴格式与直播 plugin_js_v1 状态机完整开发指南" : "Read the full VOD & Live Danmaku Protocols guide"}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </p>
       </section>
     </DocsShell>
   );

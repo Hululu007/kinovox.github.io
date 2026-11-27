@@ -2,48 +2,82 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Download, FileJson } from "lucide-react";
-import { Callout } from "@/components/Callout";
+import { ArrowRight } from "lucide-react";
 import { DocsShell, type TocHeading } from "@/components/DocsShell";
 import { usePrefs } from "@/components/Providers";
 
 const TOC: TocHeading[] = [
-  { id: "overview", titleZh: "设计哲学与文档导航", titleEn: "Overview & Navigation" },
-  { id: "orthogonal", titleZh: "driver × capabilities 矩阵", titleEn: "Driver × Capability Matrix" },
-  { id: "downloads", titleZh: "Schema 与 SDK 下载", titleEn: "Schema & SDK Files" },
+  { id: "overview", titleZh: "文档导航与分层架构", titleEn: "Overview & Architecture" },
+  { id: "orthogonal", titleZh: "driver × capabilities 正交矩阵", titleEn: "Driver × Capability Matrix" },
+  { id: "downloads", titleZh: "开发类型与 Schema 下载", titleEn: "Types & Schema Files" },
 ];
 
 export default function DocsHubPage() {
   const { lang } = usePrefs();
 
-  const cards = [
+  const sections = [
+    {
+      href: "/docs/guide/",
+      zhTitle: "01 · 用户使用指南",
+      enTitle: "01 · User Guide",
+      zhDesc: "订阅导入、点播操控与弹幕、DLNA 代理投屏、WebDAV 同步与 NSFW 5 连击开关。",
+      enDesc: "Importing sources, VOD gestures, DLNA relay, WebDAV sync & NSFW unlock.",
+    },
     {
       href: "/docs/sources/",
-      zhTitle: "01 · 源协议与生态介绍",
-      enTitle: "01 · Sources & Manifest v1",
-      zhDesc: "livedeck.manifest/v1、AngelLive 直播源、IPTV M3U/TXT、点播弹幕与 NSFW 隔离机制。",
-      enDesc: "livedeck.manifest/v1, AngelLive repos, IPTV playlists, VOD danmaku & NSFW isolation.",
+      zhTitle: "02 · 源生态总览",
+      enTitle: "02 · Sources Overview",
+      zhDesc: "全面了解 Manifest v1、AngelLive 直播扩展、IPTV M3U/TXT 与时间轴弹幕。",
+      enDesc: "Overview of Manifest v1, AngelLive plugins, IPTV lists & danmaku.",
+    },
+    {
+      href: "/docs/manifest/",
+      zhTitle: "03 · Manifest v1 完整字段规范",
+      enTitle: "03 · Manifest v1 Schema Spec",
+      zhDesc: "顶层与条目全部字段、网络继承合并、resolvers、adRules 与权限门禁。",
+      enDesc: "Complete schema tables, network merge, resolvers, adRules & permissions.",
+    },
+    {
+      href: "/docs/danmaku/",
+      zhTitle: "04 · 双轨弹幕协议指南",
+      enTitle: "04 · Danmaku Protocols",
+      zhDesc: "点播 XML/JSON 格式、danmakuTracks 优先级与直播 plugin_js_v1 状态机。",
+      enDesc: "VOD timed danmaku formats & live plugin_js_v1 WebSocket state machine.",
     },
     {
       href: "/docs/create-source/",
-      zhTitle: "02 · 制作自己的源（含生成器）",
-      enTitle: "02 · Build Your Own Source",
-      zhDesc: "交互式 Manifest 构建器、单文件 JS / 多模块 ZIP、CMS/T4 声明式源与弹幕源模板。",
-      enDesc: "Interactive manifest builder plus full JS, ZIP, CMS, T4 & danmaku templates.",
+      zhTitle: "05 · 制作影视点播源（含生成器）",
+      enTitle: "05 · Build VOD Sources",
+      zhDesc: "交互式构建器、5 大实战范式（CMS/T4/HTML/AES/DASH/ZIP/Proxy）。",
+      enDesc: "Interactive builder + 5 complete recipes from CMS to multi-module ZIP & proxy.",
+    },
+    {
+      href: "/docs/live-plugins/",
+      zhTitle: "06 · 制作直播扩展插件",
+      enTitle: "06 · Build Live Plugins",
+      zhDesc: "AngelLive 兼容包结构、LiveParsePlugin 9 个方法与 Cookie 登录事务注入。",
+      enDesc: "Package layout, LiveParsePlugin methods, cookie auth & plugins.json.",
     },
     {
       href: "/docs/migration/",
-      zhTitle: "03 · 其他源迁移教程与示例",
-      enTitle: "03 · Migration Guides",
-      zhDesc: "Python / TVBox / drpy 爬虫、苹果 CMS、AngelLive / SimpleLive 逐行迁移对照。",
-      enDesc: "Side-by-side migration examples from Python/drpy, MacCMS V10, T4 & AngelLive.",
+      zhTitle: "07 · 其他源迁移实战",
+      enTitle: "07 · Migration Playbooks",
+      zhDesc: "Python Spider / drpy / 苹果 CMS / T4 / AngelLive / SimpleLive / danmu_api 迁移。",
+      enDesc: "Side-by-side migrations from Python, drpy, MacCMS, T4 & AngelLive.",
     },
     {
       href: "/docs/js-sdk/",
-      zhTitle: "04 · QuickJS SDK 与函数参考",
-      enTitle: "04 · QuickJS SDK Reference",
-      zhDesc: "沙盒全局对象与 Host.http / html / xml / crypto / codec / text / ws 完整参考。",
-      enDesc: "Complete reference of Host.* namespace APIs, DOM/XPath rules & sandbox limits.",
+      zhTitle: "08 · QuickJS Host.* 函数详册",
+      enTitle: "08 · QuickJS SDK Reference",
+      zhDesc: "沙盒配额与全局对象、http / html / xml / crypto / codec / text / ws 完整详表。",
+      enDesc: "Interactive API explorer, parameter tables & runnable snippets.",
+    },
+    {
+      href: "/docs/types/",
+      zhTitle: "09 · 数据结构与错误码手册",
+      enTitle: "09 · Types & Error Codes",
+      zhDesc: "LiveDeckVod 返回类型、SdkMediaPlayResult、SdkProxyResponse 与 VodErrorCode。",
+      enDesc: "All TypeScript contracts and VodErrorCode troubleshooting.",
     },
   ];
 
@@ -51,30 +85,32 @@ export default function DocsHubPage() {
     <DocsShell toc={TOC}>
       <section id="overview" className="space-y-4">
         <div className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
-          {lang === "zh" ? "开发者文档" : "Documentation"}
+          {lang === "zh" ? "开发者与用户文档" : "Documentation"}
         </div>
         <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-          {lang === "zh" ? "LiveDeck 文档中心" : "LiveDeck Documentation"}
+          {lang === "zh" ? "LiveDeck 完整文档手册" : "LiveDeck Documentation"}
         </h1>
         <p>
           {lang === "zh"
-            ? "LiveDeck 采用「Rust 原生核心 + nsh 跨端 UI + QuickJS 扩展沙盒 + livedeck.manifest/v1 清单协议」分层架构，统一承载直播、点播、IPTV 与双轨弹幕。"
-            : "LiveDeck pairs a Rust media core and nsh native UI with a sandboxed QuickJS runtime and the declarative livedeck.manifest/v1 protocol."}
+            ? "LiveDeck 采用「Rust 原生核心 + nsh 跨端 UI + QuickJS 沙盒运行时 + livedeck.manifest/v1 清单协议」分层架构。以下 9 个核心技术章节覆盖从客户端使用、清单协议规范到扩展开发与迁移的全套细节。"
+            : "Comprehensive technical manual covering LiveDeck usage, livedeck.manifest/v1 protocol specification, QuickJS Host.* SDK, live & VOD source authoring, danmaku protocols, and migrations."}
         </p>
 
-        <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-          {cards.map((c) => (
+        <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-3">
+          {sections.map((c) => (
             <Link
               key={c.href}
               href={c.href}
-              className="group rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--border-strong)]"
+              className="group flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--border-strong)]"
             >
-              <h2 className="text-sm font-semibold text-[var(--ink)]">
-                {lang === "zh" ? c.zhTitle : c.enTitle}
-              </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                {lang === "zh" ? c.zhDesc : c.enDesc}
-              </p>
+              <div>
+                <h2 className="text-[13.5px] font-semibold text-[var(--ink)]">
+                  {lang === "zh" ? c.zhTitle : c.enTitle}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  {lang === "zh" ? c.zhDesc : c.enDesc}
+                </p>
+              </div>
               <div className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[var(--ink)]">
                 <span>{lang === "zh" ? "阅读" : "Read"}</span>
                 <ArrowRight className="h-3.5 w-3.5 text-[var(--ink-muted)] transition-transform group-hover:translate-x-0.5" />
@@ -88,12 +124,6 @@ export default function DocsHubPage() {
         <h2 className="border-b border-[var(--border)] pb-2 text-xl font-semibold text-[var(--ink)]">
           {lang === "zh" ? "核心正交设计：driver × capabilities" : "Orthogonal Design: driver × capabilities"}
         </h2>
-        <p>
-          {lang === "zh"
-            ? "每个扩展由「执行方式（driver）」与「提供能力（capabilities）」正交组合，遵循 Must-Ignore 向前兼容规则。"
-            : "Every item separates execution driver from domain capabilities with Must-Ignore forward compatibility."}
-        </p>
-
         <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)]">
           <table className="w-full border-collapse text-left text-xs sm:text-sm">
             <thead>
@@ -102,79 +132,48 @@ export default function DocsHubPage() {
                 <th className="px-4 py-3 font-medium">vod</th>
                 <th className="px-4 py-3 font-medium">live</th>
                 <th className="px-4 py-3 font-medium">danmaku</th>
-                <th className="px-4 py-3 font-medium">
-                  {lang === "zh" ? "适用场景" : "Typical Use"}
-                </th>
+                <th className="px-4 py-3 font-medium">{lang === "zh" ? "说明" : "Description"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {[
-                { d: "cms", vod: "✓", live: "—", dm: "—", zh: "苹果 CMS / MacCMS V10 JSON/XML", en: "MacCMS V10 JSON/XML" },
-                { d: "t4", vod: "✓", live: "—", dm: "—", zh: "标准 T4 分页/详情/播放接口", en: "Remote T4 JSON endpoints" },
-                { d: "script_js", vod: "✓", live: "✓", dm: "✓", zh: "QuickJS 单文件 .js 或多模块 .zip", en: "QuickJS single .js or .zip bundles" },
-                { d: "http_api", vod: "—", live: "—", dm: "✓", zh: "弹弹Play / danmu_api 声明式弹幕源", en: "Zero-code DandanPlay / danmu_api" },
-                { d: "playlist", vod: "—", live: "✓", dm: "—", zh: "M3U / M3U8 / #genre# TXT 直播列表", en: "M3U / M3U8 / TXT IPTV playlists" },
-              ].map((row) => (
-                <tr key={row.d}>
-                  <td className="px-4 py-3 font-mono font-medium text-[var(--accent)]">{row.d}</td>
-                  <td className="px-4 py-3 font-mono text-[var(--ink)]">{row.vod}</td>
-                  <td className="px-4 py-3 font-mono text-[var(--ink-muted)]">{row.live}</td>
-                  <td className="px-4 py-3 font-mono text-[var(--ink)]">{row.dm}</td>
-                  <td className="px-4 py-3">{lang === "zh" ? row.zh : row.en}</td>
+                ["cms", "✓", "—", "—", "苹果 CMS V10 JSON / XML 标准点播采集", "MacCMS V10 JSON / XML"],
+                ["t4", "✓", "—", "—", "T4 分页 / 筛选 / 播放接口", "Remote T4 paginated endpoints"],
+                ["script_js", "✓", "✓", "✓", "QuickJS 沙盒单文件 .js 或多模块 .zip", "QuickJS single .js or multi-module .zip"],
+                ["http_api", "—", "—", "✓", "免代码对接 DandanPlay / danmu_api 弹幕库", "Zero-code DandanPlay / danmu_api servers"],
+                ["playlist", "—", "✓", "—", "M3U / M3U8 / #genre# TXT IPTV 列表", "M3U / M3U8 / TXT playlists"],
+              ].map(([d, v, l, dm, zh, en]) => (
+                <tr key={d}>
+                  <td className="px-4 py-2.5 font-mono font-medium text-[var(--accent)]">{d}</td>
+                  <td className="px-4 py-2.5 font-mono">{v}</td>
+                  <td className="px-4 py-2.5 font-mono">{l}</td>
+                  <td className="px-4 py-2.5 font-mono">{dm}</td>
+                  <td className="px-4 py-2.5">{lang === "zh" ? zh : en}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-
-        <Callout variant="tip" title={lang === "zh" ? "Must-Ignore 向前兼容" : "Must-Ignore Forward Compatibility"}>
-          {lang === "zh"
-            ? "旧版本客户端遇到不认识的新 driver 或新 capability 时只标记该条目为 unsupported，不影响同一清单里其它条目正常加载。"
-            : "Unknown drivers or capabilities degrade gracefully without breaking supported items in the same manifest."}
-        </Callout>
       </section>
 
       <section id="downloads" className="space-y-4">
         <h2 className="border-b border-[var(--border)] pb-2 text-xl font-semibold text-[var(--ink)]">
-          {lang === "zh" ? "开发类型与 Schema 下载" : "Types & JSON Schema"}
+          {lang === "zh" ? "标准规范与类型文件" : "Specs & Type Files"}
         </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-wrap gap-3 text-xs">
           <a
             href="/sdk/livedeck-sdk.d.ts"
             download
-            className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--border-strong)]"
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-mono font-medium text-[var(--ink)] hover:border-[var(--border-strong)]"
           >
-            <div className="flex items-center gap-3">
-              <FileJson className="h-4.5 w-4.5 text-[var(--ink-secondary)]" />
-              <div>
-                <div className="font-mono text-xs font-semibold text-[var(--ink)]">
-                  livedeck-sdk.d.ts
-                </div>
-                <div className="text-xs text-[var(--ink-muted)]">
-                  {lang === "zh" ? "QuickJS Host.* TypeScript 定义" : "TypeScript types for Host.*"}
-                </div>
-              </div>
-            </div>
-            <Download className="h-4 w-4 text-[var(--ink-muted)]" />
+            livedeck-sdk.d.ts ↓
           </a>
-
           <a
             href="/schemas/livedeck.manifest.v1.schema.json"
             download
-            className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--border-strong)]"
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-mono font-medium text-[var(--ink)] hover:border-[var(--border-strong)]"
           >
-            <div className="flex items-center gap-3">
-              <FileJson className="h-4.5 w-4.5 text-[var(--ink-secondary)]" />
-              <div>
-                <div className="font-mono text-xs font-semibold text-[var(--ink)]">
-                  livedeck.manifest.v1.schema.json
-                </div>
-                <div className="text-xs text-[var(--ink-muted)]">
-                  {lang === "zh" ? "IDE manifest.json 校验模型" : "JSON Schema for manifest.json"}
-                </div>
-              </div>
-            </div>
-            <Download className="h-4 w-4 text-[var(--ink-muted)]" />
+            livedeck.manifest.v1.schema.json ↓
           </a>
         </div>
       </section>

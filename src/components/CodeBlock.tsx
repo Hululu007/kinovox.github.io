@@ -18,7 +18,9 @@ function mapPrismLanguage(lang: string): Language {
   if (lower === "ts") return "typescript";
   if (lower === "sh" || lower === "shell") return "bash";
   if (lower === "py") return "python";
-  if (lower === "m3u" || lower === "text" || lower === "plaintext") return "markup";
+  if (lower === "m3u" || lower === "text" || lower === "plaintext" || lower === "xml" || lower === "html") {
+    return "markup";
+  }
   return lower as Language;
 }
 

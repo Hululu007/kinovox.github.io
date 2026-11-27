@@ -28,7 +28,7 @@ export function ManifestGenerator() {
   const [sourceUrl, setSourceUrl] = useState("https://example.com/scripts/example.js");
   const [mirrorUrl, setMirrorUrl] = useState("https://cdn.jsdelivr.net/gh/example/repo@main/");
   const [referer, setReferer] = useState("https://example.com/");
-  const [relayMode, setRelayMode] = useState<"auto" | "always" | "never">("auto");
+  const [relayMode, setRelayMode] = useState<"auto" | "always" | "off">("auto");
   const [danmakuProtocol, setDanmakuProtocol] = useState<"dandanplay" | "danmu_api">("dandanplay");
   const [nsfw, setNsfw] = useState(false);
   const [enabledByDefault, setEnabledByDefault] = useState(true);
@@ -310,7 +310,7 @@ export function ManifestGenerator() {
               <div className="w-28">
                 <Select
                   value={relayMode}
-                  onValueChange={(v) => setRelayMode(v as "auto" | "always" | "never")}
+                  onValueChange={(v) => setRelayMode(v as "auto" | "always" | "off")}
                 >
                   <SelectTrigger className="h-7.5 font-mono">
                     <SelectValue />
@@ -318,7 +318,7 @@ export function ManifestGenerator() {
                   <SelectContent>
                     <SelectItem value="auto">auto</SelectItem>
                     <SelectItem value="always">always</SelectItem>
-                    <SelectItem value="never">never</SelectItem>
+                    <SelectItem value="off">off</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

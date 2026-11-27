@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Callout } from "@/components/Callout";
 import { CodeBlock } from "@/components/CodeBlock";
 import { CodeTabs } from "@/components/CodeTabs";
@@ -9,12 +11,13 @@ import { ManifestGenerator } from "@/components/ManifestGenerator";
 import { usePrefs } from "@/components/Providers";
 
 const TOC: TocHeading[] = [
-  { id: "generator", titleZh: "交互式清单生成器", titleEn: "Interactive Manifest Builder" },
-  { id: "cms-t4", titleZh: "方式一：零代码 CMS / T4 源", titleEn: "1. Zero-Code CMS & T4" },
-  { id: "script-js", titleZh: "方式二：script_js 点播插件", titleEn: "2. script_js VOD Plugin" },
-  { id: "zip-bundle", titleZh: "方式三：多模块 ZIP 工程", titleEn: "3. Multi-Module ZIP Bundle" },
-  { id: "danmaku-source", titleZh: "方式四：点播弹幕源", titleEn: "4. Danmaku Providers" },
-  { id: "verify", titleZh: "校验、镜像与发布清单", titleEn: "Hosting & Verification" },
+  { id: "generator", titleZh: "交互式 Manifest 构建器", titleEn: "Interactive Builder" },
+  { id: "recipe-cms-t4", titleZh: "范式 1：零代码 CMS / T4 + 去广告", titleEn: "Recipe 1: CMS & T4" },
+  { id: "recipe-html", titleZh: "范式 2：HTML 抓取与筛选器", titleEn: "Recipe 2: HTML & Filters" },
+  { id: "recipe-encrypted-api", titleZh: "范式 3：AES/HMAC 签名 API + 缓存", titleEn: "Recipe 3: Encrypted API & Cache" },
+  { id: "recipe-dash-danmaku", titleZh: "范式 4：DASH 分离流 + 字幕 + 弹幕", titleEn: "Recipe 4: DASH, Subtitles & Skip" },
+  { id: "recipe-zip-proxy", titleZh: "范式 5：多模块 ZIP 与 livedeck-proxy://", titleEn: "Recipe 5: ZIP Bundle & Proxy" },
+  { id: "publish", titleZh: "校验、SHA-256 与镜像分发", titleEn: "Validation & Mirrors" },
 ];
 
 export default function CreateSourceDocsPage() {
@@ -24,203 +27,192 @@ export default function CreateSourceDocsPage() {
     <DocsShell toc={TOC}>
       <section className="space-y-3">
         <div className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
-          {lang === "zh" ? "源制作指南" : "Authoring Guide"}
+          {lang === "zh" ? "点播源制作指南" : "VOD Authoring Guide"}
         </div>
         <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-          {lang === "zh" ? "制作你自己的 LiveDeck 源" : "Build Your Own LiveDeck Source"}
+          {lang === "zh" ? "从零制作 LiveDeck 影视源（5 大实战范式）" : "Build Your Own LiveDeck VOD Source"}
         </h1>
         <p>
           {lang === "zh"
-            ? "从零编写一份可订阅分发的 manifest.json：既可以直接接入免代码的 CMS / T4 / DandanPlay 接口，也可以使用 QuickJS 编写单文件 .js 或多模块 .zip 爬虫插件。"
-            : "Create your own subscribable manifest.json — either declarative zero-code CMS/T4/http_api entries or QuickJS single-file .js and multi-module .zip plugins."}
+            ? "本章覆盖从 10 行免代码配置到完整 QuickJS 爬虫的全流程实战范式，涵盖动态多维度筛选、AES/HMAC 签名 API、DASH 音画分离流、内联/外挂字幕、跳过片头片尾，以及多模块 .zip 打包和伪装图片头切片代理。如需查看直播插件开发请见「制作直播扩展插件」。"
+            : "From 10-line declarative CMS/T4 entries to full QuickJS scrapers with AES/HMAC signing, DASH split streams, subtitles, skip markers, multi-module ZIPs, and livedeck-proxy:// relays."}
         </p>
       </section>
 
       <section id="generator" className="space-y-3">
-        <h2 className="border-b border-[var(--border)] pb-2 text-2xl font-bold text-[var(--ink)]">
-          {lang === "zh" ? "可视化 Manifest 生成器" : "Interactive Manifest Generator"}
+        <h2 className="border-b border-[var(--border)] pb-2 text-xl font-semibold text-[var(--ink)]">
+          {lang === "zh" ? "交互式 Manifest 构建器" : "Interactive Manifest Builder"}
         </h2>
         <ManifestGenerator />
       </section>
 
-      <section id="cms-t4" className="space-y-3">
-        <h2 className="border-b border-[var(--border)] pb-2 text-2xl font-bold text-[var(--ink)]">
-          {lang === "zh" ? "方式一：免代码声明 CMS / T4 源" : "1. Declarative CMS & T4 Sources"}
+      {/* Recipe 1 */}
+      <section id="recipe-cms-t4" className="space-y-4">
+        <h2 className="border-b border-[var(--border)] pb-2 text-xl font-semibold text-[var(--ink)]">
+          {lang === "zh" ? "范式 1：零代码 CMS / T4 源与 HLS 广告切片过滤" : "Recipe 1: Zero-Code CMS / T4 + Ad Rules"}
         </h2>
-        <p>
+        <p className="text-sm">
           {lang === "zh"
-            ? "如果上游已经是标准苹果 CMS V10 JSON/XML 接口或 T4 接口，只需 10 行 JSON 即可完成接入，并可顺便绑定 M3U8 广告过滤规则。"
-            : "Standard MacCMS V10 and T4 endpoints work declaratively with zero JavaScript."}
+            ? "苹果 CMS V10（JSON / XML）与 T4 接口可直接以声明方式接入；将 vod.danmakuIds 指向同清单中的弹幕源 ID 即可自动关联弹幕，再结合 adRules 即可自动剥离插播广告切片："
+            : "MacCMS V10 and T4 endpoints work without any JS. Bind vod.danmakuIds for automatic danmaku and adRules to clean ad breaks:"}
         </p>
         <CodeBlock
           language="json"
-          filename="cms-t4-manifest.json"
+          filename="cms-t4-pack.json"
           code={`{
+  "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
   "schema": "livedeck.manifest/v1",
-  "id": "cms-t4-pack",
-  "name": "Standard CMS & T4 Pack",
+  "id": "cms-t4-collection",
+  "name": "Standard CMS & T4",
   "adRules": [
     {
-      "id": "default-hls-ad-strip",
+      "id": "clean-hls-ads",
       "hosts": [],
-      "itemIds": [],
+      "itemIds": ["site-cms"],
       "stripDiscontinuity": true,
-      "stripOffHostSegments": true
+      "stripOffHostSegments": true,
+      "segmentUrlRegex": ["/ad/", "_ad_", "guanggao"],
+      "maxSuspectSegmentSec": 35.0
     }
   ],
   "items": [
     {
-      "id": "example-cms",
-      "name": "示例 CMS 源",
+      "id": "site-cms",
+      "name": "蓝光资源 CMS",
       "driver": "cms",
       "capabilities": ["vod"],
       "source": { "url": "https://cms.example.com/api.php/provide/vod/" },
-      "vod": { "searchable": true, "quickSearch": true }
+      "vod": { "searchable": true, "quickSearch": true, "danmakuIds": ["ddp"] },
+      "playback": { "relay": "auto" }
     },
     {
-      "id": "example-t4",
-      "name": "示例 T4 源",
+      "id": "site-t4",
+      "name": "示例 T4 接口",
       "driver": "t4",
       "capabilities": ["vod"],
       "source": { "url": "https://t4.example.com/vod" },
       "vod": { "searchable": true, "filterable": true }
+    },
+    {
+      "id": "ddp",
+      "name": "弹弹Play 弹幕库",
+      "driver": "http_api",
+      "capabilities": ["danmaku"],
+      "source": { "url": "https://api.dandanplay.net" },
+      "danmaku": { "protocol": "dandanplay", "priority": 100, "autoMatch": true }
     }
   ]
 }`}
         />
       </section>
 
-      <section id="script-js" className="space-y-4">
-        <h2 className="border-b border-[var(--border)] pb-2 text-2xl font-bold text-[var(--ink)]">
-          {lang === "zh" ? "方式二：编写单文件 script_js 点播插件" : "2. Single-File script_js VOD Plugin"}
+      {/* Recipe 2 */}
+      <section id="recipe-html" className="space-y-4">
+        <h2 className="border-b border-[var(--border)] pb-2 text-xl font-semibold text-[var(--ink)]">
+          {lang === "zh" ? "范式 2：HTML 网页爬虫、多条件筛选与 $$$ 解析" : "Recipe 2: HTML Scraper & Multi-Filters"}
         </h2>
-        <p>
+        <p className="text-sm">
           {lang === "zh"
-            ? "在脚本顶部引入 /// <reference path=\"../sdk/livedeck-sdk.d.ts\" /> 可获得完整 TS/IDE 补全。脚本向 globalThis.LiveDeckVod 注册 5 个标准方法（支持同步或 async/Promise）："
-            : "Export five core methods on globalThis.LiveDeckVod (sync or async): home, category, search, detail, and play, plus optional proxy()."}
+            ? "借助原生 Host.html（CSS/XPath/pdfa/pdfh/pd）、Host.text.extractJson 与 Host.text.parseDelimitedSources，几十行简洁 JS 即可完成整站爬取："
+            : "Combine Host.html (pdfa/pdfh/pd), Host.text.extractJson and parseDelimitedSources for concise, fast scrapers:"}
         </p>
-
         <CodeBlock
           language="js"
-          filename="scripts/example.js"
+          filename="scripts/html-site.js"
           showLineNumbers
           code={`/// <reference path="../sdk/livedeck-sdk.d.ts" />
 (function () {
   const BASE = "https://vod.example.com";
-  const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
 
-  async function getHtml(path) {
+  async function fetchHtml(path) {
     const res = await Host.http.get(Host.text.resolveUrl(BASE, path), {
-      headers: { "User-Agent": UA, Referer: BASE + "/" },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36",
+        Referer: BASE + "/"
+      },
       timeout: 12
     });
     if (!res.ok) Host.raise("UPSTREAM_HTTP", "HTTP " + res.status);
     return res.bodyText;
   }
 
+  function parseCards(html) {
+    return Host.html.pdfa(html, ".vod-grid .vod-card").map((block) => ({
+      vodId: Host.html.pdfh(block, "a&&href"),
+      title: Host.html.pdfh(block, "a&&title") || Host.html.pdfh(block, ".title&&Text"),
+      poster: Host.html.pd(block, "img&&data-original", BASE),
+      remark: Host.html.pdfh(block, ".badge&&Text")
+    }));
+  }
+
   globalThis.LiveDeckVod = {
-    async home({ config }) {
-      const html = await getHtml("/");
-      const featured = Host.html.selectAll(html, ".vod-card").map((n) => ({
-        vodId: n.attrs.href || "",
-        title: n.attrs.title || n.text,
-        poster: Host.text.resolveUrl(BASE, n.attrs["data-src"] || ""),
-        remark: Host.html.text(n.html, ".badge"),
-        kind: "series"
-      }));
+    async home() {
+      const html = await fetchHtml("/");
+      const yearOptions = [
+        { value: "", label: "全部" },
+        { value: "2026", label: "2026" },
+        { value: "2025", label: "2025" },
+        { value: "2024", label: "2024" }
+      ];
       return {
         categories: [
           {
             id: "1",
             name: "电影",
-            filters: [
-              {
-                key: "year",
-                name: "年份",
-                defaultValue: "",
-                options: [
-                  { value: "", label: "全部" },
-                  { value: "2026", label: "2026" },
-                  { value: "2025", label: "2025" }
-                ]
-              }
-            ]
+            filters: [{ key: "year", name: "年份", defaultValue: "", options: yearOptions }]
           },
-          { id: "2", name: "剧集" }
+          {
+            id: "2",
+            name: "剧集",
+            filters: [{ key: "year", name: "年份", defaultValue: "", options: yearOptions }]
+          }
         ],
-        featured
+        featured: parseCards(html).slice(0, 24)
       };
     },
 
     async category({ categoryId, page, filters }) {
-      const yr = encodeURIComponent(filters.year || "");
-      const html = await getHtml(\`/list/\${categoryId}?page=\${page}&year=\${yr}\`);
-      const items = Host.html.selectAll(html, ".vod-card").map((n) => ({
-        vodId: n.attrs.href || "",
-        title: n.attrs.title || n.text,
-        poster: Host.text.resolveUrl(BASE, n.attrs["data-src"] || "")
-      }));
+      const yr = filters.year ? "-" + filters.year : "";
+      const html = await fetchHtml("/show/" + categoryId + yr + "/page/" + page + ".html");
+      const items = parseCards(html);
       return { items, page, hasMore: items.length >= 20 };
     },
 
     async search({ keyword, page }) {
-      const html = await getHtml(\`/search?wd=\${Host.codec.urlEncode(keyword)}&page=\${page}\`);
-      const items = Host.html.selectAll(html, ".search-item").map((n) => ({
-        vodId: Host.html.attr(n.html, "a", "href") || "",
-        title: Host.html.text(n.html, "a.title"),
-        poster: Host.html.attr(n.html, "img", "src")
-      }));
+      const html = await fetchHtml("/search/" + Host.codec.urlEncode(keyword) + "/page/" + page + ".html");
+      const items = parseCards(html);
       return { items, page, hasMore: false };
     },
 
     async detail({ vodId }) {
-      const html = await getHtml(vodId);
-      // 若接口返回 $$$ / # / $ 分隔串，可直接用 Host.text.parseDelimitedSources
+      const html = await fetchHtml(vodId);
+      const fromNames = Host.html.selectTexts(html, ".play-tabs .tab-item").join("$$$");
+      const playLists = Host.html
+        .pdfa(html, ".play-lists .list")
+        .map((ul) =>
+          Host.html
+            .selectAll(ul, "a")
+            .map((a) => (a.text || "正片") + "$" + (a.attrs.href || ""))
+            .join("#")
+        )
+        .join("$$$");
+
       return {
         vodId,
-        title: Host.html.text(html, "h1.title"),
-        synopsis: Host.html.text(html, ".synopsis"),
-        year: 2026,
-        sources: [
-          {
-            sourceId: "line1",
-            name: "高速直连",
-            episodes: [
-              { episodeId: "ep1", name: "第01集", index: 0, episodeNumber: 1, playData: vodId + "#1" }
-            ]
-          }
-        ]
+        title: Host.html.pdfh(html, "h1&&Text"),
+        poster: Host.html.pd(html, ".poster img&&src", BASE),
+        synopsis: Host.html.pdfh(html, ".synopsis&&Text"),
+        sources: Host.text.parseDelimitedSources(fromNames, playLists)
       };
     },
 
     async play({ playData }) {
+      const html = await fetchHtml(playData);
+      const jsonText = Host.text.extractJson(html, "var player_aaaa=");
+      const player = JSON.parse(jsonText || "{}");
+      if (!player.url) Host.raise("PARSE_ERROR", "Missing player_aaaa.url");
       return {
-        streams: [
-          {
-            label: "1080P HLS",
-            url: "https://cdn.example.com/hls/master.m3u8",
-            headers: { Referer: BASE + "/" }
-          }
-        ],
-        subtitles: [
-          {
-            label: "简体中文",
-            lang: "zh",
-            format: "srt",
-            url: "https://cdn.example.com/sub/ep1.srt"
-          }
-        ],
-        skip: {
-          intro: [0, 88.5],
-          outro: [2420, 2560]
-        },
-        danmakuTracks: [
-          {
-            label: "B 站弹幕",
-            format: "bilibili_xml",
-            url: "https://comment.bilibili.com/123456.xml"
-          }
-        ]
+        streams: [{ label: "高清直连", url: player.url, headers: { Referer: BASE + "/" } }]
       };
     }
   };
@@ -228,126 +220,190 @@ export default function CreateSourceDocsPage() {
         />
       </section>
 
-      <section id="zip-bundle" className="space-y-3">
-        <h2 className="border-b border-[var(--border)] pb-2 text-2xl font-bold text-[var(--ink)]">
-          {lang === "zh" ? "方式三：多模块 ZIP 工程与本地代理" : "3. Multi-Module ZIP & Local Proxy"}
+      {/* Recipe 3 */}
+      <section id="recipe-encrypted-api" className="space-y-4">
+        <h2 className="border-b border-[var(--border)] pb-2 text-xl font-semibold text-[var(--ink)]">
+          {lang === "zh" ? "范式 3：AES 解密、HMAC/MD5 签名与 Host.cache 缓存" : "Recipe 3: AES/HMAC Signing + Cache"}
         </h2>
-        <p>
+        <p className="text-sm">
           {lang === "zh"
-            ? "当脚本体积较大需要拆分子模块或内置 JSON 码表时，可打包成 .zip 并在 source 中指定 entry（默认 index.js）。沙盒内支持相对路径 CommonJS require(\"./lib/parser\")，限制访问包根目录以内文件（禁止 .. 越狱）。"
-            : "Bundle multiple JS/JSON files into a .zip and load modules with jailed relative require(\"./lib/parser\")."}
+            ? "许多移动端 App 接口需要动态签名和 AES-128-CBC 响应解密。建议把高开销的密钥/域名探测结果放进 Host.cache（进程内内存缓存）或 Host.storage（持久化磁盘），避免每次分页都重新握手。"
+            : "Cache dynamic tokens or host endpoints in Host.cache while using native Host.crypto for HMAC signing and AES response decryption."}
+        </p>
+        <CodeBlock
+          language="js"
+          filename="scripts/encrypted-app-api.js"
+          code={`const AES_KEY = "0123456789abcdef";
+const AES_IV = "abcdef9876543210";
+
+async function signedGet(path, queryObj) {
+  let token = Host.cache.get("api_token");
+  if (!token) {
+    const authRes = await Host.http.post("https://app.example.com/v1/guest", "{}");
+    token = authRes.json().token;
+    Host.cache.set("api_token", token, 600); // 缓存 10 分钟
+  }
+
+  const ts = String(Math.floor(Host.time.nowMillis() / 1000));
+  const sig = Host.crypto.hmac("sha256", "app-secret-key", path + "|" + ts + "|" + token);
+
+  const res = await Host.http.get("https://app.example.com" + path, {
+    params: queryObj,
+    headers: { "X-Timestamp": ts, "X-Token": token, "X-Sign": sig }
+  });
+
+  const cipherText = res.json().payload;
+  const plain = Host.crypto.aesDecrypt({
+    data: cipherText,
+    dataEncoding: "base64",
+    key: AES_KEY,
+    iv: AES_IV,
+    mode: "cbc",
+    padding: "pkcs7",
+    outputEncoding: "utf8"
+  });
+  return JSON.parse(plain);
+}`}
+        />
+      </section>
+
+      {/* Recipe 4 */}
+      <section id="recipe-dash-danmaku" className="space-y-4">
+        <h2 className="border-b border-[var(--border)] pb-2 text-xl font-semibold text-[var(--ink)]">
+          {lang === "zh" ? "范式 4：DASH 音画分离流、多字幕与片头片尾跳过" : "Recipe 4: DASH Streams, Subtitles & Skip"}
+        </h2>
+        <p className="text-sm">
+          {lang === "zh"
+            ? "play() 返回多个 streams 时玩家可在 HUD 一键切换清晰度；提供 videoUrl + audioUrl 时 libmpv 自动音画同步合流；subtitles 支持 URL 或直接内联文本 body。"
+            : "Return multiple streams for quality switching, paired videoUrl+audioUrl for DASH playback, URL/inline subtitles, and skip intervals."}
+        </p>
+        <CodeBlock
+          language="js"
+          filename="play-rich-result.js"
+          code={`async function play({ playData }) {
+  return {
+    streams: [
+      {
+        label: "4K HDR (DASH)",
+        quality: "2160p",
+        codec: "hevc",
+        videoUrl: "https://cdn.example.com/video_4k.m4s",
+        audioUrl: "https://cdn.example.com/audio_flac.m4s",
+        headers: { Referer: "https://www.example.com/", "User-Agent": "LiveDeck/1.0" }
+      },
+      {
+        label: "1080P MP4 兜底",
+        url: "https://cdn.example.com/fallback_1080p.mp4"
+      }
+    ],
+    subtitles: [
+      { label: "简体中文 (SRT)", lang: "zh", format: "srt", url: "https://cdn.example.com/zh.srt" },
+      { label: "内联双语", lang: "zh-en", format: "srt", body: "1\\n00:00:01,000 --> 00:00:04,000\\n欢迎观看" }
+    ],
+    skip: {
+      intro: [5.5, 92.0],
+      outro: [2420.0, 2550.0],
+      segments: [{ start: 600.0, end: 625.0, kind: "ad" }]
+    },
+    danmakuTracks: [
+      {
+        label: "官方时间轴弹幕",
+        format: "bilibili_xml",
+        url: "https://comment.example.com/1001.xml"
+      }
+    ]
+  };
+}`}
+        />
+      </section>
+
+      {/* Recipe 5 */}
+      <section id="recipe-zip-proxy" className="space-y-4">
+        <h2 className="border-b border-[var(--border)] pb-2 text-xl font-semibold text-[var(--ink)]">
+          {lang === "zh" ? "范式 5：多模块 ZIP 工程与 livedeck-proxy:// 切片解密" : "Recipe 5: Multi-Module ZIP & Proxy"}
+        </h2>
+        <p className="text-sm">
+          {lang === "zh"
+            ? "当脚本需要使用公共工具模块或内置 JSON 映射表时，可将目录打包为 .zip 并在包内使用相对 require(\"./lib/parser\")。若上游 TS 切片伪装了 PNG/GIF 图片头部，返回 livedeck-proxy:// 并在 proxy() 中设置 stripImageHeader: true，Rust 中继会自动剥离伪造头并恢复 MPEG-TS 0x47 同步字节："
+            : "Package multi-file plugins as .zip archives with relative require(). Use livedeck-proxy:// and stripImageHeader: true when upstream disguises TS segments with PNG/image headers."}
         </p>
 
         <CodeTabs
           tabs={[
             {
-              label: "ZIP 目录结构",
-              language: "text",
-              filename: "my-plugin.zip",
-              code: `my-plugin.zip
-├── index.js          # 入口脚本（globalThis.LiveDeckVod）
-├── meta.json         # 静态配置 / 码表 JSON
-└── lib/
-    └── crypto.js     # 自定义加解密或签名工具（module.exports = ...）`,
-            },
-            {
-              label: "plugin_proxy:// 示例",
+              label: "ZIP 目录 & index.js",
               language: "js",
-              filename: "proxy-example.js",
-              code: `globalThis.LiveDeckVod = {
+              filename: "index.js",
+              code: `// 目录结构: zip/index.js, zip/lib/crypto.js, zip/meta.json
+const meta = require("./meta.json");
+const helper = require("./lib/crypto");
+
+globalThis.LiveDeckVod = {
+  async home() { /* ... */ },
   // ...
   async play({ playData }) {
     return {
-      streams: [{ label: "中继加密流", url: "plugin_proxy://stream?id=" + playData }]
+      streams: [{ label: "中继线路", url: "livedeck-proxy://hls.m3u8?id=" + playData }]
     };
   },
   async proxy({ path, query, params, headers }) {
-    const upstream = await Host.http.get("https://cdn.example.com/key.bin", {
-      responseType: "base64"
-    });
+    if (path === "hls.m3u8") {
+      return {
+        status: 200,
+        contentType: "application/vnd.apple.mpegurl",
+        body: "#EXTM3U\\n#EXTINF:5.0,\\nlivedeck-proxy://seg.ts?id=" + params.id + "\\n"
+      };
+    }
     return {
-      status: 200,
-      contentType: "video/mp2t",
-      bodyBase64: upstream.bodyBase64,
-      stripImageHeader: false // 若需剥离伪装 PNG 头部的切片可设为 true
+      upstreamUrl: "https://cdn.example.com/disguised_seg.png",
+      headers: { Referer: meta.referer },
+      stripImageHeader: true
     };
   }
 };`,
             },
-          ]}
-        />
-      </section>
-
-      <section id="danmaku-source" className="space-y-3">
-        <h2 className="border-b border-[var(--border)] pb-2 text-2xl font-bold text-[var(--ink)]">
-          {lang === "zh" ? "方式四：制作点播弹幕源" : "4. Creating VOD Danmaku Providers"}
-        </h2>
-        <CodeTabs
-          tabs={[
             {
-              label: "http_api（免代码）",
+              label: "manifest.json 引用 ZIP",
               language: "json",
-              filename: "danmaku-http-api.json",
+              filename: "manifest.json",
               code: `{
-  "id": "my-danmu-api",
-  "name": "自建弹幕库",
-  "driver": "http_api",
-  "capabilities": ["danmaku"],
-  "source": { "url": "https://danmu.example.com/api/v2" },
-  "danmaku": {
-    "protocol": "danmu_api",
-    "format": "dandanplay_json",
-    "priority": 100,
-    "autoMatch": true
+  "id": "multi-mod-vod",
+  "name": "多模块插件示例",
+  "driver": "script_js",
+  "capabilities": ["vod"],
+  "source": {
+    "url": "https://cdn.example.com/plugins/multi-mod.zip",
+    "format": "zip",
+    "entry": "index.js",
+    "version": "1.0.0",
+    "sha256": "<64-char hex>"
   }
 }`,
             },
-            {
-              label: "script_js 弹幕源",
-              language: "js",
-              filename: "danmaku-script.js",
-              code: `globalThis.LiveDeckVod = {
-  async searchDanmaku({ keyword, year, season, episode }) {
-    // 返回 matches 数组供自动/手动匹配
-    return {
-      matches: [
-        {
-          episodeId: "ep-1001",
-          animeTitle: keyword,
-          episodeTitle: "第" + (episode || 1) + "集",
-          episodeNumber: episode || 1,
-          commentCount: 840
-        }
-      ]
-    };
-  },
-  async getDanmaku({ episodeId, title, episode, playUrl }) {
-    // 支持直接返回 comments 数组，或返回 { url, format } 交由 Rust 引擎拉取解析
-    return {
-      comments: [
-        { timeSec: 12.5, mode: 0, color: 16777215, text: "前方高能" }
-      ]
-    };
-  }
-};`,
-            },
           ]}
         />
       </section>
 
-      <section id="verify" className="space-y-3">
-        <h2 className="border-b border-[var(--border)] pb-2 text-2xl font-bold text-[var(--ink)]">
-          {lang === "zh" ? "托管分发与 SHA-256 校验" : "Hosting, Mirrors & Verification"}
+      {/* Validation & Mirrors */}
+      <section id="publish" className="space-y-4">
+        <h2 className="border-b border-[var(--border)] pb-2 text-xl font-semibold text-[var(--ink)]">
+          {lang === "zh" ? "校验、镜像容灾与发布规范" : "Validation, SHA-256 & Mirror Publishing"}
         </h2>
-        <p>
-          {lang === "zh"
-            ? "将 manifest.json 与 scripts/ 推送到 GitHub 仓库后，把 Raw 地址与 jsDelivr 镜像地址同时加入 mirrors 字段即可为终端用户提供自动多线容灾。发布生产源时建议为 .js / .zip 补充 source.sha256 哈希。"
-            : "Push manifest.json and scripts/ to GitHub, add CDN prefixes to mirrors[], and include source.sha256 hashes for immutable releases."}
-        </p>
-        <Callout variant="tip" title={lang === "zh" ? "本地快速测试" : "Quick Local Testing"}>
-          {lang === "zh"
-            ? "在 LiveDeck 客户端「添加订阅」中可直接选择本地 manifest.json 文件导入验证，确认无误后再提交推送到 GitHub Raw 订阅链接。"
-            : "Pick your local manifest.json directly inside LiveDeck's Add Subscription dialog to test live before publishing to GitHub."}
+        <CodeBlock
+          language="bash"
+          filename="verify-manifest.sh"
+          code={`# 1. 计算脚本或 ZIP 包 SHA-256（建议写入 source.sha256 确保完整性）
+sha256sum scripts/html-site.js
+
+# 2. 格式校验与本地试跑
+# 在 LiveDeck 客户端「扩展与源 -> 添加订阅」中点击选择本地 manifest.json，
+# 验证勾选、点播主页、搜索与起播全部正常后，再提交推送到 GitHub Raw + mirrors。`}
+        />
+        <Callout variant="tip" title={lang === "zh" ? "下一步" : "Next Step"}>
+          <Link href="/docs/types/" className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline">
+            <span>{lang === "zh" ? "查阅全部返回数据结构与 VodErrorCode 排查" : "See all return types & VodErrorCode"}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </Callout>
       </section>
     </DocsShell>
