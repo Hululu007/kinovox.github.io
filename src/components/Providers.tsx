@@ -9,11 +9,10 @@ export type ResolvedTheme = "light" | "dark";
 interface AppPreferencesContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
-  toggleLang: () => void;
   themePref: ThemePreference;
   resolvedTheme: ResolvedTheme;
   setThemePref: (pref: ThemePreference) => void;
-  cycleTheme: () => void;
+  mounted: boolean;
 }
 
 const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(null);
@@ -37,8 +36,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("zh");
   const [themePref, setThemePrefState] = useState<ThemePreference>("system");
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const savedLang = window.localStorage.getItem("livedeck-lang");
     if (savedLang === "en" || savedLang === "zh") {
       setLangState(savedLang);
@@ -60,7 +61,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const listener = () => {
-      if (pref === "system") updateResolved();
+      const latest = window.localStorage.getItem("livedeck-theme") || "system";
+      if (latest === "system") {
+        const next = resolveSystemTheme();
+        setResolvedTheme(next);
+        applyThemeToDom(next);
+      }
     };
     mq.addEventListener("change", listener);
     return () => mq.removeEventListener("change", listener);
@@ -71,10 +77,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
     window.localStorage.setItem("livedeck-lang", next);
   };
 
-  const toggleLang = () => {
-    setLang(lang === "zh" ? "en" : "zh");
-  };
-
   const setThemePref = (pref: ThemePreference) => {
     setThemePrefState(pref);
     window.localStorage.setItem("livedeck-theme", pref);
@@ -83,15 +85,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     applyThemeToDom(next);
   };
 
-  const cycleTheme = () => {
-    if (themePref === "light") setThemePref("dark");
-    else if (themePref === "dark") setThemePref("system");
-    else setThemePref("light");
-  };
-
   return (
     <AppPreferencesContext.Provider
-      value={{ lang, setLang, toggleLang, themePref, resolvedTheme, setThemePref, cycleTheme }}
+      value={{ lang, setLang, themePref, resolvedTheme, setThemePref, mounted }}
     >
       {children}
     </AppPreferencesContext.Provider>

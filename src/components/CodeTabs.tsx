@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeBlock } from "./CodeBlock";
 
 export interface CodeTabItem {
@@ -12,37 +13,27 @@ export interface CodeTabItem {
 }
 
 export function CodeTabs({ tabs }: { tabs: CodeTabItem[] }) {
-  const [active, setActive] = useState(0);
-  const current = tabs[active] ?? tabs[0];
-  if (!current) return null;
+  if (tabs.length === 0) return null;
 
   return (
-    <div className="my-5">
-      <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] p-1">
-        {tabs.map((tab, i) => {
-          const isActive = i === active;
-          return (
-            <button
-              key={tab.label}
-              type="button"
-              onClick={() => setActive(i)}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                isActive
-                  ? "bg-[var(--surface)] text-[var(--ink)] shadow-xs"
-                  : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-      <CodeBlock
-        code={current.code}
-        language={current.language}
-        filename={current.filename}
-        showLineNumbers={current.showLineNumbers}
-      />
-    </div>
+    <Tabs defaultValue={tabs[0].label} className="my-5">
+      <TabsList>
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab.label} value={tab.label}>
+            {tab.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {tabs.map((tab) => (
+        <TabsContent key={tab.label} value={tab.label}>
+          <CodeBlock
+            code={tab.code}
+            language={tab.language}
+            filename={tab.filename}
+            showLineNumbers={tab.showLineNumbers}
+          />
+        </TabsContent>
+      ))}
+    </Tabs>
   );
 }

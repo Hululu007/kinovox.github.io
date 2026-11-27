@@ -21,10 +21,10 @@ export default function MigrationDocsPage() {
   return (
     <DocsShell toc={TOC}>
       <section className="space-y-3">
-        <div className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
+        <div className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
           {lang === "zh" ? "迁移指南与实战" : "Migration Playbooks"}
         </div>
-        <h1 className="text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
           {lang === "zh"
             ? "常见源与爬虫迁移至 LiveDeck 教程"
             : "Migrating Existing Sources & Spiders to LiveDeck"}

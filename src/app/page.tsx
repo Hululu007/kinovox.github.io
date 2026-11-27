@@ -1,519 +1,436 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Boxes,
-  Cast,
-  Code2,
-  Cpu,
-  Download,
-  FileCode2,
-  GitBranch,
-  Layers,
-  MessageSquareText,
-  RefreshCw,
-  ShieldCheck,
-  Terminal,
-  Zap,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
+import { CodeBlock } from "@/components/CodeBlock";
 import { usePrefs } from "@/components/Providers";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-interface BenchmarkRow {
-  name: string;
-  stack: string;
-  cpu: number;
-  cpuLabel: string;
-  mem: number;
-  memLabel: string;
-  switches: number;
-  switchesLabel: string;
-  highlight?: boolean;
-}
-
-const WIN_BENCHMARKS: BenchmarkRow[] = [
+const WIN_BENCHMARKS = [
   {
     name: "LiveDeck",
     stack: "Rust nsh (DirectComposition) + libmpv D3D11 + d3d11va",
-    cpu: 3.64,
-    cpuLabel: "3.64% CPU (GPU 3D 0.26%)",
-    mem: 176.43,
-    memLabel: "176.4 MB WS",
-    switches: 869.6,
-    switchesLabel: "869.6/s",
+    cpu: "3.64%",
+    cpuVal: 3.64,
+    gpu: "0.26%",
+    mem: "176.4 MB",
+    switches: "869.6/s",
     highlight: true,
-  },
-  {
-    name: "PureLive v5.6.5",
-    stack: "Flutter + media_kit (ANGLE D3D11)",
-    cpu: 8.73,
-    cpuLabel: "8.73% CPU (GPU 3D 0.57%)",
-    mem: 248.29,
-    memLabel: "248.3 MB WS",
-    switches: 1999.9,
-    switchesLabel: "1,999.9/s",
   },
   {
     name: "DTV v4.1.0",
     stack: "Go Wails + Edge WebView2 (xgplayer)",
-    cpu: 7.25,
-    cpuLabel: "7.25% CPU (GPU 3D 0.62%)",
-    mem: 246.86,
-    memLabel: "246.9 MB WS",
-    switches: 1912.3,
-    switchesLabel: "1,912.3/s",
+    cpu: "7.25%",
+    cpuVal: 7.25,
+    gpu: "0.62%",
+    mem: "246.9 MB",
+    switches: "1,912.3/s",
+  },
+  {
+    name: "PureLive v5.6.5",
+    stack: "Flutter + media_kit (ANGLE D3D11)",
+    cpu: "8.73%",
+    cpuVal: 8.73,
+    gpu: "0.57%",
+    mem: "248.3 MB",
+    switches: "1,999.9/s",
   },
   {
     name: "SimpleLive v1.13.3",
     stack: "Flutter + media_kit (d3d11va-copy)",
-    cpu: 11.39,
-    cpuLabel: "11.39% CPU (GPU 3D 1.11%)",
-    mem: 219.96,
-    memLabel: "220.0 MB WS",
-    switches: 1913.6,
-    switchesLabel: "1,913.6/s",
+    cpu: "11.39%",
+    cpuVal: 11.39,
+    gpu: "1.11%",
+    mem: "220.0 MB",
+    switches: "1,913.6/s",
   },
 ];
 
-const ANDROID_BENCHMARKS: BenchmarkRow[] = [
+const ANDROID_BENCHMARKS = [
   {
     name: "LiveDeck",
-    stack: "Rust nsh + NDK AMediaCodec (Async) + AAudio + SurfaceView",
-    cpu: 4.17,
-    cpuLabel: "4.17% App CPU (1.04% 4-core)",
-    mem: 168.07,
-    memLabel: "168.1 MB PSS",
-    switches: 1139.4,
-    switchesLabel: "1,139.4/s",
+    stack: "Rust nsh + NDK AMediaCodec (Async) + AAudio",
+    cpu: "4.17%",
+    cpuVal: 4.17,
+    gpu: "0 dropped",
+    mem: "168.1 MB PSS",
+    switches: "1,139.4/s",
     highlight: true,
   },
   {
     name: "DTV Mobile",
-    stack: "Kotlin Compose + Media3 / ExoPlayer 1.3.1",
-    cpu: 7.18,
-    cpuLabel: "7.18% App CPU (1.79% 4-core)",
-    mem: 184.81,
-    memLabel: "184.8 MB PSS",
-    switches: 1428.7,
-    switchesLabel: "1,428.7/s",
+    stack: "Kotlin Compose + Media3 / ExoPlayer",
+    cpu: "7.18%",
+    cpuVal: 7.18,
+    gpu: "0 dropped",
+    mem: "184.8 MB PSS",
+    switches: "1,428.7/s",
   },
   {
     name: "PureLive v5.6.5",
     stack: "Flutter + media_kit (libmpv)",
-    cpu: 7.84,
-    cpuLabel: "7.84% App CPU (1.96% 4-core)",
-    mem: 202.2,
-    memLabel: "202.2 MB PSS",
-    switches: 1720.0,
-    switchesLabel: "1,720.0/s",
+    cpu: "7.84%",
+    cpuVal: 7.84,
+    gpu: "0 dropped",
+    mem: "202.2 MB PSS",
+    switches: "1,720.0/s",
   },
   {
     name: "SimpleLive v1.13.3",
     stack: "Flutter + media_kit (libmpv)",
-    cpu: 10.05,
-    cpuLabel: "10.05% App CPU (2.51% 4-core)",
-    mem: 225.06,
-    memLabel: "225.1 MB PSS",
-    switches: 1853.8,
-    switchesLabel: "1,853.8/s",
+    cpu: "10.05%",
+    cpuVal: 10.05,
+    gpu: "0 dropped",
+    mem: "225.1 MB PSS",
+    switches: "1,853.8/s",
   },
 ];
 
+const SAMPLE_MANIFEST = `{
+  "schema": "livedeck.manifest/v1",
+  "id": "demo-pack",
+  "name": "Demo Collection",
+  "items": [
+    {
+      "id": "example-vod",
+      "name": "Example VOD",
+      "driver": "script_js",
+      "capabilities": ["vod"],
+      "source": { "url": "https://example.com/vod.js", "version": "1.0.0" },
+      "vod": { "searchable": true, "danmakuIds": ["dandanplay"] },
+      "playback": { "headers": { "Referer": "https://example.com/" }, "relay": "auto" }
+    }
+  ]
+}`;
+
+const SAMPLE_SCRIPT_JS = `/// <reference path="./livedeck-sdk.d.ts" />
+globalThis.LiveDeckVod = {
+  async home() {
+    const res = await Host.http.get("https://vod.example.com/");
+    const cards = Host.html.pdfa(res.bodyText, ".vod-list .card");
+    return {
+      categories: [{ id: "1", name: "电影" }, { id: "2", name: "剧集" }],
+      featured: cards.map((c) => ({
+        vodId: Host.html.pdfh(c, "a&&href"),
+        title: Host.html.pdfh(c, "a&&title"),
+        poster: Host.html.pd(c, "img&&data-src", "https://vod.example.com")
+      }))
+    };
+  },
+  async play({ playData }) {
+    return {
+      streams: [{ label: "1080P", url: playData }],
+      skip: { intro: [0, 88], outro: [2410, 2550] },
+      danmakuTracks: [{ label: "弹幕", format: "bilibili_xml", url: "https://dm.example/1.xml" }]
+    };
+  }
+};`;
+
+const SAMPLE_DANMAKU = `{
+  "id": "dandanplay-official",
+  "name": "DandanPlay",
+  "driver": "http_api",
+  "capabilities": ["danmaku"],
+  "source": { "url": "https://api.dandanplay.net" },
+  "danmaku": {
+    "protocol": "dandanplay",
+    "format": "dandanplay_json",
+    "priority": 100,
+    "autoMatch": true
+  }
+}`;
+
 export default function HomePage() {
   const { lang } = usePrefs();
-  const [benchTab, setBenchTab] = useState<"windows" | "android">("windows");
-  const rows = benchTab === "windows" ? WIN_BENCHMARKS : ANDROID_BENCHMARKS;
-  const maxCpu = benchTab === "windows" ? 12 : 11;
-  const maxMem = benchTab === "windows" ? 260 : 240;
-
-  const features = [
-    {
-      Icon: Zap,
-      zhTitle: "纯原生系统渲染",
-      enTitle: "True Native Rendering",
-      zhDesc:
-        "基于 Rust 与 nsh 直接调用平台原生图形管道，拒绝 WebView / Electron 套壳；Windows D3D11 + DirectComposition、Android AMediaCodec 零拷贝直出。",
-      enDesc:
-        "Built on Rust and nsh native pipelines with zero WebView or Electron overhead. D3D11 + DirectComposition on Windows, async AMediaCodec + AAudio on Android.",
-    },
-    {
-      Icon: Boxes,
-      zhTitle: "正交源架构 Manifest v1",
-      enTitle: "Orthogonal Manifest v1",
-      zhDesc:
-        "首创 driver（cms / t4 / script_js / http_api）× capabilities（vod / live / danmaku）正交协议，配合 Must-Ignore 向后兼容与多镜像故障转移。",
-      enDesc:
-        "Orthogonal driver (cms, t4, script_js, http_api) × capabilities (vod, live, danmaku) schema with Must-Ignore forward compatibility and mirror failover.",
-    },
-    {
-      Icon: Cpu,
-      zhTitle: "QuickJS 安全沙盒引擎",
-      enTitle: "Sandboxed QuickJS Engine",
-      zhDesc:
-        "32 MB 堆内存隔离、45 秒空闲回收、SSRF 内网阻断与 8 秒执行保护；内置 Host.http / html / xml / crypto / codec / text 全套宿主能力。",
-      enDesc:
-        "32 MB heap cap, 45s idle eviction, SSRF protection, and rich built-in Host.http, html, xml, crypto (AES/DES/RSA/RC4), codec & text utilities.",
-    },
-    {
-      Icon: MessageSquareText,
-      zhTitle: "直播 + 点播双轨弹幕",
-      enTitle: "Live & VOD Timed Danmaku",
-      zhDesc:
-        "直播间支持 WebSocket/HTTP 实时弹幕状态机；点播支持片源内嵌 danmakuTracks、DandanPlay / danmu_api 声明式接口及时间轴微调。",
-      enDesc:
-        "Real-time WebSocket/HTTP live danmaku alongside a VOD timed-danmaku engine supporting built-in danmakuTracks, DandanPlay, danmu_api & Bilibili XML.",
-    },
-    {
-      Icon: Cast,
-      zhTitle: "跨端投屏、PiP 与中继净化",
-      enTitle: "Cast, PiP & Local Relay",
-      zhDesc:
-        "支持局域网 DLNA 投屏（可选局域网中转代理）与 macOS AirPlay、移动端画中画，以及本地 M3U8 断流标签与广告切片过滤。",
-      enDesc:
-        "LAN DLNA with optional header-injecting local proxy, macOS AirPlay, mobile PiP, and deterministic M3U8 discontinuity & ad-segment stripping.",
-    },
-    {
-      Icon: RefreshCw,
-      zhTitle: "双轨配置、WebDAV 与隐私",
-      enTitle: "Dual-Track Sync & Privacy",
-      zhDesc:
-        "设备偏好与同步数据严格隔离，90 天墓碑保证删源不复活；支持完整 .zip 备份、AngelLive / SimpleLive 迁移与本机独立 NSFW 隐藏开关。",
-      enDesc:
-        "Device-local vs synced preferences, 90-day tombstone merge over WebDAV, full .zip backup, AngelLive/SimpleLive import, and device-local NSFW isolation.",
-    },
-  ];
 
   return (
-    <div className="relative">
-      {/* Hero */}
-      <section className="hero-glow bg-dot-grid relative border-b border-[var(--border)]">
-        <div className="mx-auto max-w-7xl px-4 pb-20 pt-14 sm:px-6 lg:px-8 lg:pt-20">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)]/90 px-3.5 py-1 text-xs font-medium text-[var(--ink-secondary)] shadow-2xs backdrop-blur-xs">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span>
-                {lang === "zh"
-                  ? "v0.0.1 · Rust + nsh 原生架构 · 支持 Windows / macOS / Linux / Android"
-                  : "v0.0.1 · Rust + nsh Native · Windows, macOS, Linux & Android"}
-              </span>
-            </div>
-
-            <h1 className="text-4xl font-bold tracking-tight text-[var(--ink)] sm:text-5xl lg:text-[56px] lg:leading-[1.08]">
-              {lang === "zh" ? (
-                <>
-                  高性能全平台原生
-                  <span className="block bg-gradient-to-r from-[#0070f3] to-[#0ea5e9] bg-clip-text text-transparent">
-                    直播与影视聚合客户端
-                  </span>
-                </>
-              ) : (
-                <>
-                  Native Cross-Platform
-                  <span className="block bg-gradient-to-r from-[#0070f3] to-[#0ea5e9] bg-clip-text text-transparent">
-                    Live & VOD Media Client
-                  </span>
-                </>
-              )}
-            </h1>
-
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
-              {lang === "zh"
-                ? "基于 Rust 与 nsh 构建，不依赖浏览器内核，提供极致流畅的 libmpv 播放、QuickJS 沙盒扩展生态、点播时间轴弹幕与开放的 livedeck.manifest/v1 协议。"
-                : "Built with Rust and nsh without WebView overhead. High-efficiency libmpv playback, QuickJS plugin sandbox, VOD timed danmaku, and the open livedeck.manifest/v1 protocol."}
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-              <Link
-                href="/download/"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--ink)] px-6 py-3 text-sm font-semibold text-[var(--bg)] shadow-sm transition hover:-translate-y-0.5 hover:opacity-90"
-              >
-                <Download className="h-4 w-4" />
-                <span>{lang === "zh" ? "下载 LiveDeck" : "Download LiveDeck"}</span>
-              </Link>
-              <Link
-                href="/docs/"
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-6 py-3 text-sm font-semibold text-[var(--ink)] transition hover:-translate-y-0.5 hover:bg-[var(--surface-hover)]"
-              >
-                <BookOpen className="h-4 w-4 text-[var(--accent)]" />
-                <span>{lang === "zh" ? "阅读开发文档" : "Developer Docs"}</span>
-                <ArrowRight className="h-4 w-4 text-[var(--ink-muted)]" />
-              </Link>
-              <Link
-                href="/docs/create-source/"
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-3 text-sm font-medium text-[var(--ink-secondary)] transition hover:text-[var(--ink)]"
-              >
-                <FileCode2 className="h-4 w-4" />
-                <span>{lang === "zh" ? "制作源 & 生成器" : "Manifest Builder"}</span>
-              </Link>
-            </div>
-
-            {/* Clean source statement */}
-            <div className="mt-7 inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)]/85 px-4 py-2 text-xs text-[var(--ink-secondary)]">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>
-                {lang === "zh"
-                  ? "软件本体不内置任何直播源或影视接口，所有扩展与清单均由用户自主导入。"
-                  : "No built-in streams or media sources. Import your own manifest, plugin repo, or IPTV playlist."}
-              </span>
-            </div>
+    <div className="bg-[var(--bg)] text-[var(--ink)]">
+      {/* 1. Editorial Hero */}
+      <section className="mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto max-w-3xl text-center"
+        >
+          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+            RUST · NSH · LIBMPV · QUICKJS
           </div>
 
-          {/* Framed App Screenshot */}
-          <div className="mx-auto mt-12 max-w-5xl">
-            <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-2 shadow-2xl shadow-slate-900/10 dark:shadow-black/50">
-              <img
-                src="/images/home.png"
-                alt="LiveDeck Application Preview"
-                className="w-full rounded-xl border border-[var(--border)] object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+          <h1 className="mt-4 text-4xl font-semibold tracking-[-0.035em] leading-[1.08] text-[var(--ink)] sm:text-5xl lg:text-[60px]">
+            {lang === "zh" ? "轻快原生的直播与影视体验" : "Native live & VOD, without the bloat."}
+          </h1>
 
-      {/* Bento Features */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <div className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
-            {lang === "zh" ? "核心架构能力" : "Architecture"}
-          </div>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
+          <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-[var(--ink-secondary)] sm:text-[17px]">
             {lang === "zh"
-              ? "为高帧率视频与开放扩展生态而生"
-              : "Engineered for video performance and open extensibility"}
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-base">
-            {lang === "zh"
-              ? "将播放器硬件管线、插件沙盒运行时与状态同步完全下沉至 Rust 核心层，界面与扩展逻辑各司其职。"
-              : "Hardware decoding, sandboxed JS execution, danmaku workers, and cloud sync all run in Rust with crisp native UI."}
+              ? "基于 Rust 与 nsh 直接使用系统原生图形管线渲染，告别浏览器套壳。内置 QuickJS 插件沙盒、时间轴弹幕与开放清单协议。"
+              : "Built with Rust and nsh native rendering pipelines — zero WebView overhead. Sandboxed QuickJS extensions, timed danmaku, and livedeck.manifest/v1."}
           </p>
-        </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {features.map((item) => {
-            const Icon = item.Icon;
-            return (
-              <div
-                key={item.enTitle}
-                className="group rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 transition hover:border-[var(--border-strong)]"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--accent)]">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 text-base font-semibold text-[var(--ink)]">
-                  {lang === "zh" ? item.zhTitle : item.enTitle}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {lang === "zh" ? item.zhDesc : item.enDesc}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/download/">
+              <Button size="lg">
+                {lang === "zh" ? "下载客户端" : "Download"}
+              </Button>
+            </Link>
+            <Link href="/docs/">
+              <Button variant="outline" size="lg">
+                <span>{lang === "zh" ? "开发者文档" : "Documentation"}</span>
+                <ArrowRight className="h-4 w-4 text-[var(--ink-muted)]" />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="mt-6 text-xs text-[var(--ink-muted)]">
+            {lang === "zh"
+              ? "Windows · macOS · Linux · Android — GPL-3.0 开源 · 软件本体不内置任何源"
+              : "Windows · macOS · Linux · Android — GPL-3.0 Open Source · Zero built-in sources"}
+          </div>
+        </motion.div>
+
+        {/* Product Showcase Frame */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto mt-14 max-w-5xl"
+        >
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.16)] dark:shadow-[0_24px_80px_-24px_rgba(0,0,0,0.65)]">
+            <img
+              src="/images/home.png"
+              alt="LiveDeck Interface"
+              className="w-full rounded-[11px] border border-[var(--border)] object-cover"
+            />
+          </div>
+        </motion.div>
       </section>
 
-      {/* Measured Benchmarks */}
-      <section className="border-y border-[var(--border)] bg-[var(--surface)] py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
-                {lang === "zh" ? "同机实测基准" : "Measured Benchmarks"}
-              </div>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
-                {lang === "zh"
-                  ? "全链路 CPU、内存与唤醒开销对比"
-                  : "CPU, memory & context-switch efficiency"}
-              </h2>
-              <p className="mt-2 text-xs text-[var(--ink-muted)] sm:text-sm">
-                {lang === "zh"
-                  ? "测试条件：同设备 B 站 8178490 (1280×720 H.264 + AAC)，关闭弹幕 30 秒稳态平均采样。"
-                  : "Same-device 30s steady-state playback benchmark on Bilibili room 8178490 (1280×720 H.264 + AAC, danmaku OFF)."}
-              </p>
-            </div>
-
-            <div className="inline-flex self-start rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1">
-              <button
-                type="button"
-                onClick={() => setBenchTab("windows")}
-                className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-                  benchTab === "windows"
-                    ? "bg-[var(--surface)] text-[var(--ink)] shadow-2xs"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                }`}
-              >
-                Windows 11 x64
-              </button>
-              <button
-                type="button"
-                onClick={() => setBenchTab("android")}
-                className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-                  benchTab === "android"
-                    ? "bg-[var(--surface)] text-[var(--ink)] shadow-2xs"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                }`}
-              >
-                Android (x86_64 Native)
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {rows.map((row) => {
-              const cpuPct = Math.min(100, (row.cpu / maxCpu) * 100);
-              const memPct = Math.min(100, (row.mem / maxMem) * 100);
-              return (
-                <div
-                  key={row.name}
-                  className={`rounded-2xl border p-5 ${
-                    row.highlight
-                      ? "border-[var(--accent)]/40 bg-[var(--accent-soft)]/35"
-                      : "border-[var(--border)] bg-[var(--bg)]"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base font-bold text-[var(--ink)]">{row.name}</span>
-                      {row.highlight ? (
-                        <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold text-white">
-                          {lang === "zh" ? "最优能效" : "Lowest Overhead"}
-                        </span>
-                      ) : null}
-                    </div>
-                    <span className="font-mono text-xs text-[var(--ink-muted)]">
-                      {lang === "zh" ? "上下文切换: " : "Ctx switches: "}
-                      {row.switchesLabel}
-                    </span>
-                  </div>
-                  <div className="mt-1 font-mono text-[11.5px] text-[var(--ink-secondary)]">
-                    {row.stack}
-                  </div>
-
-                  <div className="mt-4 space-y-3 text-xs">
-                    <div>
-                      <div className="mb-1 flex justify-between font-medium">
-                        <span className="text-[var(--ink-secondary)]">CPU</span>
-                        <span className="font-mono text-[var(--ink)]">{row.cpuLabel}</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                        <div
-                          className={`h-full rounded-full ${
-                            row.highlight ? "bg-[var(--accent)]" : "bg-slate-400 dark:bg-slate-600"
-                          }`}
-                          style={{ width: `${cpuPct}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="mb-1 flex justify-between font-medium">
-                        <span className="text-[var(--ink-secondary)]">
-                          {lang === "zh" ? "内存占用" : "Memory"}
-                        </span>
-                        <span className="font-mono text-[var(--ink)]">{row.memLabel}</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                        <div
-                          className={`h-full rounded-full ${
-                            row.highlight ? "bg-emerald-500" : "bg-slate-400 dark:bg-slate-600"
-                          }`}
-                          style={{ width: `${memPct}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Developer Ecosystem Strip */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
-              {lang === "zh" ? "开发者中心" : "Developer Documentation"}
-            </div>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
-              {lang === "zh"
-                ? "几分钟内完成自定义源开发或现有爬虫迁移"
-                : "Build new sources or migrate existing spiders in minutes"}
-            </h2>
-          </div>
-          <Link
-            href="/docs/"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:underline"
-          >
-            <span>{lang === "zh" ? "浏览全部文档" : "Explore all docs"}</span>
-            <ArrowUpRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 2. Three Architectural Pillars */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
           {[
             {
-              href: "/docs/sources/",
-              Icon: Layers,
-              zhTitle: "源协议与生态介绍",
-              enTitle: "Sources & Manifest v1",
-              zhDesc: "Manifest v1 架构、4 大驱动、IPTV 与时间轴弹幕优先级规则。",
-              enDesc: "Deep dive into Manifest v1, 4 drivers, IPTV, and timed danmaku resolution.",
+              idx: "01",
+              zhTitle: "系统原生渲染",
+              enTitle: "True Native Rendering",
+              zhDesc:
+                "Windows 直通 D3D11 + DirectComposition，Android 直走 NDK AMediaCodec 与 AAudio。无 Electron、无 WebView2 常驻进程，稳态零 UI 重绘。",
+              enDesc:
+                "D3D11 + DirectComposition on Windows; async NDK AMediaCodec + AAudio on Android. Zero WebView overhead and zero steady-state UI repaints.",
             },
             {
-              href: "/docs/create-source/",
-              Icon: Code2,
-              zhTitle: "自己动手制作源",
-              enTitle: "Build Your Own Source",
-              zhDesc: "交互式清单生成器，覆盖单文件 .js、多模块 .zip、CMS 与弹幕库。",
-              enDesc: "Interactive manifest builder plus full JS, ZIP, CMS, and danmaku templates.",
+              idx: "02",
+              zhTitle: "开放扩展协议",
+              enTitle: "Orthogonal Extension Protocol",
+              zhDesc:
+                "livedeck.manifest/v1 将驱动与能力解耦，同时支持零代码 CMS / T4 / DandanPlay 与多模块 QuickJS 沙盒插件，完整兼容 AngelLive 与 IPTV。",
+              enDesc:
+                "livedeck.manifest/v1 decouples driver execution from capabilities, unifying MacCMS, T4, DandanPlay, QuickJS plugins, AngelLive & IPTV.",
             },
             {
-              href: "/docs/migration/",
-              Icon: GitBranch,
-              zhTitle: "其他源迁移教程",
-              enTitle: "Migration Playbooks",
-              zhDesc: "Python / TVBox / drpy、苹果 CMS、AngelLive、SimpleLive 完整迁移示例。",
-              enDesc: "Side-by-side migrations from Python/drpy, MacCMS, T4, and AngelLive.",
+              idx: "03",
+              zhTitle: "弹幕、投屏与同步",
+              enTitle: "Danmaku, Cast & Sync",
+              zhDesc:
+                "支持直播实时弹幕与点播时间轴弹幕、局域网代理 DLNA / AirPlay 投屏、WebDAV 90 天墓碑防复活同步，以及本机隔离的隐藏 NSFW 开关。",
+              enDesc:
+                "Live & VOD timed danmaku, header-injecting DLNA/AirPlay relay, WebDAV sync with 90-day tombstones, and device-local NSFW isolation.",
             },
-            {
-              href: "/docs/js-sdk/",
-              Icon: Terminal,
-              zhTitle: "QuickJS SDK 参考",
-              enTitle: "QuickJS SDK Reference",
-              zhDesc: "Host.http / html / xml / crypto / codec / text / ws 函数与类型全集。",
-              enDesc: "Complete Host.* sandbox API signatures, crypto/codec tools & d.ts types.",
-            },
-          ].map((card) => {
-            const Icon = card.Icon;
-            return (
-              <Link
-                key={card.href}
-                href={card.href}
-                className="group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 transition hover:-translate-y-0.5 hover:border-[var(--accent)]/50"
-              >
-                <div>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
-                    <Icon className="h-4.5 w-4.5" />
-                  </div>
-                  <h3 className="mt-4 text-sm font-semibold text-[var(--ink)]">
-                    {lang === "zh" ? card.zhTitle : card.enTitle}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                    {lang === "zh" ? card.zhDesc : card.enDesc}
-                  </p>
+          ].map((p) => (
+            <div key={p.idx} className="border-t border-[var(--border)] pt-6">
+              <div className="font-mono text-xs text-[var(--ink-muted)]">{p.idx}</div>
+              <h2 className="mt-3 text-base font-semibold text-[var(--ink)]">
+                {lang === "zh" ? p.zhTitle : p.enTitle}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                {lang === "zh" ? p.zhDesc : p.enDesc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Developer Code Split */}
+      <section className="border-t border-[var(--border)] py-20">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+          <div className="space-y-5 lg:col-span-5">
+            <div className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
+              {lang === "zh" ? "扩展开发" : "Extensibility"}
+            </div>
+            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
+              {lang === "zh"
+                ? "声明式清单与 QuickJS 沙盒"
+                : "Declarative manifests & QuickJS sandbox"}
+            </h2>
+            <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
+              {lang === "zh"
+                ? "用 10 行 JSON 接入标准 CMS / T4 / 弹幕源，或在内置的 32 MB 内存隔离 QuickJS 沙盒中调用 Host.http、Host.html（支持 CSS/XPath/pdfh）和 Host.crypto 编写完整爬虫。"
+                : "Connect standard CMS, T4, and danmaku APIs declaratively, or write rich JS scrapers powered by native Host.http, Host.html & Host.crypto."}
+            </p>
+
+            <div className="space-y-2 border-t border-[var(--border)] pt-5 text-sm">
+              {[
+                { href: "/docs/sources/", zh: "源协议与生态规范", en: "Manifest & source specs" },
+                { href: "/docs/create-source/", zh: "交互式 Manifest 构建器", en: "Interactive manifest builder" },
+                { href: "/docs/migration/", zh: "Python / drpy / CMS 迁移示例", en: "Migration guides & examples" },
+                { href: "/docs/js-sdk/", zh: "QuickJS Host.* 函数全量参考", en: "QuickJS Host.* SDK reference" },
+              ].map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="group flex items-center justify-between rounded-lg py-1.5 text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)]"
+                >
+                  <span>{lang === "zh" ? link.zh : link.en}</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[var(--ink-muted)] transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-7">
+            <Tabs defaultValue="script_js">
+              <TabsList>
+                <TabsTrigger value="script_js">script_js</TabsTrigger>
+                <TabsTrigger value="manifest">manifest.json</TabsTrigger>
+                <TabsTrigger value="danmaku">http_api danmaku</TabsTrigger>
+              </TabsList>
+              <TabsContent value="script_js">
+                <CodeBlock code={SAMPLE_SCRIPT_JS} language="js" filename="vod-plugin.js" />
+              </TabsContent>
+              <TabsContent value="manifest">
+                <CodeBlock code={SAMPLE_MANIFEST} language="json" filename="manifest.json" />
+              </TabsContent>
+              <TabsContent value="danmaku">
+                <CodeBlock code={SAMPLE_DANMAKU} language="json" filename="danmaku.json" />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Swiss-Style Measured Benchmarks */}
+      <section className="border-t border-[var(--border)] py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <Tabs defaultValue="windows">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <div className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
+                  {lang === "zh" ? "实测性能" : "Benchmarks"}
                 </div>
-                <div className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)]">
-                  <span>{lang === "zh" ? "查看章节" : "Read guide"}</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
+                  {lang === "zh" ? "同机稳态资源占用对比" : "Measured steady-state footprint"}
+                </h2>
+                <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
+                  {lang === "zh"
+                    ? "B 站直播间 8178490（1280×720 H.264 + AAC），关闭弹幕连续采样 30 秒均值。"
+                    : "Bilibili 8178490 (1280×720 H.264 + AAC), 30s steady-state average with danmaku off."}
+                </p>
+              </div>
+              <TabsList>
+                <TabsTrigger value="windows">Windows 11 x64</TabsTrigger>
+                <TabsTrigger value="android">Android</TabsTrigger>
+              </TabsList>
+            </div>
+
+            {[
+              { id: "windows", rows: WIN_BENCHMARKS, maxCpu: 12 },
+              { id: "android", rows: ANDROID_BENCHMARKS, maxCpu: 11 },
+            ].map((panel) => (
+              <TabsContent key={panel.id} value={panel.id} className="mt-8">
+                <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+                  <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                    <thead>
+                      <tr className="border-b border-[var(--border)] text-[var(--ink-muted)]">
+                        <th className="px-4 py-3 font-medium">
+                          {lang === "zh" ? "客户端" : "Client"}
+                        </th>
+                        <th className="px-4 py-3 font-medium">CPU</th>
+                        <th className="px-4 py-3 font-medium">
+                          {panel.id === "windows" ? "GPU 3D" : lang === "zh" ? "丢帧" : "Dropped"}
+                        </th>
+                        <th className="px-4 py-3 font-medium">
+                          {lang === "zh" ? "内存" : "Memory"}
+                        </th>
+                        <th className="px-4 py-3 text-right font-medium">
+                          {lang === "zh" ? "上下文切换" : "Ctx Switches"}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border)] tabular-nums">
+                      {panel.rows.map((r) => (
+                        <tr
+                          key={r.name}
+                          className={r.highlight ? "bg-[var(--surface-subtle)]/50" : undefined}
+                        >
+                          <td className="px-4 py-3.5">
+                            <div className="font-semibold text-[var(--ink)]">{r.name}</div>
+                            <div className="font-mono text-[11px] text-[var(--ink-muted)]">
+                              {r.stack}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <span className="w-14 font-mono font-medium text-[var(--ink)]">
+                                {r.cpu}
+                              </span>
+                              <div className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-[var(--surface-subtle)] sm:block">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    r.highlight
+                                      ? "bg-[var(--accent)]"
+                                      : "bg-zinc-300 dark:bg-zinc-700"
+                                  }`}
+                                  style={{ width: `${Math.min(100, (r.cpuVal / panel.maxCpu) * 100)}%` }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 font-mono text-[var(--ink-secondary)]">
+                            {r.gpu}
+                          </td>
+                          <td className="px-4 py-3.5 font-mono text-[var(--ink-secondary)]">
+                            {r.mem}
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-mono text-[var(--ink-secondary)]">
+                            {r.switches}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </Link>
-            );
-          })}
+              </TabsContent>
+            ))}
+          </Tabs>
+        </div>
+      </section>
+
+      {/* 5. Quiet Bottom CTA */}
+      <section className="border-t border-[var(--border)] py-20">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
+              {lang === "zh" ? "准备好开始了吗？" : "Ready to get started?"}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+              {lang === "zh"
+                ? "下载对应平台客户端，或阅读开发文档接入自己的视频与弹幕源。"
+                : "Download the native client for your OS or build your first manifest source."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/download/">
+              <Button>{lang === "zh" ? "下载 LiveDeck" : "Download"}</Button>
+            </Link>
+            <Link href="/docs/create-source/">
+              <Button variant="outline">
+                {lang === "zh" ? "制作自己的源" : "Create a Source"}
+              </Button>
+            </Link>
+          </div>
         </div>
       </section>
     </div>

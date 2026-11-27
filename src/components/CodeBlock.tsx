@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Copy, FileCode2 } from "lucide-react";
+import { Check, Copy } from "lucide-react";
+import { Highlight, themes, type Language } from "prism-react-renderer";
+import { usePrefs } from "./Providers";
 
 interface CodeBlockProps {
   code: string;
@@ -10,17 +12,32 @@ interface CodeBlockProps {
   showLineNumbers?: boolean;
 }
 
+function mapPrismLanguage(lang: string): Language {
+  const lower = lang.toLowerCase();
+  if (lower === "js") return "javascript";
+  if (lower === "ts") return "typescript";
+  if (lower === "sh" || lower === "shell") return "bash";
+  if (lower === "py") return "python";
+  if (lower === "m3u" || lower === "text" || lower === "plaintext") return "markup";
+  return lower as Language;
+}
+
 export function CodeBlock({
   code,
   language = "ts",
   filename,
   showLineNumbers = false,
 }: CodeBlockProps) {
+  const { resolvedTheme, mounted } = usePrefs();
   const [copied, setCopied] = useState(false);
+
+  const trimmed = code.trimEnd();
+  const prismTheme =
+    mounted && resolvedTheme === "dark" ? themes.oneDark : themes.github;
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(code.trimEnd());
+      await navigator.clipboard.writeText(trimmed);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -28,19 +45,16 @@ export function CodeBlock({
     }
   };
 
-  const lines = code.trimEnd().split("\n");
-
   return (
     <div className="my-4 overflow-hidden rounded-xl border border-[var(--code-border)] bg-[var(--code-bg)]">
-      <div className="flex items-center justify-between border-b border-[var(--code-border)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs">
-        <div className="flex items-center gap-2 text-[var(--ink-secondary)]">
-          <FileCode2 className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span className="font-mono font-medium">{filename ?? language.toUpperCase()}</span>
-        </div>
+      <div className="flex h-9 items-center justify-between border-b border-[var(--code-border)] px-3.5 text-xs">
+        <span className="font-mono text-[11.5px] font-medium text-[var(--ink-muted)]">
+          {filename ?? language.toLowerCase()}
+        </span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
         >
           {copied ? (
             <>
@@ -55,26 +69,30 @@ export function CodeBlock({
           )}
         </button>
       </div>
-      <div className="overflow-x-auto px-4 py-3.5 text-[12.5px] leading-6">
-        <pre className="m-0 font-mono text-[var(--ink)]">
-          {showLineNumbers ? (
-            <table className="w-full border-collapse">
-              <tbody>
-                {lines.map((line, idx) => (
-                  <tr key={idx}>
-                    <td className="w-8 select-none pr-4 text-right text-[11px] text-[var(--ink-muted)]">
-                      {idx + 1}
-                    </td>
-                    <td className="whitespace-pre">{line || " "}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <code>{code.trimEnd()}</code>
-          )}
-        </pre>
-      </div>
+
+      <Highlight theme={prismTheme} code={trimmed} language={mapPrismLanguage(language)}>
+        {({ style, tokens, getLineProps, getTokenProps }) => (
+          <pre
+            className="m-0 overflow-x-auto px-4 py-3.5 font-mono text-[12.5px] leading-6"
+            style={{ ...style, backgroundColor: "transparent" }}
+          >
+            {tokens.map((line, i) => (
+              <div key={i} {...getLineProps({ line })} className="table-row">
+                {showLineNumbers ? (
+                  <span className="table-cell select-none pr-4 text-right text-[11px] text-[var(--ink-muted)]/60">
+                    {i + 1}
+                  </span>
+                ) : null}
+                <span className="table-cell">
+                  {line.map((token, key) => (
+                    <span key={key} {...getTokenProps({ token })} />
+                  ))}
+                </span>
+              </div>
+            ))}
+          </pre>
+        )}
+      </Highlight>
     </div>
   );
 }

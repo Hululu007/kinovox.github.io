@@ -20,10 +20,10 @@ export default function UserGuidePage() {
   return (
     <DocsShell toc={TOC}>
       <section className="space-y-3">
-        <div className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
+        <div className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
           {lang === "zh" ? "使用手册" : "User Guide"}
         </div>
-        <h1 className="text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
           {lang === "zh" ? "LiveDeck 用户使用指南" : "LiveDeck User Guide"}
         </h1>
         <p>

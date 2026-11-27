@@ -21,10 +21,10 @@ export default function SourcesDocsPage() {
   return (
     <DocsShell toc={TOC}>
       <section className="space-y-3">
-        <div className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
+        <div className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
           {lang === "zh" ? "源生态与协议" : "Source Ecosystem"}
         </div>
-        <h1 className="text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
           {lang === "zh"
             ? "LiveDeck 支持的全部源协议介绍"
             : "Supported Source Protocols & Ecosystem"}
