@@ -1,0 +1,54 @@
+---
+title: QuickJS Sandbox & Host.* SDK Reference
+description: Complete QuickJS ES2023 quotas, globals, Host.capabilities, Host.http, Host.html, Host.xml, Host.crypto, Host.codec, Host.text, cache, storage, session, time & WebSockets.
+---
+
+LiveDeck executes all `script_js` VOD/danmaku items and AngelLive live plugins inside an embedded **QuickJS (ES2023)** runtime compiled statically into Rust (`rquickjs`).
+
+Download the TypeScript definitions: [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.ts).
+
+## 1. Sandbox Quotas & Globals
+
+- **Heap cap**: `32 MB` per worker; **Stack cap**: `512 KB`
+- **Timeouts**: `8s` per VOD call (`5s` per-source search budget), `30s` per Live call
+- **Worker pool**: Max `4` concurrent workers, evicted after `45s` idle
+- **Package bounds**: `4 MB` max single `.js`, `16 MB` max `.zip`, `4 MB` max `require("./...")` file
+- **Globals**: `window = self = globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, jailed `require(specifier)`, and `Host.capabilities`
+
+## 2. `Host.http`
+
+- `Host.http.request(options)`, `get(url, opts?)`, `post(url, body?, opts?)`, `head(url, opts?)`
+- `Host.http.batch(requests, concurrency = 4)` -> `Promise<Array<{ ok, response?, error? }>>`
+- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, timeout? (seconds), followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId? }`
+- Response: `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>() }`
+
+## 3. `Host.html` & `Host.xml`
+
+Nodes return `DomNodeSnapshot`: `{ tag, text, html, attrs }`.
+
+- **CSS**: `select(html, sel)`, `selectAll(html, sel)`, `selectTexts`, `selectAttrs`, `text`, `attr`, `rawHtml`
+- **XPath**: `xpath(html, expr)`, `xpathOne`, `xpathNodes`
+- **drpy Rules**: `pdfa(html, rule)`, `pdfh(html, rule)`, `pd(html, rule, baseUrl?)` (`&&` chaining, `Text`, `Html`, attributes)
+- **XML**: `Host.xml.select / selectAll / xpath / xpathOne / xpathNodes / toJson(xml)`
+
+## 4. `Host.crypto`
+
+- **Digests & HMAC**: `md5`, `sha1`, `sha256`, `sha512`, `hmac("md5"|"sha1"|"sha256"|"sha512", key, data)`
+- **Symmetric**: `aesEncrypt` / `aesDecrypt` (`cbc|ecb|ctr|gcm`, `pkcs7|pkcs5|zero|none`, optional `aad`), `desEncrypt` / `desDecrypt`, `tripleDesEncrypt` / `tripleDesDecrypt`, `rc4`
+- **RSA PEM**: `rsaEncrypt`, `rsaDecrypt`, `rsaPublicDecrypt`
+- **Encoding & Random**: `randomBytes(len, enc?)`, `uuid()`, `base64Encode`, `base64Decode`, `base64DecodeBytes`, `base64UrlEncode`, `base64UrlDecode`, `hexEncode`, `hexDecode`
+
+## 5. `Host.codec` & `Host.text`
+
+- **Compression & Charset**: `gzipCompress/Decompress`, `zlibCompress/Decompress`, `deflateCompress/Decompress`, `decodeText(bin, enc?)`, `encodeText(str, enc?)` (`gbk`, `gb18030`, `big5`, `utf-8`), `urlEncode`, `urlDecode`
+- **Text Helpers**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `parseDelimitedSources(playFrom, playUrl)`
+
+## 6. `Host.cache`, `Host.storage`, `Host.session`, `Host.time`, `Host.ws`, `Host.runtime`
+
+- `Host.cache`: `get(k)`, `set(k, v, ttlSec=300)`, `del(k)` (in-memory, max `256` keys / `8 MB`)
+- `Host.storage`: `get(k)`, `set(k, v)` (per-plugin persistent disk KV)
+- `Host.session`: `getCookieHeader(platformId?)`, `seedTransactionCookies(txId, cookies, scope?)`
+- `Host.time`: `nowMillis()`, `sleep(ms)`
+- `Host.ws`: `open({ url, headers? })` -> `Promise<{ id, onMessage, send, close }>`
+- `Host.runtime`: `inflateZlib(in)`, `inflateGzip(in)`, `decompressGzip(in)`
+- Errors: `Host.makeError(code, msg, ctx?)` / `Host.raise(code, msg, ctx?)`

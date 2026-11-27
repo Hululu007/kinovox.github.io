@@ -31,11 +31,14 @@ export function Footer() {
           <Link href="/docs/" className="hover:text-[var(--ink)]">
             {lang === "zh" ? "文档" : "Docs"}
           </Link>
-          <Link href="/docs/sources/" className="hover:text-[var(--ink)]">
-            {lang === "zh" ? "源规范" : "Sources"}
+          <Link href="/docs/ai-skill/" className="hover:text-[var(--ink)]">
+            AI Skill
           </Link>
-          <Link href="/docs/create-source/" className="hover:text-[var(--ink)]">
-            {lang === "zh" ? "制作源" : "Builder"}
+          <Link href="/docs/manifest-v1/" className="hover:text-[var(--ink)]">
+            Manifest v1
+          </Link>
+          <Link href="/docs/vod-scripting/" className="hover:text-[var(--ink)]">
+            {lang === "zh" ? "制作源" : "Authoring"}
           </Link>
           <Link href="/docs/migration/" className="hover:text-[var(--ink)]">
             {lang === "zh" ? "迁移" : "Migration"}
@@ -46,9 +49,6 @@ export function Footer() {
           <Link href="/download/" className="hover:text-[var(--ink)]">
             {lang === "zh" ? "下载" : "Download"}
           </Link>
-          <a href="/sdk/livedeck-sdk.d.ts" download className="hover:text-[var(--ink)]">
-            livedeck-sdk.d.ts
-          </a>
         </div>
       </div>
     </footer>

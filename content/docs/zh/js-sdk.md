@@ -1,0 +1,145 @@
+---
+title: QuickJS 沙盒与 Host.* 函数参考详册
+description: LiveDeck QuickJS 运行时配额、内置全局对象、Host.http / html / xml / crypto / codec / text / cache / storage / session / ws 完整 API 手册。
+---
+
+LiveDeck 使用通过 `rquickjs` 静态编译进 Rust 二进制的 **QuickJS (ES2023)** 运行 `script_js` 点播/弹幕源与 AngelLive 直播扩展，不依赖系统浏览器、Node.js 或 Python 环境。
+
+> [!TIP]
+> 在本地开发时推荐下载 [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.ts) 并放在工作区，在 `.js` 首行写入 `/// <reference path="./livedeck-sdk.d.ts" />` 获取全部 API 静态检查与自动补全。
+
+## 1. 沙盒运行机制与硬性配额
+
+| 资源项 | 硬性上限 / 策略 |
+| :--- | :--- |
+| **JS 引擎堆上限** | `32 MB` / Worker |
+| **调用栈上限** | `512 KB` |
+| **单次执行超时** | 点播 `8 秒`（聚合搜索单源预算 `5 秒`）/ 直播插件 `30 秒` |
+| **Worker 池并发** | 最多常驻 `4` 个 Worker；空闲 `45 秒` 后自动回收销毁 |
+| **包体与模块限制** | 单文件 `.js <= 4 MB`；`.zip <= 16 MB`；`require()` 单模块 `<= 4 MB` 且禁止跳出包目录 |
+| **SSRF 防护** | 默认阻止请求 `127.0.0.1`、`::1` 及私网网段（包括 30x 重定向跳），除非清单获本机授权 |
+
+## 2. 全局对象与 `Host.capabilities`
+
+沙盒全局环境提供：`window === self === globalThis`、`console`、`atob` / `btoa`、`TextEncoder` / `TextDecoder`、`URL` / `URLSearchParams`，以及沙盒限定的 `require(specifier)`（仅允许 `./` 或 `../` 相对 `.js`/`.json` 路径）。
+
+运行前可通过 `Host.capabilities` 探测宿主能力开关：
+
+```ts
+Host.capabilities // {
+//   loginTransaction: true, loginChallengeProtocol: 2, credentialExposure: true,
+//   http: true, html: true, xml: true, crypto: true, des: true, rsa: true,
+//   codec: true, text: true, cache: true, require: true, runtime: true,
+//   danmaku: true, resolvers: true, localProxy: true
+// }
+```
+
+---
+
+## 3. `Host.http` — 原生 HTTP 客户端
+
+方法列表：
+
+- `Host.http.request(options)` -> `Promise<HostHttpResponse>`
+- `Host.http.get(url, options?)` -> `Promise<HostHttpResponse>`
+- `Host.http.post(url, body?, options?)` -> `Promise<HostHttpResponse>`
+- `Host.http.head(url, options?)` -> `Promise<HostHttpResponse>`
+- `Host.http.batch(requests, concurrency = 4)` -> `Promise<Array<{ ok, response?, error? }>>`
+
+### 请求参数 `HostHttpRequestOptions`
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `url` | `string` | 必填，目标 HTTP/HTTPS URL |
+| `method` | `"GET" \| "POST" \| "HEAD" \| "PUT" \| "PATCH" \| "DELETE"` | 请求方法 |
+| `headers` | `Record<string, string>` | 请求头 |
+| `params` | `Record<string, string>` | 自动 URL 编码追加至查询串 |
+| `body` / `bodyBase64` | `string` | 原始文本体或 Base64 编码二进制请求体 |
+| `json` / `form` | `unknown` / `Record<string, string>` | 自动设置 Content-Type 并编码 JSON 或 `x-www-form-urlencoded` |
+| `timeout` | `number` | **单位：秒** |
+| `followRedirects` / `maxRedirects` | `boolean` / `number` | 重定向跟踪开关与最大跳数 |
+| `insecureTls` | `boolean` | 跳过证书验证（仅在本地授权时有效） |
+| `responseType` | `"text" \| "bytes" \| "base64"` | 响应解码模式 |
+| `cookieJar` / `platformId` / `authMode` / `transactionId` | `boolean \| string` | 启用 Cookie Jar；`authMode` 支持 `"platform_cookie" \| "login_transaction"` |
+
+### 响应对象 `HostHttpResponse`
+
+`{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>() }`。注意 `headers` 同时支持原始大小写键名和小写键名读取。
+
+```js
+// 并发抓取多个候选接口（最多 3 并发）
+const results = await Host.http.batch([
+  { url: "https://cdn1.example.com/list.json", timeout: 5 },
+  { url: "https://cdn2.example.com/list.json", timeout: 5 }
+], 3);
+```
+
+---
+
+## 4. `Host.html` & `Host.xml` — 选择器、XPath 与规则解析
+
+所有节点均返回标准化快照 `DomNodeSnapshot`: `{ tag: string, text: string, html: string, attrs: Record<string, string> }`。
+
+| API | 返回类型 | 说明 |
+| :--- | :--- | :--- |
+| `Host.html.select(html, selector)` | `DomNodeSnapshot \| null` | CSS 选择器匹配首个节点 |
+| `Host.html.selectAll(html, selector)` | `DomNodeSnapshot[]` | 匹配所有节点 |
+| `Host.html.selectTexts(html, selector)` | `string[]` | 抽取所有匹配节点的 `.text.trim()` |
+| `Host.html.selectAttrs(html, selector, attrName)` | `string[]` | 抽取属性值列表（自动大小写兜底） |
+| `Host.html.text(html, sel)` / `attr(html, sel, attr)` / `rawHtml(html, sel)` | `string \| null` | 首节点快捷取值 |
+| `Host.html.xpath(html, expr)` / `xpathOne` / `xpathNodes` | `string[] / string \| null / DomNodeSnapshot[]` | 原生 XPath 表达式求值 |
+| `Host.html.pdfa(html, rule)` | `string[]` | `drpy` 风格列表截取（返回子块 HTML 数组） |
+| `Host.html.pdfh(html, rule)` | `string` | `drpy` 风格提取：`&&Text`、`&&Html` 或属性名（如 `a&&href`） |
+| `Host.html.pd(html, rule, baseUrl?)` | `string` | 等价 `pdfh` 并自动按 `baseUrl` 转为绝对 URL |
+| `Host.xml.select / selectAll / xpath / xpathOne / xpathNodes` | 同上 | 严格 XML DOM 解析树查询 |
+| `Host.xml.toJson(xml)` | `Record<string, unknown>` | 将 XML 字符串直接解析为 JSON 对象 |
+
+---
+
+## 5. `Host.crypto` — 摘要、对称加密与非对称签名
+
+`BinaryInput` 支持 `string`、`ArrayBuffer`、`ArrayBufferView (Uint8Array)` 或 `number[]`。`ByteEncoding` 可选 `"utf8" | "base64" | "base64url" | "hex"`。
+
+| API | 说明 |
+| :--- | :--- |
+| `Host.crypto.md5(input)` / `sha1` / `sha256` / `sha512(input)` | 小写 16 进制摘要 |
+| `Host.crypto.hmac(algo, key, data)` | `algo`: `"md5" \| "sha1" \| "sha256" \| "sha512"` -> Hex 字符串 |
+| `Host.crypto.aesEncrypt(opts)` / `aesDecrypt(opts)` | `mode`: `"cbc" \| "ecb" \| "ctr" \| "gcm"`；`padding`: `"pkcs7" \| "pkcs5" \| "zero" \| "none"`；支持 `aad` |
+| `Host.crypto.desEncrypt` / `desDecrypt` / `tripleDesEncrypt` / `tripleDesDecrypt` | 支持 `cbc` / `ecb` 模式与标准填充 |
+| `Host.crypto.rsaEncrypt` / `rsaDecrypt` / `rsaPublicDecrypt` | 支持 PEM 公私钥加密、解密及公钥验签还原 |
+| `Host.crypto.rc4(key, data, { dataEncoding?, outputEncoding? })` | RC4 流加解密 |
+| `Host.crypto.randomBytes(len, outputEncoding?)` / `uuid()` | 密码学安全随机字节与 UUID v4 |
+| `Host.crypto.base64Encode / base64Decode / base64DecodeBytes` | 标准 Base64 文本与字节数组 |
+| `Host.crypto.base64UrlEncode / base64UrlDecode / hexEncode / hexDecode` | Base64Url 与 Hex 互转 |
+
+---
+
+## 6. `Host.codec` & `Host.text` — 解压、编码与文本提取
+
+| API | 说明 |
+| :--- | :--- |
+| `Host.codec.gzipCompress / gzipDecompress` | Gzip 压缩/解压，返回 `number[]` |
+| `Host.codec.zlibCompress / zlibDecompress / deflate*` | Zlib / Raw Deflate 压缩与解压 |
+| `Host.codec.decodeText(input, encoding = "utf-8")` | 支持 `gbk`、`gb18030`、`big5`、`utf-8` 等老旧编码网页解码 |
+| `Host.codec.encodeText(text, encoding = "utf-8")` | 编码为指定字符集字节数组 |
+| `Host.codec.urlEncode(str)` / `urlDecode(str)` | URL 百分号编解码 |
+| `Host.text.extractJson(html, prefix?)` | 在跳过 `prefix`（如 `"var player_aaaa="`）后按花括号配对截取完整 JSON 串 |
+| `Host.text.between(str, left, right)` | 抽取左右分隔符中间的字符串 |
+| `Host.text.resolveUrl(base, rel)` | 相对路径转绝对 URL（支持 `//` 协议继承） |
+| `Host.text.s2t(str)` / `t2s(str)` | 简体中文 ↔ 繁体中文 |
+| `Host.text.parseDelimitedSources(playFrom, playUrl)` | 解析苹果 CMS `$$$` / `#` / `$` 串为标准 `SdkVodPlaySource[]` |
+
+---
+
+## 7. `Host.cache`、`Host.storage`、`Host.session`、`Host.time`、`Host.ws`、`Host.runtime` & 错误处理
+
+| API | 说明 |
+| :--- | :--- |
+| `Host.cache.get(k)` / `set(k, v, ttlSec=300)` / `del(k)` | 进程内存高命中缓存（上限 256 键 / 8 MB） |
+| `Host.storage.get(k)` / `set(k, v)` | 按插件 ID 隔离持久化的磁盘 JSON 存储 |
+| `Host.session.getCookieHeader(platformId?)` | 读取平台关联 Cookie 字符串 |
+| `Host.session.seedTransactionCookies(txId, cookies, scope?)` | 写入登录事务临时 Cookie |
+| `Host.time.nowMillis()` / `sleep(ms)` | 当前毫秒时间戳 / 受预算控制的阻塞等待 |
+| `Host.ws.open({ url, headers? })` | 发起受 SSRF 校验的 WebSocket 连接，返回 `{ id, onMessage, send, close }` |
+| `Host.runtime.inflateZlib / inflateGzip / decompressGzip` | AngelLive 兼容二进制解压入口 |
+| `Host.makeError(code, message, context?)` / `Host.raise(...)` | 构造并抛出标准化插件错误 |

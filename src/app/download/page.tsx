@@ -73,7 +73,7 @@ export default function DownloadPage() {
               <ExternalLink className="h-3.5 w-3.5 opacity-70" />
             </Button>
           </a>
-          <Link href="/docs/guide/">
+          <Link href="/docs/quickstart/">
             <Button variant="outline">
               <span>{lang === "zh" ? "使用指南" : "User Guide"}</span>
               <ArrowRight className="h-4 w-4 text-[var(--ink-muted)]" />
