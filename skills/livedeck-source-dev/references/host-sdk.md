@@ -23,9 +23,9 @@ LiveDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and nat
 > **CRITICAL**: `options.timeout` is in **seconds** (e.g. `timeout: 6`), NOT milliseconds!
 
 - `Host.http.request(options) -> Promise<HostHttpResponse>`
-- `Host.http.get(url, options?)` / `post(url, body?, options?)` / `head(url, options?)`
+- `Host.http.get(url, options?)` / `post(url, body?, options?)` / `put(url, body?, options?)` / `delete(url, options?)` / `head(url, options?)`
 - `Host.http.batch(requests, concurrency = 4) -> Promise<Array<{ ok, response?, error? }>>`
-- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, timeout?, followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId? }`
+- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, multipart?, timeout?, followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId? }` (`brotli` & `gzip` responses decoded transparently)
 - Response (`HostHttpResponse`): `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>() }`
 
 ---
@@ -46,9 +46,12 @@ DOM snapshots return `{ tag, text, html, attrs }`:
 ### `Host.crypto`
 - `md5(input)` / `sha1(input)` / `sha256(input)` / `sha512(input)`
 - `hmac(algo: "md5"|"sha1"|"sha256"|"sha512", key, data)`
-- `aesEncrypt(opts)` / `aesDecrypt(opts)` (`mode`: `"cbc"|"ecb"|"ctr"|"gcm"`, `padding`: `"pkcs7"|"pkcs5"|"zero"|"none"`, `aad?`, `*Encoding`: `"utf8"|"base64"|"base64url"|"hex"`)
+- `aesEncrypt(opts)` / `aesDecrypt(opts)` (`mode`: `"cbc"|"ecb"|"ctr"|"gcm"|"cfb"|"cfb8"|"ofb"`, `padding`: `"pkcs7"|"pkcs5"|"zero"|"none"`, `aad?`, `*Encoding`: `"utf8"|"base64"|"base64url"|"hex"`)
+- `sm4Encrypt(opts)` / `sm4Decrypt(opts)` (`mode`: `"cbc"|"ecb"|"ctr"|"cfb"|"ofb"`)
 - `desEncrypt(opts)` / `desDecrypt(opts)` / `tripleDesEncrypt(opts)` / `tripleDesDecrypt(opts)`
-- `rsaEncrypt(opts)` / `rsaDecrypt(opts)` / `rsaPublicDecrypt(opts)`
+- `rsaEncrypt(opts)` / `rsaDecrypt(opts)` (`padding`: `"pkcs1"|"oaep"|"oaep-sha256"|"oaep-sha1"`) / `rsaPublicDecrypt(opts)`
+- `rsaSign(opts)` / `rsaVerify(opts)` (`hash`: `"sha256"|"sha1"|"sha512"|"md5"`)
+- `pbkdf2({ password, salt, iterations?, keyLen?, algo? })`
 - `rc4(key, data, opts?)`, `randomBytes(len, outputEncoding?)`, `uuid()`
 - `base64Encode(in)` / `base64Decode(in)` / `base64DecodeBytes(in)` / `base64UrlEncode(in)` / `base64UrlDecode(in)` / `hexEncode(in)` / `hexDecode(in)`
 

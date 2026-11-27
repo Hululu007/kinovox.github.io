@@ -17,9 +17,9 @@ Download the TypeScript definitions: [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.t
 
 ## 2. `Host.http`
 
-- `Host.http.request(options)`, `get(url, opts?)`, `post(url, body?, opts?)`, `head(url, opts?)`
+- `Host.http.request(options)`, `get(url, opts?)`, `post(url, body?, opts?)`, `put(url, body?, opts?)`, `delete(url, opts?)`, `head(url, opts?)`
 - `Host.http.batch(requests, concurrency = 4)` -> `Promise<Array<{ ok, response?, error? }>>`
-- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, timeout? (seconds), followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId? }`
+- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, multipart?, timeout? (seconds), followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId? }` (`brotli` & `gzip` responses decoded transparently)
 - Response: `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>() }`
 
 ## 3. `Host.html` & `Host.xml`
@@ -34,8 +34,8 @@ Nodes return `DomNodeSnapshot`: `{ tag, text, html, attrs }`.
 ## 4. `Host.crypto`
 
 - **Digests & HMAC**: `md5`, `sha1`, `sha256`, `sha512`, `hmac("md5"|"sha1"|"sha256"|"sha512", key, data)`
-- **Symmetric**: `aesEncrypt` / `aesDecrypt` (`cbc|ecb|ctr|gcm`, `pkcs7|pkcs5|zero|none`, optional `aad`), `desEncrypt` / `desDecrypt`, `tripleDesEncrypt` / `tripleDesDecrypt`, `rc4`
-- **RSA PEM**: `rsaEncrypt`, `rsaDecrypt`, `rsaPublicDecrypt`
+- **Symmetric**: `aesEncrypt` / `aesDecrypt` (`cbc|ecb|ctr|gcm|cfb|cfb8|ofb`, `pkcs7|pkcs5|zero|none`, optional `aad`), `sm4Encrypt` / `sm4Decrypt` (`cbc|ecb|ctr|cfb|ofb`), `desEncrypt` / `desDecrypt`, `tripleDesEncrypt` / `tripleDesDecrypt`, `rc4`
+- **RSA & KDF**: `rsaEncrypt` / `rsaDecrypt` (`pkcs1` or `"oaep" | "oaep-sha256" | "oaep-sha1"`), `rsaPublicDecrypt`, `rsaSign` / `rsaVerify` (`sha256|sha1|sha512|md5`), `pbkdf2({ password, salt, iterations, keyLen, algo })`
 - **Encoding & Random**: `randomBytes(len, enc?)`, `uuid()`, `base64Encode`, `base64Decode`, `base64DecodeBytes`, `base64UrlEncode`, `base64UrlDecode`, `hexEncode`, `hexDecode`
 
 ## 5. `Host.codec` & `Host.text`

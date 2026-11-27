@@ -28,7 +28,9 @@ LiveDeck 使用通过 `rquickjs` 静态编译进 Rust 二进制的 **QuickJS (ES
 ```ts
 Host.capabilities // {
 //   loginTransaction: true, loginChallengeProtocol: 2, credentialExposure: true,
-//   http: true, html: true, xml: true, crypto: true, des: true, rsa: true,
+//   http: true, multipart: true, brotli: true, html: true, xml: true,
+//   crypto: true, aesCfb: true, aesOfb: true, des: true, rsa: true,
+//   rsaOaep: true, rsaSign: true, pbkdf2: true, sm4: true,
 //   codec: true, text: true, cache: true, require: true, runtime: true,
 //   danmaku: true, resolvers: true, localProxy: true
 // }
@@ -43,6 +45,8 @@ Host.capabilities // {
 - `Host.http.request(options)` -> `Promise<HostHttpResponse>`
 - `Host.http.get(url, options?)` -> `Promise<HostHttpResponse>`
 - `Host.http.post(url, body?, options?)` -> `Promise<HostHttpResponse>`
+- `Host.http.put(url, body?, options?)` -> `Promise<HostHttpResponse>`
+- `Host.http.delete(url, options?)` -> `Promise<HostHttpResponse>`
 - `Host.http.head(url, options?)` -> `Promise<HostHttpResponse>`
 - `Host.http.batch(requests, concurrency = 4)` -> `Promise<Array<{ ok, response?, error? }>>`
 
@@ -55,7 +59,7 @@ Host.capabilities // {
 | `headers` | `Record<string, string>` | 请求头 |
 | `params` | `Record<string, string>` | 自动 URL 编码追加至查询串 |
 | `body` / `bodyBase64` | `string` | 原始文本体或 Base64 编码二进制请求体 |
-| `json` / `form` | `unknown` / `Record<string, string>` | 自动设置 Content-Type 并编码 JSON 或 `x-www-form-urlencoded` |
+| `json` / `form` / `multipart` | `unknown` / `Record` / `Part[]` | 自动设置 `application/json`、`x-www-form-urlencoded` 或 `multipart/form-data`（支持对象映射与二进制 `valueBase64` 片段）；响应自动透明解压 `gzip` / `brotli (br)` |
 | `timeout` | `number` | **单位：秒** |
 | `followRedirects` / `maxRedirects` | `boolean` / `number` | 重定向跟踪开关与最大跳数 |
 | `insecureTls` | `boolean` | 跳过证书验证（仅在本地授权时有效） |
@@ -104,9 +108,12 @@ const results = await Host.http.batch([
 | :--- | :--- |
 | `Host.crypto.md5(input)` / `sha1` / `sha256` / `sha512(input)` | 小写 16 进制摘要 |
 | `Host.crypto.hmac(algo, key, data)` | `algo`: `"md5" \| "sha1" \| "sha256" \| "sha512"` -> Hex 字符串 |
-| `Host.crypto.aesEncrypt(opts)` / `aesDecrypt(opts)` | `mode`: `"cbc" \| "ecb" \| "ctr" \| "gcm"`；`padding`: `"pkcs7" \| "pkcs5" \| "zero" \| "none"`；支持 `aad` |
+| `Host.crypto.aesEncrypt(opts)` / `aesDecrypt(opts)` | `mode`: `"cbc" \| "ecb" \| "ctr" \| "gcm" \| "cfb" \| "cfb8" \| "ofb"`；`padding`: `"pkcs7" \| "pkcs5" \| "zero" \| "none"`；支持 `aad` |
+| `Host.crypto.sm4Encrypt(opts)` / `sm4Decrypt(opts)` | 国密 SM4，支持 `cbc` / `ecb` / `ctr` / `cfb` / `ofb` 模式与标准填充 |
 | `Host.crypto.desEncrypt` / `desDecrypt` / `tripleDesEncrypt` / `tripleDesDecrypt` | 支持 `cbc` / `ecb` 模式与标准填充 |
-| `Host.crypto.rsaEncrypt` / `rsaDecrypt` / `rsaPublicDecrypt` | 支持 PEM 公私钥加密、解密及公钥验签还原 |
+| `Host.crypto.rsaEncrypt` / `rsaDecrypt` / `rsaPublicDecrypt` | 支持 PKCS#1 v1.5 与 `padding: "oaep" \| "oaep-sha256" \| "oaep-sha1"` |
+| `Host.crypto.rsaSign(opts)` / `rsaVerify(opts)` | RSASSA-PKCS1-v1_5 签名与验签（`hash`: `"sha256" \| "sha1" \| "sha512" \| "md5"`） |
+| `Host.crypto.pbkdf2(opts)` | PBKDF2-HMAC 密钥派生（`algo`: `"sha256" \| "sha1" \| "sha512"`、`iterations`、`keyLen`） |
 | `Host.crypto.rc4(key, data, { dataEncoding?, outputEncoding? })` | RC4 流加解密 |
 | `Host.crypto.randomBytes(len, outputEncoding?)` / `uuid()` | 密码学安全随机字节与 UUID v4 |
 | `Host.crypto.base64Encode / base64Decode / base64DecodeBytes` | 标准 Base64 文本与字节数组 |
