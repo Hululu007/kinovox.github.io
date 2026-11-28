@@ -3,13 +3,13 @@ title: 用户与快速上手指南
 description: 从导入订阅源、点播播放手势与时间轴弹幕，到 DLNA 代理投屏、WebDAV 云同步与隐藏 NSFW 开关。
 ---
 
-本节介绍如何在桌面端与移动端快速配置并高效使用 LiveDeck。
+本节介绍如何在桌面端与移动端快速配置并高效使用 KinoDeck。
 
 ## 1. 导入订阅源与自动识别
 
-打开 **扩展与源 → 添加订阅**，你可以直接粘贴 HTTPS 链接或选择本地文件，LiveDeck 会自动嗅探内容格式并分流处理：
+打开 **扩展与源 → 添加订阅**，你可以直接粘贴 HTTPS 链接或选择本地文件，KinoDeck 会自动嗅探内容格式并分流处理：
 
-1. **统一能力清单（`livedeck.manifest/v1`）**：弹出导入确认清单，可自由勾选或取消单个直播、IPTV、点播、网盘或弹幕源。导入本地文件时，LiveDeck 会将其托管备份至 `data_dir/local_manifests/`，后续原文件移动或删除仍可离线读取。
+1. **统一能力清单（`kinodeck.manifest/v1`）**：弹出导入确认清单，可自由勾选或取消单个直播、IPTV、点播、网盘或弹幕源。导入本地文件时，KinoDeck 会将其托管备份至 `data_dir/local_manifests/`，后续原文件移动或删除仍可离线读取。
 2. **直播插件仓库（`AngelLive plugin_repo`）**：识别 `plugins.json`，支持一键批量安装、单独更新以及基于 `sha256` 的镜像容灾下载。
 3. **IPTV 列表（M3U / M3U8）**：预览解析出的频道数、分组结构，自动识别 `UTF-8` 与 `GB18030` 编码，并可预先设置默认 `User-Agent`。
 
@@ -25,14 +25,14 @@ description: 从导入订阅源、点播播放手势与时间轴弹幕，到 DLN
 
 ## 3. 局域网 DLNA 投屏与 AirPlay
 
-当播放流依赖 `Referer`、`User-Agent`、`Cookie` 或运行在插件本地代理（`livedeck-proxy://`）上时，直接把原链发给智能电视往往返回 `403 Forbidden`。
+当播放流依赖 `Referer`、`User-Agent`、`Cookie` 或运行在插件本地代理（`kinodeck-proxy://`）上时，直接把原链发给智能电视往往返回 `403 Forbidden`。
 
-- **开启「局域网中转代理」**：在投屏设备弹窗中勾选代理开关后，LiveDeck 会在局域网 IP 上启动转发中继，注入所有必需请求头并自动重写 M3U8 切片地址再推流给电视，兼容乐播投屏与各类原生 DLNA 设备。
+- **开启「局域网中转代理」**：在投屏设备弹窗中勾选代理开关后，KinoDeck 会在局域网 IP 上启动转发中继，注入所有必需请求头并自动重写 M3U8 切片地址再推流给电视，兼容乐播投屏与各类原生 DLNA 设备。
 - **macOS AirPlay**：在 macOS 端支持原生 AirPlay 投送。
 
 ## 4. 双轨存储与 WebDAV 云同步
 
-LiveDeck 将应用数据严格隔离为「永不同步的本机偏好（`local/`）」与「支持云端合并与墓碑防复活（`synced/`）」两大目录：
+KinoDeck 将应用数据严格隔离为「永不同步的本机偏好（`local/`）」与「支持云端合并与墓碑防复活（`synced/`）」两大目录：
 
 ```text
 data_dir/
@@ -51,11 +51,11 @@ data_dir/
 ```
 
 > [!TIP]
-> **90 天墓碑（Tombstones）合并规则**：当你在一台设备删除某个订阅源或收藏条目时，LiveDeck 会记录一条删除时间戳。即使另一台设备仍保留旧记录，WebDAV 合并也会按最新时间戳决策，确保已删内容不会跨端复活。支持完整 `.zip` 导出与 AngelLive / SimpleLive JSON 备份迁移导入。
+> **90 天墓碑（Tombstones）合并规则**：当你在一台设备删除某个订阅源或收藏条目时，KinoDeck 会记录一条删除时间戳。即使另一台设备仍保留旧记录，WebDAV 合并也会按最新时间戳决策，确保已删内容不会跨端复活。支持完整 `.zip` 导出与 AngelLive / SimpleLive JSON 备份迁移导入。
 
 ## 5. 隐藏的 NSFW 开关（连续点击 5 次版本号解锁）
 
-当 `livedeck.manifest/v1` 中某个条目的 `meta.nsfw` 为 `true` 时，LiveDeck 默认在**扩展列表、导入勾选弹窗、点播主页、聚合搜索及 Rust 后端**全部过滤隐藏。
+当 `kinodeck.manifest/v1` 中某个条目的 `meta.nsfw` 为 `true` 时，KinoDeck 默认在**扩展列表、导入勾选弹窗、点播主页、聚合搜索及 Rust 后端**全部过滤隐藏。
 
 如需开启显示：
 
@@ -68,5 +68,5 @@ data_dir/
 
 ## 6. 常见问题排查
 
-- **Windows 绿色包双击无画面？**：请将压缩包内的 `LiveDeck/` 完整文件夹解压出来，确保 `LiveDeck.exe` 同目录存在 `libmpv-2.dll`。
-- **本地自建测试服务/NAS 接口报错？**：出于 SSRF 防护，LiveDeck 默认阻止扩展请求回环与内网 IP。请在扩展管理中找到对应清单并手动启用允许私网访问。
+- **Windows 绿色包双击无画面？**：请将压缩包内的 `KinoDeck/` 完整文件夹解压出来，确保 `KinoDeck.exe` 同目录存在 `libmpv-2.dll`。
+- **本地自建测试服务/NAS 接口报错？**：出于 SSRF 防护，KinoDeck 默认阻止扩展请求回环与内网 IP。请在扩展管理中找到对应清单并手动启用允许私网访问。

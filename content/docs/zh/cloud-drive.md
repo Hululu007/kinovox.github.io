@@ -3,7 +3,7 @@ title: 网盘源开发指南（个人网盘 + 网盘影视站）
 description: 使用完全相同的 script_js 与 Host.cloud 开发夸克网盘个人目录、多网盘分享链接影视站、多线路字幕匹配与自定义网盘扩展。
 ---
 
-LiveDeck 中的**个人网盘目录**与**网盘影视站**复用完全同一套点播扩展协议（`driver: "script_js"`、`LiveDeckVod`、QuickJS 沙盒与播放中继），不需要单独发明新的接口或提高 `apiVersion`（始终为 `1`）。
+KinoDeck 中的**个人网盘目录**与**网盘影视站**复用完全同一套点播扩展协议（`driver: "script_js"`、`KinoDeckVod`、QuickJS 沙盒与播放中继），不需要单独发明新的接口或提高 `apiVersion`（始终为 `1`）。
 
 宿主已经内置了高阶模块 **[`Host.cloud`](/docs/js-sdk/)**（也可通过 `Host.runtime.loadBuiltinScript("cloud")` 获取），并且对所有网盘源自动提供两项专属保护：
 1. **默认超时放宽到 20 秒**：凡是在 `manifest.json` 的 `auth.slots` 中声明了任意 `cloud:*` 槽位的源，`home` / `detail` / `play` 默认执行超时自动从 8 秒放宽到 **20 秒**（最高可通过 `network.timeoutMs` 配置到 `30000` ms）。
@@ -33,8 +33,8 @@ LiveDeck 中的**个人网盘目录**与**网盘影视站**复用完全同一套
 
 ```json
 {
-  "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
-  "schema": "livedeck.manifest/v1",
+  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
+  "schema": "kinodeck.manifest/v1",
   "id": "cloud-sources-starter",
   "name": "网盘点播订阅示例",
   "items": [
@@ -81,12 +81,12 @@ LiveDeck 中的**个人网盘目录**与**网盘影视站**复用完全同一套
 使用 `Host.cloud.quark` 直接浏览根目录与多级剧集子目录、支持关键词搜索（`searchFiles`）、自动关联同目录 `.srt/.ass` 外挂字幕（`matchSubtitles`），并在 `play()` 返回原画直连 + 多档官方转码清晰度（`renewable: true`）。
 
 ```js
-/// <reference path="../sdk/livedeck-sdk.d.ts" />
+/// <reference path="../sdk/kinodeck-sdk.d.ts" />
 
 (function () {
   const cloud = Host.cloud;
   const quark = cloud.quark;
-  const IGNORED_FOLDERS = { _LiveDeck_Temp: true };
+  const IGNORED_FOLDERS = { _KinoDeck_Temp: true };
 
   function isIgnoredFolder(file) {
     if (!file || file.file) return false;
@@ -125,7 +125,7 @@ LiveDeck 中的**个人网盘目录**与**网盘影视站**复用完全同一套
     });
   }
 
-  globalThis.LiveDeckVod = {
+  globalThis.KinoDeckVod = {
     async home() {
       const { list } = await quark.listFolder("0", 1, 100);
       const rootDirs = [];
@@ -300,7 +300,7 @@ LiveDeck 中的**个人网盘目录**与**网盘影视站**复用完全同一套
 站点脚本只需抓列表页、分类页、搜索页和详情页 HTML，然后在 `detail()` 里把 HTML 交给 `Host.cloud.resolveShareSources(html)`、在 `play()` 里交给 `Host.cloud.playShare(playData)`，即可用约 110 行同时兼容夸克与 UC 网盘分享。
 
 ```js
-/// <reference path="../sdk/livedeck-sdk.d.ts" />
+/// <reference path="../sdk/kinodeck-sdk.d.ts" />
 
 (function () {
   const HOSTS = ["https://tv.yydsys.top", "https://tv.214521.xyz"];
@@ -382,7 +382,7 @@ LiveDeck 中的**个人网盘目录**与**网盘影视站**复用完全同一套
     return items.length > 0 ? items : parseCards(base, html);
   }
 
-  globalThis.LiveDeckVod = {
+  globalThis.KinoDeckVod = {
     async home() {
       const { base, html } = await fetchSite("/");
       return { categories: CATEGORIES, featured: parseCards(base, html).slice(0, 30) };
@@ -423,7 +423,7 @@ LiveDeck 中的**个人网盘目录**与**网盘影视站**复用完全同一套
 对于 Flarum / JSON 接口类网盘站，只需请求 JSON 拼出帖子 HTML 或正文文本，同样一行 `Host.cloud.resolveShareSources` 完成全剧集展开：
 
 ```js
-/// <reference path="../sdk/livedeck-sdk.d.ts" />
+/// <reference path="../sdk/kinodeck-sdk.d.ts" />
 
 (function () {
   const BASE_URL = "https://quark4k.com";
@@ -470,7 +470,7 @@ LiveDeck 中的**个人网盘目录**与**网盘影视站**复用完全同一套
     return items;
   }
 
-  globalThis.LiveDeckVod = {
+  globalThis.KinoDeckVod = {
     async home() {
       const payload = await fetchApi("/api/discussions", {
         "filter[tag]": "yingshiziyuan",

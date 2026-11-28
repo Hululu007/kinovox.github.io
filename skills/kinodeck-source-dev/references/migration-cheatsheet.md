@@ -1,10 +1,10 @@
 # Legacy Ecosystem Migration Cheatsheet
 
-Quick reference for porting existing community media sources into `livedeck.manifest/v1` and QuickJS plugins.
+Quick reference for porting existing community media sources into `kinodeck.manifest/v1` and QuickJS plugins.
 
 ## 1. Python Spider (TVBox / FongMi) -> `script_js`
 
-| Legacy Python / PySpider | LiveDeck QuickJS Replacement |
+| Legacy Python / PySpider | KinoDeck QuickJS Replacement |
 | :--- | :--- |
 | `requests.get(url, headers=h, timeout=8)` | `await Host.http.get(url, { headers: h, timeout: 8 })` |
 | `self.fetch(url).json()` | `(await Host.http.get(url)).json()` |
@@ -12,14 +12,14 @@ Quick reference for porting existing community media sources into `livedeck.mani
 | `base64.b64decode(s)` | `Host.crypto.base64Decode(s)` (or `base64DecodeBytes`) |
 | `Crypto.Cipher.AES` (CBC/ECB) | `Host.crypto.aesDecrypt({ data, key, iv, mode: "cbc", padding: "pkcs7" })` |
 | `hashlib.md5` / `hmac.new` | `Host.crypto.md5(...)` / `Host.crypto.hmac("sha256", key, data)` |
-| `homeContent(filter)` | `LiveDeckVod.home({ config })` -> `{ categories, featured }` |
-| `categoryContent(tid, pg, filter, extend)` | `LiveDeckVod.category({ categoryId, page, filters, config })` -> `{ items, page, hasMore }` |
-| `detailContent(ids)` (`vod_play_from` + `$$$`) | `LiveDeckVod.detail({ vodId, config })` + `Host.text.parseDelimitedSources(from, url)` |
-| `searchContent(key, quick, pg)` | `LiveDeckVod.search({ keyword, page, config })` |
-| `playerContent(flag, id, vipFlags)` | `LiveDeckVod.play({ vodId, sourceId, episodeId, playData, config })` |
-| `localProxy(params)` (`http://127.0.0.1:.../proxy?...`) | Return `"livedeck-proxy://..."` in `play()` + implement `LiveDeckVod.proxy({ path, query, params, headers, config })` |
+| `homeContent(filter)` | `KinoDeckVod.home({ config })` -> `{ categories, featured }` |
+| `categoryContent(tid, pg, filter, extend)` | `KinoDeckVod.category({ categoryId, page, filters, config })` -> `{ items, page, hasMore }` |
+| `detailContent(ids)` (`vod_play_from` + `$$$`) | `KinoDeckVod.detail({ vodId, config })` + `Host.text.parseDelimitedSources(from, url)` |
+| `searchContent(key, quick, pg)` | `KinoDeckVod.search({ keyword, page, config })` |
+| `playerContent(flag, id, vipFlags)` | `KinoDeckVod.play({ vodId, sourceId, episodeId, playData, config })` |
+| `localProxy(params)` (`http://127.0.0.1:.../proxy?...`) | Return `"kinodeck-proxy://..."` in `play()` + implement `KinoDeckVod.proxy({ path, query, params, headers, config })` |
 
-### Complete Before (Python Spider) -> After (LiveDeck QuickJS)
+### Complete Before (Python Spider) -> After (KinoDeck QuickJS)
 
 ```python
 # Before (Python Spider)
@@ -46,12 +46,12 @@ class Spider(BaseSpider):
 ```
 
 ```js
-// After (LiveDeck QuickJS: all 5 core methods)
-/// <reference path="../assets/livedeck-sdk.d.ts" />
+// After (KinoDeck QuickJS: all 5 core methods)
+/// <reference path="../assets/kinodeck-sdk.d.ts" />
 (function () {
   const HOST = "https://site.example.com";
 
-  globalThis.LiveDeckVod = {
+  globalThis.KinoDeckVod = {
     async home() {
       const r = await Host.http.get(HOST + "/");
       const cards = Host.html.pdfa(r.bodyText, ".module-items .module-item");
@@ -122,16 +122,16 @@ class Spider(BaseSpider):
 
 ### 1.5 Java / `.jar` Spider (`csp_*` TVBox JAR) -> `cms` / `t4` / `script_js`
 
-LiveDeck does **not** execute JVM bytecode or Android `.jar` spiders:
+KinoDeck does **not** execute JVM bytecode or Android `.jar` spiders:
 
 1. Check if the JAR only wraps a standard MacCMS JSON/XML or T4 endpoint — if so, drop the JAR and use declarative `driver: "cms"` or `driver: "t4"` directly.
-2. Otherwise decompile `com.github.catvod.spider.<Name>` (e.g. with **JADX** or **CFR**), extract endpoints, headers, CSS/regex selectors, and cipher keys, then port the 5 spider methods (`homeContent`, `categoryContent`, `detailContent`, `searchContent`, `playerContent`, plus optional `localProxy`) to `LiveDeckVod`:
+2. Otherwise decompile `com.github.catvod.spider.<Name>` (e.g. with **JADX** or **CFR**), extract endpoints, headers, CSS/regex selectors, and cipher keys, then port the 5 spider methods (`homeContent`, `categoryContent`, `detailContent`, `searchContent`, `playerContent`, plus optional `localProxy`) to `KinoDeckVod`:
    - `OkHttp` / `HttpURLConnection` -> `await Host.http.get/post/request`
    - `Jsoup` -> `Host.html.selectAll` / `selectText` / `selectAttr` (or `pdfa`/`pdfh`/`pd`)
    - `javax.crypto.Cipher` / `MessageDigest` -> `Host.crypto.aesDecrypt` / `rsaPublicDecrypt` / `md5` / `hmac`
 
 ```js
-// Decompiled Java Spider (`OkHttp` + `Jsoup` + AES) -> LiveDeck `LiveDeckVod.play()`
+// Decompiled Java Spider (`OkHttp` + `Jsoup` + AES) -> KinoDeck `KinoDeckVod.play()`
 async play({ playData, config }) {
   const res = await Host.http.get(config.apiHost + "/api/play", {
     params: { id: playData },
@@ -152,7 +152,7 @@ async play({ playData, config }) {
 
 ## 2. `drpy` / `drpy2` Rule Object -> `script_js` or `cms`
 
-| `drpy` Field | LiveDeck Strategy |
+| `drpy` Field | KinoDeck Strategy |
 | :--- | :--- |
 | Standard MacCMS `drpy` with `/api.php/provide/vod` | Prefer native `driver: "cms"` + `adRules` (zero JS!) |
 | `class_name` + `class_url` | Return `categories: [{ id, name, filters }]` in `home({ config })` |
@@ -178,9 +178,9 @@ async function home() {
 
 ---
 
-## 3. TVBox Config JSON (`sites`, `lives`, `ads`, `parses`) -> `livedeck.manifest/v1`
+## 3. TVBox Config JSON (`sites`, `lives`, `ads`, `parses`) -> `kinodeck.manifest/v1`
 
-| TVBox JSON Key | LiveDeck `livedeck.manifest/v1` Field |
+| TVBox JSON Key | KinoDeck `kinodeck.manifest/v1` Field |
 | :--- | :--- |
 | `sites[].type == 0` / `1` (CMS XML / JSON) | `item.driver = "cms"`, `item.source.url = api` |
 | `sites[].type == 4` (Remote T4) | `item.driver = "t4"`, `item.source.url = api` |
@@ -192,8 +192,8 @@ async function home() {
 
 ```json
 {
-  "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
-  "schema": "livedeck.manifest/v1",
+  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
+  "schema": "kinodeck.manifest/v1",
   "id": "tvbox-migrated-pack",
   "name": "Migrated TVBox Pack",
   "adRules": [
@@ -229,7 +229,7 @@ async function home() {
 
 ---
 
-## 4. AngelLive / SimpleLive / `danmu_api` -> LiveDeck
+## 4. AngelLive / SimpleLive / `danmu_api` -> KinoDeck
 
 | Legacy Platform | Migration Path |
 | :--- | :--- |
@@ -244,8 +244,8 @@ async function home() {
 1. Calling `fetch()` — QuickJS has no `fetch()`; use `await Host.http.get/post/request` and read `res.bodyText` / `res.json()`.
 2. Passing milliseconds to `Host.http.get(..., { timeout: 8000 })` -> hangs 8000s (~2.2h); always pass **seconds** (`timeout: 8`)!
 3. Using `"relay": "never"` -> valid values are only `"auto" | "always" | "off"`.
-4. Returning `"plugin_proxy://..."` instead of `"livedeck-proxy://..."`.
-5. Forgetting `"local_proxy"` in `requiredPermissions` when `play()` returns `livedeck-proxy://`.
+4. Returning `"plugin_proxy://..."` instead of `"kinodeck-proxy://..."`.
+5. Forgetting `"local_proxy"` in `requiredPermissions` when `play()` returns `kinodeck-proxy://`.
 6. Naming an AngelLive plugin `pluginId: "playlist:..."` (reserved exclusively for IPTV).
 7. Importing Node libraries (`crypto-js`, `cheerio`, `axios`) when Rust `Host.crypto` and `Host.html` are built in natively inside 32 MB heap.
 8. Expecting `insecureTls: true` in remote manifests to skip TLS checks silently (blocked without explicit user opt-in).

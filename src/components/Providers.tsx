@@ -40,12 +40,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMounted(true);
-    const savedLang = window.localStorage.getItem("livedeck-lang");
+    const savedLang = window.localStorage.getItem("kinodeck-lang");
     if (savedLang === "en" || savedLang === "zh") {
       setLangState(savedLang);
     }
 
-    const savedTheme = window.localStorage.getItem("livedeck-theme");
+    const savedTheme = window.localStorage.getItem("kinodeck-theme");
     const pref: ThemePreference =
       savedTheme === "light" || savedTheme === "dark" || savedTheme === "system"
         ? savedTheme
@@ -61,7 +61,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const listener = () => {
-      const latest = window.localStorage.getItem("livedeck-theme") || "system";
+      const latest = window.localStorage.getItem("kinodeck-theme") || "system";
       if (latest === "system") {
         const next = resolveSystemTheme();
         setResolvedTheme(next);
@@ -74,12 +74,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   const setLang = (next: Lang) => {
     setLangState(next);
-    window.localStorage.setItem("livedeck-lang", next);
+    window.localStorage.setItem("kinodeck-lang", next);
   };
 
   const setThemePref = (pref: ThemePreference) => {
     setThemePrefState(pref);
-    window.localStorage.setItem("livedeck-theme", pref);
+    window.localStorage.setItem("kinodeck-theme", pref);
     const next = pref === "system" ? resolveSystemTheme() : pref;
     setResolvedTheme(next);
     applyThemeToDom(next);

@@ -1,11 +1,11 @@
 ---
 title: Return Types & Error Codes Reference
-description: Complete TypeScript contracts for LiveDeckVod, SdkVodDetail, SdkMediaPlayResult, SdkProxyResponse, and all 12 VodErrorCode values.
+description: Complete TypeScript contracts for KinoDeckVod, SdkVodDetail, SdkMediaPlayResult, SdkProxyResponse, and all 12 VodErrorCode values.
 ---
 
-Full TypeScript definitions are published in [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.ts).
+Full TypeScript definitions are published in [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.ts).
 
-## 1. `LiveDeckVodPlugin` Interface
+## 1. `KinoDeckVodPlugin` Interface
 
 - `home({ config })` -> `{ categories: SdkVodCategory[], featured: SdkVodItem[] }`
 - `category({ categoryId, page, filters, config })` -> `{ items: SdkVodItem[], page, totalPages?, hasMore }`

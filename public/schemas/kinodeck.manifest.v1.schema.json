@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://livedeck.app/schemas/livedeck.manifest.v1.schema.json",
-  "title": "LiveDeck Manifest v1",
-  "description": "Canonical schema for livedeck.manifest/v1 unified live & VOD subscription manifests.",
+  "$id": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
+  "title": "KinoDeck Manifest v1",
+  "description": "Canonical schema for kinodeck.manifest/v1 unified live & VOD subscription manifests.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "name", "items"],
   "properties": {
     "schema": {
-      "const": "livedeck.manifest/v1"
+      "const": "kinodeck.manifest/v1"
     },
     "id": {
       "type": ["string", "null"],

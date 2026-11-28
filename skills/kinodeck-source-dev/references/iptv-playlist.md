@@ -1,6 +1,6 @@
 # IPTV Playlists (`playlist`: M3U / M3U8)
 
-LiveDeck treats IPTV / Radio playlists as first-class `driver: "playlist"` sources (`capabilities: ["live"]`), both as standalone M3U/M3U8 imports (`playlist:<uuid>`) and directly inside `livedeck.manifest/v1` (`playlist:m:<manifestId>:<itemId>`). It supports **UTF-8** and legacy **GB18030** text encoding, merges multi-line backup streams sharing a channel name (`$` / `#`), and extracts per-stream headers (`#EXTVLCOPT` / `#KODIPROP`) automatically.
+KinoDeck treats IPTV / Radio playlists as first-class `driver: "playlist"` sources (`capabilities: ["live"]`), both as standalone M3U/M3U8 imports (`playlist:<uuid>`) and directly inside `kinodeck.manifest/v1` (`playlist:m:<manifestId>:<itemId>`). It supports **UTF-8** and legacy **GB18030** text encoding, merges multi-line backup streams sharing a channel name (`$` / `#`), and extracts per-stream headers (`#EXTVLCOPT` / `#KODIPROP`) automatically.
 
 ## 1. M3U / M3U8 Format & Supported Directives
 
@@ -35,7 +35,7 @@ https://stream.example.com/sports/index.m3u8
 - `#KODIPROP:inputstream.adaptive.stream_headers=...` / `manifest_headers=...` -> URL-encoded `&`-separated request headers (`Key=Val&...`)
 
 ### Master Playlist Adaptation (`#EXT-X-STREAM-INF`)
-If a channel URL directly points to an HLS Master Playlist containing `#EXT-X-STREAM-INF:BANDWIDTH=...,RESOLUTION=1920x1080`, LiveDeck automatically exposes resolution/bitrate choices inside the player quality menu.
+If a channel URL directly points to an HLS Master Playlist containing `#EXT-X-STREAM-INF:BANDWIDTH=...,RESOLUTION=1920x1080`, KinoDeck automatically exposes resolution/bitrate choices inside the player quality menu.
 
 ---
 
@@ -58,4 +58,4 @@ If a channel URL directly points to an HLS Master Playlist containing `#EXT-X-ST
   }
 }
 ```
-> When `driver: "playlist"` runs inside `livedeck.manifest/v1`, `source.urls[]` + root `mirrors[]` failover, `source.sha256`, `network.headers`/`userAgent`/`retry`/`insecureTls`, and `playback.userAgent`/`headers` are all honored automatically.
+> When `driver: "playlist"` runs inside `kinodeck.manifest/v1`, `source.urls[]` + root `mirrors[]` failover, `source.sha256`, `network.headers`/`userAgent`/`retry`/`insecureTls`, and `playback.userAgent`/`headers` are all honored automatically.

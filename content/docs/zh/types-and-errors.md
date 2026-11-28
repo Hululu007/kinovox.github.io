@@ -1,16 +1,16 @@
 ---
 title: 插件数据结构、返回契约与错误码
-description: 完整 TypeScript 定义与含义解释：LiveDeckVod 接口、SdkVodDetail、SdkMediaPlayResult（多流/DASH/字幕/跳过/弹幕）、SdkProxyResponse 与 VodErrorCode。
+description: 完整 TypeScript 定义与含义解释：KinoDeckVod 接口、SdkVodDetail、SdkMediaPlayResult（多流/DASH/字幕/跳过/弹幕）、SdkProxyResponse 与 VodErrorCode。
 ---
 
-本手册列出编写 `script_js` 插件时宿主要求的严格数据结构，完整声明文件可随时下载 [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.ts)。
+本手册列出编写 `script_js` 插件时宿主要求的严格数据结构，完整声明文件可随时下载 [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.ts)。
 
-## 1. `globalThis.LiveDeckVod` 接口契约
+## 1. `globalThis.KinoDeckVod` 接口契约
 
-点播与自定义弹幕脚本向 `globalThis.LiveDeckVod` 挂载下列方法（全部支持同步返回或返回 `Promise`）：
+点播与自定义弹幕脚本向 `globalThis.KinoDeckVod` 挂载下列方法（全部支持同步返回或返回 `Promise`）：
 
 ```ts
-interface LiveDeckVodPlugin {
+interface KinoDeckVodPlugin {
   home(payload: { config: Record<string, unknown> }):
     Promise<{ categories: SdkVodCategory[]; featured: SdkVodItem[] }> | ...;
 
@@ -38,7 +38,7 @@ interface LiveDeckVodPlugin {
     config: Record<string, unknown>;
   }): Promise<SdkMediaPlayResult> | SdkMediaPlayResult;
 
-  // 可选：当 play() 返回 livedeck-proxy:// 链接时触发
+  // 可选：当 play() 返回 kinodeck-proxy:// 链接时触发
   proxy?(payload: {
     path: string;
     query: string;
@@ -127,7 +127,7 @@ interface SdkMediaPlayResult {
     label: string;                // 如 "4K HEVC" / "1080P"
     quality?: string | null;
     codec?: string | null;
-    url?: string | null;          // 单流 URL（MP4 / HLS .m3u8 / FLV / livedeck-proxy://）
+    url?: string | null;          // 单流 URL（MP4 / HLS .m3u8 / FLV / kinodeck-proxy://）
     videoUrl?: string | null;     // DASH 分离视频轨（与 audioUrl 配对使用）
     audioUrl?: string | null;     // DASH 分离音频轨
     userAgent?: string | null;
@@ -178,7 +178,7 @@ interface SdkProxyResponse {
 | 错误码 | 可重试 | 含义与常见排查方向 |
 | :--- | :---: | :--- |
 | `INVALID_MANIFEST` | 否 | `manifest.json` 缺失必填字段或格式非法，对照 Schema 修复 |
-| `UNSUPPORTED_DRIVER` | 否 | 条目声明了不支持的 `driver` 或需要升级 LiveDeck 客户端版本 |
+| `UNSUPPORTED_DRIVER` | 否 | 条目声明了不支持的 `driver` 或需要升级 KinoDeck 客户端版本 |
 | `NETWORK_ERROR` | 是 | DNS 解析、TLS 握手或通过 `mirrors` 拉取脚本全部失败 |
 | `TIMEOUT` | 是 | 上游 HTTP 超时（或超过 5 秒并发搜索总预算） |
 | `CANCELLED` | 否 | 用户切换页面/源/关键词主动取消旧请求 |

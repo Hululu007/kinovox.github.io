@@ -1,14 +1,14 @@
 ---
 title: Live Plugins (AngelLive / Manifest) & IPTV Playlists
-description: Complete specification & runnable examples for AngelLive plugin_repo subscriptions, livedeck.manifest/v1 live items (angellive_zip / script_js / playlist), all 9 LiveParsePlugin methods, plugin_js_v1 danmaku, cookie envelopes, and M3U / M3U8 IPTV playlists.
+description: Complete specification & runnable examples for AngelLive plugin_repo subscriptions, kinodeck.manifest/v1 live items (angellive_zip / script_js / playlist), all 9 LiveParsePlugin methods, plugin_js_v1 danmaku, cookie envelopes, and M3U / M3U8 IPTV playlists.
 ---
 
-LiveDeck natively supports **AngelLive JS live plugin repositories (`plugin_repo`)**, **unified `livedeck.manifest/v1` live & IPTV entries (`angellive_zip` / live `script_js` / `playlist`)**, and **standalone M3U / M3U8 playlists**, unified under **Extensions & Sources**.
+KinoDeck natively supports **AngelLive JS live plugin repositories (`plugin_repo`)**, **unified `kinodeck.manifest/v1` live & IPTV entries (`angellive_zip` / live `script_js` / `playlist`)**, and **standalone M3U / M3U8 playlists**, unified under **Extensions & Sources**.
 
 ## Part 1: AngelLive Live Plugin Authoring
 
 > [!IMPORTANT]
-> **Downward Compatibility**: LiveDeck implements a **superset** of AngelLive's plugin runtime—existing upstream AngelLive `.zip` / `plugins.json` plugins run unmodified. If you want your live plugin to also run on upstream AngelLive, stick to the AngelLive baseline APIs or guard LiveDeck-only helpers (`Host.crypto`, `Host.html`, `Host.storage`, `Host.cloud`, etc.) via `Host.capabilities` (see [`/docs/js-sdk/`](/docs/js-sdk/)).
+> **Downward Compatibility**: KinoDeck implements a **superset** of AngelLive's plugin runtime—existing upstream AngelLive `.zip` / `plugins.json` plugins run unmodified. If you want your live plugin to also run on upstream AngelLive, stick to the AngelLive baseline APIs or guard KinoDeck-only helpers (`Host.crypto`, `Host.html`, `Host.storage`, `Host.cloud`, etc.) via `Host.capabilities` (see [`/docs/js-sdk/`](/docs/js-sdk/)).
 
 ### 1. Repository Feed (`plugins.json`)
 
@@ -113,7 +113,7 @@ Attach exports to `globalThis.LiveParsePlugin` (or `module.exports`). Both synch
 ### 5. Complete Runnable AngelLive Bundle (`index.js` + `danmaku.js`)
 
 ```js
-/// <reference path="../sdk/livedeck-sdk.d.ts" />
+/// <reference path="../sdk/kinodeck-sdk.d.ts" />
 (function (global) {
   "use strict";
 
@@ -322,13 +322,13 @@ zip -r ../example-live-1.0.5.zip manifest.json index.js danmaku.js assets/icon.p
 sha256sum ../example-live-1.0.5.zip
 ```
 
-All `console.log / warn / error` calls, JS stack traces, and failed HTTP calls (`>= 400`) write directly to `<data_dir>/cache/diagnostic.log` (single-file **10 MiB** cap, overwritten on every app launch, openable/clearable in **Settings → General → Cache & Storage**; default path: Windows `%LOCALAPPDATA%\LiveDeck\cache\diagnostic.log`, macOS/Linux `~/.livedeck/cache/diagnostic.log` or `$XDG_DATA_HOME/livedeck/cache/diagnostic.log`, Android `<filesDir>/livedeck/cache/diagnostic.log`).
+All `console.log / warn / error` calls, JS stack traces, and failed HTTP calls (`>= 400`) write directly to `<data_dir>/cache/diagnostic.log` (single-file **10 MiB** cap, overwritten on every app launch, openable/clearable in **Settings → General → Cache & Storage**; default path: Windows `%LOCALAPPDATA%\KinoDeck\cache\diagnostic.log`, macOS/Linux `~/.kinodeck/cache/diagnostic.log` or `$XDG_DATA_HOME/kinodeck/cache/diagnostic.log`, Android `<filesDir>/kinodeck/cache/diagnostic.log`).
 
 ---
 
 ## Part 2: IPTV Playlists (`M3U / M3U8`)
 
-LiveDeck loads M3U / M3U8 playlists both as standalone imports (`playlist:<uuid>`) and directly from `livedeck.manifest/v1` items (`driver: "playlist"`, mapped internally to `playlist:m:<manifestId>:<itemId>`):
+KinoDeck loads M3U / M3U8 playlists both as standalone imports (`playlist:<uuid>`) and directly from `kinodeck.manifest/v1` items (`driver: "playlist"`, mapped internally to `playlist:m:<manifestId>:<itemId>`):
 
 - **M3U / M3U8 Directives**: `#EXTM3U`, `#PLAYLIST`, `#EXTINF` (`tvg-name`, `tvg-logo`, `group-title`), `#EXTGRP`, `#EXTVLCOPT:http-user-agent=...`, `#EXTVLCOPT:http-referrer=...`, and `#KODIPROP:inputstream.adaptive.stream_headers=...`.
 - **Stream Merging & Quality Detection**: Automatic UTF-8 and GB18030 decoding, `$remark` labels, `#` multi-source URL merging per channel, `#EXT-X-STREAM-INF` multi-bitrate detection, and `playback` header/UA forwarding to `libmpv`.
@@ -345,7 +345,7 @@ https://cdn1.example.com/ch1.m3u8#https://cdn2.example.com/ch1.m3u8
 
 ```json
 {
-  "schema": "livedeck.manifest/v1",
+  "schema": "kinodeck.manifest/v1",
   "id": "demo-live-suite",
   "name": "Live & IPTV Bundle",
   "items": [

@@ -1,17 +1,17 @@
 # Cloud-Drive VOD Sources (`Host.cloud` + `auth.slots` + `relay: "always"`)
 
-Personal cloud-drive browsers and cloud-share VOD sites use the exact same `driver: "script_js"` and `LiveDeckVod` contract as standard VOD scripts, backed by the built-in native `Host.cloud` SDK (also accessible via `Host.runtime.loadBuiltinScript("cloud" | "cloud:quark" | "cloud:uc")`).
+Personal cloud-drive browsers and cloud-share VOD sites use the exact same `driver: "script_js"` and `KinoDeckVod` contract as standard VOD scripts, backed by the built-in native `Host.cloud` SDK (also accessible via `Host.runtime.loadBuiltinScript("cloud" | "cloud:quark" | "cloud:uc")`).
 
 ## 1. Host Protections Automatically Activated by `cloud:*` Slots
 
 When a manifest item declares any `cloud:*` slot in `auth.slots`:
 
 1. **Relaxed Default Timeout (20s)**: Default execution timeout for `home`, `detail`, and `play` automatically widens from `8s` to **`20s`** (configurable up to `30000` ms via `network.timeoutMs`).
-2. **Concurrent Prefetch Relay (`VodRelayServer`)**: Unless a stream explicitly sets `relay: "off"`, non-HLS direct cloud links automatically route through LiveDeck's local `VodRelayServer` — fetching an initial 1 MiB chunk plus a bounded **4-connection x 2 MiB sliding prefetch window** so 4K playback avoids single-connection CDN throttling. Set `"playback": { "relay": "always" }` in the manifest and return `renewable: true` in `MediaPlayResult` so expired direct URLs refresh seamlessly.
+2. **Concurrent Prefetch Relay (`VodRelayServer`)**: Unless a stream explicitly sets `relay: "off"`, non-HLS direct cloud links automatically route through KinoDeck's local `VodRelayServer` — fetching an initial 1 MiB chunk plus a bounded **4-connection x 2 MiB sliding prefetch window** so 4K playback avoids single-connection CDN throttling. Set `"playback": { "relay": "always" }` in the manifest and return `renewable: true` in `MediaPlayResult` so expired direct URLs refresh seamlessly.
 
 ## 2. All 8 Built-In `cloud:*` Credential Slots
 
-LiveDeck manages all 8 credential slots under **Settings -> Accounts -> Cloud Drives** (excluded from WebDAV cloud backups unless the user explicitly enables credential sync):
+KinoDeck manages all 8 credential slots under **Settings -> Accounts -> Cloud Drives** (excluded from WebDAV cloud backups unless the user explicitly enables credential sync):
 
 | Slot ID (`auth.slots`) | Cloud Provider | Client Login Methods |
 | :--- | :--- | :--- |
@@ -24,12 +24,12 @@ LiveDeck manages all 8 credential slots under **Settings -> Accounts -> Cloud Dr
 | `cloud:123` | 123 Pan | Built-in WebView capture + manual credentials |
 | `cloud:pikpak` | PikPak | Built-in WebView capture + manual credentials |
 
-### Manifest Template (`livedeck.manifest/v1`)
+### Manifest Template (`kinodeck.manifest/v1`)
 
 ```json
 {
-  "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
-  "schema": "livedeck.manifest/v1",
+  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
+  "schema": "kinodeck.manifest/v1",
   "id": "cloud-sources-starter",
   "name": "Cloud-Drive VOD Sources",
   "items": [
@@ -82,7 +82,7 @@ LiveDeck manages all 8 credential slots under **Settings -> Accounts -> Cloud Dr
   - `Host.cloud.listProviders() -> string[]`
   - `Host.cloud.registerProvider(name, client) -> HostCloudClient`
   - `Host.cloud.isVideoFile(file)` / `isSubtitleFile(file)` / `formatBytes(n)` / `matchSubtitles(baseName, subFiles, maxFolderWide?)`
-  - Constant: `Host.cloud.TEMP_DIR_NAME` (`"_LiveDeck_Temp"`)
+  - Constant: `Host.cloud.TEMP_DIR_NAME` (`"_KinoDeck_Temp"`)
 - **Built-in Provider Clients** (`Host.cloud.quark`, `Host.cloud.uc` implementing `HostCloudClient`):
   - `client.isLoggedIn()`
   - `await client.request(pathname, { method?, params?, json?, headers?, timeout?, apiBase? })`
@@ -100,12 +100,12 @@ LiveDeck manages all 8 credential slots under **Settings -> Accounts -> Cloud Dr
 Supports multi-level folders via `listFoldersBatch`, keyword search via `searchFiles`, automatic `.srt`/`.ass` subtitle matching via `matchSubtitles`, and original + transcoded playback via `quark.playFile`:
 
 ```js
-/// <reference path="../assets/livedeck-sdk.d.ts" />
+/// <reference path="../assets/kinodeck-sdk.d.ts" />
 
 (function () {
   const cloud = Host.cloud;
   const quark = cloud.quark;
-  const IGNORED_FOLDERS = { _LiveDeck_Temp: true };
+  const IGNORED_FOLDERS = { _KinoDeck_Temp: true };
 
   function isIgnoredFolder(file) {
     if (!file || file.file) return false;
@@ -144,7 +144,7 @@ Supports multi-level folders via `listFoldersBatch`, keyword search via `searchF
     });
   }
 
-  globalThis.LiveDeckVod = {
+  globalThis.KinoDeckVod = {
     async home() {
       const { list } = await quark.listFolder("0", 1, 100);
       const rootDirs = [];
@@ -319,7 +319,7 @@ Supports multi-level folders via `listFoldersBatch`, keyword search via `searchF
 Scrape HTML cards via `Host.html.*`, then pass the entire detail HTML to `Host.cloud.resolveShareSources(html)` in `detail()` and `Host.cloud.playShare(playData)` in `play()` to expand Quark + UC share trees automatically:
 
 ```js
-/// <reference path="../assets/livedeck-sdk.d.ts" />
+/// <reference path="../assets/kinodeck-sdk.d.ts" />
 
 (function () {
   const HOSTS = ["https://site.example.com", "https://backup.example.com"];
@@ -400,7 +400,7 @@ Scrape HTML cards via `Host.html.*`, then pass the entire detail HTML to `Host.c
     return items.length > 0 ? items : parseCards(base, html);
   }
 
-  globalThis.LiveDeckVod = {
+  globalThis.KinoDeckVod = {
     async home() {
       const { base, html } = await fetchSite("/");
       return { categories: CATEGORIES, featured: parseCards(base, html).slice(0, 30) };
@@ -439,7 +439,7 @@ Scrape HTML cards via `Host.html.*`, then pass the entire detail HTML to `Host.c
 ## 6. Example 3: JSON API / Flarum Cloud Forum (`quark4k_pan.js`)
 
 ```js
-/// <reference path="../assets/livedeck-sdk.d.ts" />
+/// <reference path="../assets/kinodeck-sdk.d.ts" />
 
 (function () {
   const BASE_URL = "https://forum.example.com";
@@ -484,7 +484,7 @@ Scrape HTML cards via `Host.html.*`, then pass the entire detail HTML to `Host.c
     return items;
   }
 
-  globalThis.LiveDeckVod = {
+  globalThis.KinoDeckVod = {
     async home() {
       const payload = await fetchApi("/api/discussions", {
         "filter[tag]": "movies",

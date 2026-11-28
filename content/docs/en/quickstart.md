@@ -5,9 +5,9 @@ description: Importing subscriptions, VOD gestures and timed danmaku, DLNA LAN p
 
 ## 1. Importing Sources
 
-Open **Extensions → Add Subscription** and paste an HTTPS URL or pick a local file. LiveDeck automatically detects:
+Open **Extensions → Add Subscription** and paste an HTTPS URL or pick a local file. KinoDeck automatically detects:
 
-1. **`livedeck.manifest/v1`**: Displays an interactive item checklist and copies local manifests into managed storage (`data_dir/local_manifests/`) so they survive external cleanup.
+1. **`kinodeck.manifest/v1`**: Displays an interactive item checklist and copies local manifests into managed storage (`data_dir/local_manifests/`) so they survive external cleanup.
 2. **AngelLive `plugin_repo` (`plugins.json`)**: Supports one-click batch installation, `sha256` verification, and automatic updates on launch.
 3. **IPTV Playlists (M3U / M3U8)**: Previews channels and groups with automatic UTF-8 / GB18030 decoding.
 
@@ -20,11 +20,11 @@ Open **Extensions → Add Subscription** and paste an HTTPS URL or pick a local 
 
 ## 3. Casting (DLNA LAN Proxy & AirPlay)
 
-Enable **LAN Relay Proxy** in the Cast dialog whenever streams validate `Referer`, `User-Agent`, `Cookie`, or run via `livedeck-proxy://`. LiveDeck proxies and rewrites streams over your LAN IP so TVs play cleanly without `403` errors. macOS builds also support native AirPlay.
+Enable **LAN Relay Proxy** in the Cast dialog whenever streams validate `Referer`, `User-Agent`, `Cookie`, or run via `kinodeck-proxy://`. KinoDeck proxies and rewrites streams over your LAN IP so TVs play cleanly without `403` errors. macOS builds also support native AirPlay.
 
 ## 4. Dual-Track Storage & WebDAV Sync
 
-LiveDeck isolates device-local state (`local/`) from syncable collections (`synced/`):
+KinoDeck isolates device-local state (`local/`) from syncable collections (`synced/`):
 
 ```text
 data_dir/

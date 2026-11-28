@@ -1,6 +1,6 @@
 # Danmaku Architecture (VOD Timeline + Live WebSocket `plugin_js_v1`)
 
-LiveDeck separates danmaku into two cleanly decoupled protocols:
+KinoDeck separates danmaku into two cleanly decoupled protocols:
 1. **VOD Danmaku** (time-coded comments synced to VOD playback)
 2. **Live Danmaku** (real-time WebSocket chat stream via `plugin_js_v1` callbacks)
 
@@ -37,7 +37,7 @@ Bind via `"vod": { "danmakuIds": ["danmu.api.local"] }` on any VOD item.
 
 ### B. Custom VOD Danmaku Hooks (`searchDanmaku` + `getDanmaku`)
 ```javascript
-globalThis.LiveDeckVod = {
+globalThis.KinoDeckVod = {
   async searchDanmaku({ keyword, config }) {
     const res = await Host.http.get(config.danmuBase + "/api/v2/search/episodes", {
       params: { anime: keyword },

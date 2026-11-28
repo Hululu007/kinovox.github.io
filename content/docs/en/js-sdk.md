@@ -3,9 +3,9 @@ title: QuickJS Sandbox & Host.* SDK Reference
 description: Complete QuickJS ES2023 quotas, globals, Host.capabilities, Host.http, Host.html, Host.xml, Host.crypto, Host.codec, Host.text, cache, storage, session, time & WebSockets.
 ---
 
-LiveDeck executes all `script_js` VOD/danmaku items and AngelLive live plugins inside an embedded **QuickJS (ES2023)** runtime compiled statically into Rust (`rquickjs`).
+KinoDeck executes all `script_js` VOD/danmaku items and AngelLive live plugins inside an embedded **QuickJS (ES2023)** runtime compiled statically into Rust (`rquickjs`).
 
-Download the TypeScript definitions: [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.ts).
+Download the TypeScript definitions: [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.ts).
 
 ## 1. Sandbox Quotas, Globals & AngelLive Compatibility
 
@@ -16,17 +16,17 @@ Download the TypeScript definitions: [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.t
 - **Globals**: `window = self = globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, jailed `require(specifier)`, and `Host.capabilities`
 
 > [!IMPORTANT]
-> **Downward Compatibility (Superset)**: LiveDeck's Live JS sandbox is **fully backward-compatible with upstream AngelLive plugins** (existing AngelLive bundles run unmodified in LiveDeck). Conversely, plugins that directly depend on LiveDeck-only extensions without feature-detection fallbacks will **not** run on upstream AngelLive.
+> **Downward Compatibility (Superset)**: KinoDeck's Live JS sandbox is **fully backward-compatible with upstream AngelLive plugins** (existing AngelLive bundles run unmodified in KinoDeck). Conversely, plugins that directly depend on KinoDeck-only extensions without feature-detection fallbacks will **not** run on upstream AngelLive.
 
 | Capability Tier | Compatibility Scope | Included APIs |
 | :--- | :--- | :--- |
-| **AngelLive Baseline** | Portable across **AngelLive & LiveDeck** | `Host.http.request` (including `{ platformId, authMode, transactionId, request }` auth envelope), `Host.session.getCookieHeader` / `seedTransactionCookies`, `Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`, `Host.makeError` / `Host.raise`, `console.*`, and standard ES globals |
-| **LiveDeck Superset** | **LiveDeck only** | `Host.capabilities`, `Host.http.get/post/put/patch/delete/head/batch`, `res.header()` / `multipart` / `brotli`, `Host.html`, `Host.xml`, `Host.crypto`, `Host.codec`, `Host.text`, `Host.cache`, `Host.storage`, `Host.session.setCookieHeader`, `Host.cloud`, `Host.runtime.loadBuiltinScript`, `Host.ws`, `Host.time`, sandboxed `require("./...")` |
+| **AngelLive Baseline** | Portable across **AngelLive & KinoDeck** | `Host.http.request` (including `{ platformId, authMode, transactionId, request }` auth envelope), `Host.session.getCookieHeader` / `seedTransactionCookies`, `Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`, `Host.makeError` / `Host.raise`, `console.*`, and standard ES globals |
+| **KinoDeck Superset** | **KinoDeck only** | `Host.capabilities`, `Host.http.get/post/put/patch/delete/head/batch`, `res.header()` / `multipart` / `brotli`, `Host.html`, `Host.xml`, `Host.crypto`, `Host.codec`, `Host.text`, `Host.cache`, `Host.storage`, `Host.session.setCookieHeader`, `Host.cloud`, `Host.runtime.loadBuiltinScript`, `Host.ws`, `Host.time`, sandboxed `require("./...")` |
 
-If your live plugin targets both LiveDeck and upstream AngelLive, gate LiveDeck-only extensions behind `Host.capabilities` with a JS fallback:
+If your live plugin targets both KinoDeck and upstream AngelLive, gate KinoDeck-only extensions behind `Host.capabilities` with a JS fallback:
 
 ```js
-const hasLiveDeckCrypto = !!(Host.capabilities && Host.capabilities.crypto);
+const hasKinoDeckCrypto = !!(Host.capabilities && Host.capabilities.crypto);
 // Use Host.crypto.* when true; otherwise fall back to pure JS helpers.
 ```
 

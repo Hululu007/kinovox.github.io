@@ -1,15 +1,15 @@
 ---
 title: 双轨弹幕系统与协议指南
-description: 详解 LiveDeck 点播时间轴弹幕匹配链路、三大原生解析格式，以及直播间 plugin_js_v1 WebSocket 实时状态机。
+description: 详解 KinoDeck 点播时间轴弹幕匹配链路、三大原生解析格式，以及直播间 plugin_js_v1 WebSocket 实时状态机。
 ---
 
-LiveDeck 内置两套独立且互不干扰的原生弹幕系统：**面向电影/剧集/番剧的「点播时间轴弹幕引擎」** 与 **面向直播间的「实时协议状态机 (`plugin_js_v1`)」**。渲染、弹道防重叠碰撞、字体描边、透明度和屏蔽关键词全部由原生 Rust/UI 驱动。
+KinoDeck 内置两套独立且互不干扰的原生弹幕系统：**面向电影/剧集/番剧的「点播时间轴弹幕引擎」** 与 **面向直播间的「实时协议状态机 (`plugin_js_v1`)」**。渲染、弹道防重叠碰撞、字体描边、透明度和屏蔽关键词全部由原生 Rust/UI 驱动。
 
 ## 一、点播时间轴弹幕（VOD Timed Danmaku）
 
 进入点播播放器后，Rust 弹幕调度器会自动根据剧集标题、年份、集数和播放链接，按**三级优先级链路**收集与匹配弹幕轨道：
 
-1. **片源随片自带轨道（最高优先级）**：`LiveDeckVod.play()` 直接返回的 `danmakuTracks[]`（可同时包含外部 `url` 或内联 `comments[]`）。常见于 AcFun / 哔哩哔哩等官方直连源。
+1. **片源随片自带轨道（最高优先级）**：`KinoDeckVod.play()` 直接返回的 `danmakuTracks[]`（可同时包含外部 `url` 或内联 `comments[]`）。常见于 AcFun / 哔哩哔哩等官方直连源。
 2. **Manifest 声明式弹幕源（`http_api` / `script_js`）**：
    - 遍历所有已启用的 `capabilities` 含 `"danmaku"` 且未被 `nsfw` 隐藏的条目；
    - 若当前播放的影视源在 `vod.danmakuIds` 中引用了某弹幕源 ID，则按数组顺序授予 **`+10,000` 优先级加权**；其余启用弹幕源按 `danmaku.priority` 降序排队。
@@ -64,7 +64,7 @@ LiveDeck 内置两套独立且互不干扰的原生弹幕系统：**面向电影
 
 ```json
 {
-  "schema": "livedeck.manifest/v1",
+  "schema": "kinodeck.manifest/v1",
   "id": "my-danmaku-sources",
   "name": "弹幕提供源",
   "items": [
@@ -90,8 +90,8 @@ LiveDeck 内置两套独立且互不干扰的原生弹幕系统：**面向电影
 实现 `searchDanmaku` 与 `getDanmaku`：
 
 ```js
-/// <reference path="../sdk/livedeck-sdk.d.ts" />
-globalThis.LiveDeckVod = {
+/// <reference path="../sdk/kinodeck-sdk.d.ts" />
+globalThis.KinoDeckVod = {
   async searchDanmaku({ keyword, year, season, episode, config }) {
     const res = await Host.http.get("https://dm.example.com/search", {
       params: { q: keyword }

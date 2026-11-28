@@ -1,6 +1,6 @@
-# LiveDeck Official Website & Developer Documentation
+# KinoDeck Official Website & Developer Documentation
 
-Official site and developer documentation for **LiveDeck** (`https://livedeck-app.github.io`), built with Next.js (App Router static export), Tailwind CSS v4, and TypeScript.
+Official site and developer documentation for **KinoDeck** (`https://kinodeck.github.io`), built with Next.js (App Router static export), Tailwind CSS v4, and TypeScript.
 
 ## Development
 

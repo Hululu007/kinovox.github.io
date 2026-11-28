@@ -1,6 +1,6 @@
-# `livedeck.manifest/v1` Complete Specification
+# `kinodeck.manifest/v1` Complete Specification
 
-Every field below maps 1:1 to `livedeck-manifest` (`schema.rs`). Unknown JSON fields in sub-configs are preserved inside `extensions` only where documented; invalid identifiers, URLs, or unknown `requiredPermissions` cause fail-closed validation errors.
+Every field below maps 1:1 to `kinodeck-manifest` (`schema.rs`). Unknown JSON fields in sub-configs are preserved inside `extensions` only where documented; invalid identifiers, URLs, or unknown `requiredPermissions` cause fail-closed validation errors.
 
 ## 1. Root Manifest (`RawManifest`)
 
@@ -8,7 +8,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
 
 ```jsonc
 {
-  "schema": "livedeck.manifest/v1",       // REQUIRED exact string
+  "schema": "kinodeck.manifest/v1",       // REQUIRED exact string
   "id": "org.example.media-bundle",       // REQUIRED [a-zA-Z0-9._-], 1..128 chars
   "name": "Example Media Subscription",   // REQUIRED non-empty display name
   "author": "maintainer",                 // optional
@@ -27,7 +27,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
 ```
 
 ### Root Field Rules
-- `schema`: must equal `"livedeck.manifest/v1"`.
+- `schema`: must equal `"kinodeck.manifest/v1"`.
 - `id`: 1–128 chars `[a-zA-Z0-9._-]`.
 - `includes`: sub-manifests merged recursively; circular or excessive includes fail with `IncludeLimitExceeded`.
 - `mirrors`: fallback `{url}` templates used when downloading scripts, playlists, or sub-manifests fails on primary URLs.
@@ -49,7 +49,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
     "entry": "index.js",                  // optional entry override inside ZIP
     "version": "1.2.0",
     "sha256": "e3b0c442...",              // optional hex digest checked on download
-    "minAppVersion": "0.9.0",             // optional LiveDeck SemVer floor
+    "minAppVersion": "0.9.0",             // optional KinoDeck SemVer floor
     "apiVersion": 1                       // optional script API version (default 1; triggers upgrade_required if newer)
   },
   "meta": {
@@ -139,12 +139,12 @@ Every permission string must be recognized; any unknown value produces `ItemSupp
 | `network:lan` | Private/loopback/RFC1918 LAN endpoints (self-hosted NAS, local `danmu_api`, TVBox proxy) |
 | `storage` | Persistent plugin storage (`Host.storage`) |
 | `auth:session` | Account cookies/credentials (`Host.session`, `auth`) |
-| `local_proxy` | Local HTTP relay (`livedeck-proxy://`, HLS rewriting, header injection) |
+| `local_proxy` | Local HTTP relay (`kinodeck-proxy://`, HLS rewriting, header injection) |
 
 ### `ItemSupportStatus` Outcomes
 - `supported`: valid driver, known permissions, `minAppVersion` satisfied.
 - `unsupported`: unknown driver (still parsed cleanly, skipped at runtime).
-- `upgrade_required`: `item.minAppVersion` or root `minAppVersion` newer than running LiveDeck version.
+- `upgrade_required`: `item.minAppVersion` or root `minAppVersion` newer than running KinoDeck version.
 - `blocked_by_security`: unknown permission or unsafe TLS/policy violation without local approval.
 
 ## 4. `network`, `resolvers`, and `adRules`
@@ -156,7 +156,7 @@ Every permission string must be recognized; any unknown value produces `ItemSupp
 - `query`: `Record<string, string>` appended query parameters
 - `body`: raw string request body hint
 - `cookies`: `Record<string, string>` cookie map (merged and forwarded as `Cookie` header)
-- `insecureTls`: boolean — **hint only**! LiveDeck ignores remote `insecureTls: true` unless the local user explicitly toggles unsafe TLS trust for that item.
+- `insecureTls`: boolean — **hint only**! KinoDeck ignores remote `insecureTls: true` unless the local user explicitly toggles unsafe TLS trust for that item.
 - `followRedirects`: boolean
 - `timeoutMs`: integer milliseconds (e.g. `15000`)
 - `retry`: `{ "maxAttempts": 3, "backoffMs": 500 }`
@@ -201,7 +201,7 @@ Applies automatic HLS playlist filtering before playback:
 | :--- | :--- |
 | `INVALID_JSON` | Malformed JSON syntax |
 | `MANIFEST_TOO_LARGE` | File exceeds 4 MB cap |
-| `INVALID_SCHEMA` | `schema` !== `"livedeck.manifest/v1"` |
+| `INVALID_SCHEMA` | `schema` !== `"kinodeck.manifest/v1"` |
 | `MISSING_REQUIRED_FIELD` | Missing `schema`, `name`, `items`, or item fields |
 | `INVALID_IDENTIFIER` | ID fails `[a-zA-Z0-9._-]`, length 1–128, or reserved `playlist:` |
 | `INVALID_URL` | Non-HTTP(S) URL or malformed URI |
@@ -216,12 +216,12 @@ Applies automatic HLS playlist filtering before playback:
 
 ```json
 {
-  "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
-  "schema": "livedeck.manifest/v1",
+  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
+  "schema": "kinodeck.manifest/v1",
   "id": "demo-full-capabilities",
-  "name": "LiveDeck Full Capabilities Reference",
-  "author": "LiveDeck Community",
-  "homepage": "https://livedeck-app.github.io/docs/manifest-v1/",
+  "name": "KinoDeck Full Capabilities Reference",
+  "author": "KinoDeck Community",
+  "homepage": "https://kinodeck.github.io/docs/manifest-v1/",
   "updatedAt": "2026-11-28T12:00:00Z",
   "ttlSec": 21600,
   "minAppVersion": "0.0.1",
@@ -233,7 +233,7 @@ Applies automatic HLS playlist filtering before playback:
     "https://mirror.example.com/proxy/{url}"
   ],
   "network": {
-    "userAgent": "LiveDeck/1.0",
+    "userAgent": "KinoDeck/1.0",
     "headers": {
       "Accept-Language": "zh-CN,zh;q=0.9"
     },
@@ -258,7 +258,7 @@ Applies automatic HLS playlist filtering before playback:
       },
       "match": ["\\.m3u8(\\?|$)", "\\.mp4(\\?|$)"],
       "blockUrlRegex": ["ad\\.example", "/promo/"],
-      "userAgent": "LiveDeck/1.0",
+      "userAgent": "KinoDeck/1.0",
       "timeoutMs": 12000
     }
   ],
@@ -364,7 +364,7 @@ Applies automatic HLS playlist filtering before playback:
         "url": "https://t4.example.com/vod/json"
       },
       "network": {
-        "query": { "from": "livedeck" }
+        "query": { "from": "kinodeck" }
       },
       "vod": {
         "searchable": true,

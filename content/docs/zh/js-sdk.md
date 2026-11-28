@@ -1,12 +1,12 @@
 ---
 title: QuickJS 沙盒与 Host.* 函数参考详册
-description: LiveDeck QuickJS 运行时配额、内置全局对象、Host.http / html / xml / crypto / codec / text / cache / storage / session / ws 完整 API 手册。
+description: KinoDeck QuickJS 运行时配额、内置全局对象、Host.http / html / xml / crypto / codec / text / cache / storage / session / ws 完整 API 手册。
 ---
 
-LiveDeck 使用通过 `rquickjs` 静态编译进 Rust 二进制的 **QuickJS (ES2023)** 运行 `script_js` 点播/弹幕源与 AngelLive 直播扩展，不依赖系统浏览器、Node.js 或 Python 环境。
+KinoDeck 使用通过 `rquickjs` 静态编译进 Rust 二进制的 **QuickJS (ES2023)** 运行 `script_js` 点播/弹幕源与 AngelLive 直播扩展，不依赖系统浏览器、Node.js 或 Python 环境。
 
 > [!TIP]
-> 在本地开发时推荐下载 [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.ts) 并放在工作区，在 `.js` 首行写入 `/// <reference path="./livedeck-sdk.d.ts" />` 获取全部 API 静态检查与自动补全。
+> 在本地开发时推荐下载 [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.ts) 并放在工作区，在 `.js` 首行写入 `/// <reference path="./kinodeck-sdk.d.ts" />` 获取全部 API 静态检查与自动补全。
 
 ## 1. 沙盒运行机制与硬性配额
 
@@ -24,18 +24,18 @@ LiveDeck 使用通过 `rquickjs` 静态编译进 Rust 二进制的 **QuickJS (ES
 沙盒全局环境提供：`window === self === globalThis`、`console`、`atob` / `btoa`、`TextEncoder` / `TextDecoder`、`URL` / `URLSearchParams`，以及沙盒限定的 `require(specifier)`（仅允许 `./` 或 `../` 相对 `.js`/`.json` 路径）。
 
 > [!IMPORTANT]
-> **向下兼容关系（超集兼容）**：LiveDeck 的直播 JS 沙盒**完全向下兼容原版 AngelLive 插件**（原有插件无需改写即可在 LiveDeck 直接运行）；反之，如果脚本直接调用了 LiveDeck 独有的扩展能力且未做能力探测降级，则**无法在原版 AngelLive 中运行**。
+> **向下兼容关系（超集兼容）**：KinoDeck 的直播 JS 沙盒**完全向下兼容原版 AngelLive 插件**（原有插件无需改写即可在 KinoDeck 直接运行）；反之，如果脚本直接调用了 KinoDeck 独有的扩展能力且未做能力探测降级，则**无法在原版 AngelLive 中运行**。
 
 | 能力层级 | 适用范围 | 包含 API |
 | :--- | :--- | :--- |
-| **原版 AngelLive 兼容基线** | 原版 AngelLive 与 LiveDeck **双向通用** | `Host.http.request`（含 `{ platformId, authMode, transactionId, request }` 认证信封）、`Host.session.getCookieHeader` / `seedTransactionCookies`、`Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`、`Host.makeError` / `Host.raise`、`console.*` 与基础 ES 全局对象 |
-| **LiveDeck 扩展超集** | **仅 LiveDeck 支持** | `Host.capabilities`、`Host.http.get/post/put/patch/delete/head/batch` 与 `res.header()` / `multipart` / `brotli`、`Host.html`、`Host.xml`、`Host.crypto`、`Host.codec`、`Host.text`、`Host.cache`、`Host.storage`、`Host.session.setCookieHeader`、`Host.cloud`、`Host.runtime.loadBuiltinScript`、`Host.ws`、`Host.time`、沙盒 `require("./...")` |
+| **原版 AngelLive 兼容基线** | 原版 AngelLive 与 KinoDeck **双向通用** | `Host.http.request`（含 `{ platformId, authMode, transactionId, request }` 认证信封）、`Host.session.getCookieHeader` / `seedTransactionCookies`、`Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`、`Host.makeError` / `Host.raise`、`console.*` 与基础 ES 全局对象 |
+| **KinoDeck 扩展超集** | **仅 KinoDeck 支持** | `Host.capabilities`、`Host.http.get/post/put/patch/delete/head/batch` 与 `res.header()` / `multipart` / `brotli`、`Host.html`、`Host.xml`、`Host.crypto`、`Host.codec`、`Host.text`、`Host.cache`、`Host.storage`、`Host.session.setCookieHeader`、`Host.cloud`、`Host.runtime.loadBuiltinScript`、`Host.ws`、`Host.time`、沙盒 `require("./...")` |
 
-若需要编写同时兼容原版 AngelLive 与 LiveDeck 的双端直播插件，请先检测 `Host.capabilities` 再使用扩展接口并提供 JS 回退实现：
+若需要编写同时兼容原版 AngelLive 与 KinoDeck 的双端直播插件，请先检测 `Host.capabilities` 再使用扩展接口并提供 JS 回退实现：
 
 ```js
-const hasLiveDeckCrypto = !!(Host.capabilities && Host.capabilities.crypto);
-// 仅在 hasLiveDeckCrypto 为 true 时调用 Host.crypto.*，否则走纯 JS 回退实现
+const hasKinoDeckCrypto = !!(Host.capabilities && Host.capabilities.crypto);
+// 仅在 hasKinoDeckCrypto 为 true 时调用 Host.crypto.*，否则走纯 JS 回退实现
 ```
 
 运行前也可查看 `Host.capabilities` 完整能力声明：

@@ -7,12 +7,12 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LiveDeck — Native Cross-Platform Live & VOD Client",
+  title: "KinoDeck — Native Cross-Platform Live & VOD Client",
   description:
     "High-performance native live-streaming and VOD aggregation client for Windows, macOS, Linux, and Android powered by Rust & nsh.",
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("livedeck-theme")||"system";var d=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.setAttribute("data-theme",d?"dark":"light");if(d)r.classList.add("dark");else r.classList.remove("dark");}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("kinodeck-theme")||"system";var d=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.setAttribute("data-theme",d?"dark":"light");if(d)r.classList.add("dark");else r.classList.remove("dark");}catch(e){}})();`;
 
 export default function RootLayout({
   children,

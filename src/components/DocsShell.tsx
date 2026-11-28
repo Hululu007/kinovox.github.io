@@ -138,14 +138,14 @@ export function DocsShell({
                 {lang === "zh" ? "规范与定义" : "Resources"}
               </div>
               <a
-                href="/sdk/livedeck-sdk.d.ts"
+                href="/sdk/kinodeck-sdk.d.ts"
                 download
                 className="block font-mono text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
               >
-                livedeck-sdk.d.ts ↓
+                kinodeck-sdk.d.ts ↓
               </a>
               <a
-                href="/schemas/livedeck.manifest.v1.schema.json"
+                href="/schemas/kinodeck.manifest.v1.schema.json"
                 download
                 className="block font-mono text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
               >

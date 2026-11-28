@@ -3,11 +3,11 @@ title: Dual-Track Danmaku System
 description: Three-tier VOD timed danmaku resolution, supported formats (Bilibili XML, DandanPlay, DPlayer), danmu_api integration, and live plugin_js_v1 state machine.
 ---
 
-LiveDeck includes two native danmaku engines: a **VOD Timed Danmaku Engine** and a **Live WebSocket/HTTP State Machine (`plugin_js_v1`)**.
+KinoDeck includes two native danmaku engines: a **VOD Timed Danmaku Engine** and a **Live WebSocket/HTTP State Machine (`plugin_js_v1`)**.
 
 ## 1. VOD Timed Danmaku Resolution Order
 
-1. **Embedded `play().danmakuTracks`** (highest priority): External URLs or inline `comments[]` returned by `LiveDeckVod.play()`.
+1. **Embedded `play().danmakuTracks`** (highest priority): External URLs or inline `comments[]` returned by `KinoDeckVod.play()`.
 2. **Enabled Manifest Providers (`http_api` / `script_js`)**: Entries referenced in `vod.danmakuIds` receive a **`+10,000`** priority boost, followed by remaining enabled providers ordered by `priority`.
 3. **Custom User API (`vodDanmakuApiUrl`)**: Optional `danmu_api` / DandanPlay URL configured in **Settings → Playback** and synced across backups.
 

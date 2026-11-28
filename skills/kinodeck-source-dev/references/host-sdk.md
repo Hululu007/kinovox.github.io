@@ -1,6 +1,6 @@
 # QuickJS Host SDK & Runtime Reference
 
-LiveDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and native Rust bridges. See [assets/livedeck-sdk.d.ts](../assets/livedeck-sdk.d.ts) for full TypeScript definitions.
+KinoDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and native Rust bridges. See [assets/kinodeck-sdk.d.ts](../assets/kinodeck-sdk.d.ts) for full TypeScript definitions.
 
 ## 1. Execution Quotas & Globals
 
@@ -16,18 +16,18 @@ LiveDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and nat
 | Globals | `window === self === globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, `require` |
 | Diagnostic Logging | `console.log / info / warn / error / debug` + uncaught JS stack traces + HTTP `>= 400` -> `<data_dir>/cache/diagnostic.log` (`1024 B` INFO / `4096 B` WARN+ERROR, **10 MiB** file cap, overwritten on launch; see [debugging-and-packaging.md](debugging-and-packaging.md)) |
 
-## AngelLive Baseline vs. LiveDeck Extensions
+## AngelLive Baseline vs. KinoDeck Extensions
 
-LiveDeck's QuickJS bridge is **downward-compatible (superset)** with upstream AngelLive live plugins: upstream AngelLive plugins run unmodified on LiveDeck, whereas scripts using LiveDeck-only extensions without feature-detection will fail on upstream AngelLive.
+KinoDeck's QuickJS bridge is **downward-compatible (superset)** with upstream AngelLive live plugins: upstream AngelLive plugins run unmodified on KinoDeck, whereas scripts using KinoDeck-only extensions without feature-detection will fail on upstream AngelLive.
 
 | Tier | Portability | APIs |
 | :--- | :--- | :--- |
-| **AngelLive Baseline** | Upstream AngelLive + LiveDeck | `Host.http.request` (envelope `{ platformId, authMode, transactionId, request }`), `Host.session.getCookieHeader` / `seedTransactionCookies`, `Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`, `Host.makeError` / `Host.raise`, `console.*` |
-| **LiveDeck Superset** | LiveDeck only | `Host.capabilities`, `Host.http.get/post/put/patch/delete/head/batch`, `res.header()`, `Host.html`, `Host.xml`, `Host.crypto`, `Host.codec`, `Host.text`, `Host.cache`, `Host.storage`, `Host.session.setCookieHeader`, `Host.cloud`, `Host.runtime.loadBuiltinScript`, `Host.ws`, `Host.time`, `require("./...")` |
+| **AngelLive Baseline** | Upstream AngelLive + KinoDeck | `Host.http.request` (envelope `{ platformId, authMode, transactionId, request }`), `Host.session.getCookieHeader` / `seedTransactionCookies`, `Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`, `Host.makeError` / `Host.raise`, `console.*` |
+| **KinoDeck Superset** | KinoDeck only | `Host.capabilities`, `Host.http.get/post/put/patch/delete/head/batch`, `res.header()`, `Host.html`, `Host.xml`, `Host.crypto`, `Host.codec`, `Host.text`, `Host.cache`, `Host.storage`, `Host.session.setCookieHeader`, `Host.cloud`, `Host.runtime.loadBuiltinScript`, `Host.ws`, `Host.time`, `require("./...")` |
 
 When targeting both runtimes, detect extensions before calling them:
 ```js
-const hasLiveDeckCrypto = !!(Host.capabilities && Host.capabilities.crypto);
+const hasKinoDeckCrypto = !!(Host.capabilities && Host.capabilities.crypto);
 ```
 
 ---
@@ -107,4 +107,4 @@ Automatically widens default `home`/`detail`/`play` timeout to **20s** and enabl
   - `skip`: `{ intro?: [startSec, endSec], outro?: [startSec, endSec], segments?: [{ start, end, kind }] }`
   - `danmakuTracks`: `[{ label, format?: "auto"|"bilibili_xml"|"dandanplay_json"|"dplayer_json", url?, headers?, comments? }]`
 - **`proxy()` (`SdkProxyResponse`)**: `{ status?, contentType?, headers?, body?, bodyBase64?, bodyBytes?, upstreamUrl?, stripImageHeader?: boolean }`
-- **Errors**: `throw Host.makeError(code, msg, context?)` or `Host.raise(code, msg, context?)` (see full 12-code `VodErrorCode` table in [debugging-and-packaging.md](debugging-and-packaging.md) and exact types in [assets/livedeck-sdk.d.ts](../assets/livedeck-sdk.d.ts))
+- **Errors**: `throw Host.makeError(code, msg, context?)` or `Host.raise(code, msg, context?)` (see full 12-code `VodErrorCode` table in [debugging-and-packaging.md](debugging-and-packaging.md) and exact types in [assets/kinodeck-sdk.d.ts](../assets/kinodeck-sdk.d.ts))
