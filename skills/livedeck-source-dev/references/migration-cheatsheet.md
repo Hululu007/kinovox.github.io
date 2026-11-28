@@ -42,6 +42,16 @@ async detail({ vodId, config }) {
 }
 ```
 
+### 1.5 Java / `.jar` Spider (`csp_*` TVBox JAR) -> `cms` / `t4` / `script_js`
+
+LiveDeck does **not** execute JVM bytecode or Android `.jar` spiders:
+
+1. Check if the JAR only wraps a standard MacCMS JSON/XML or T4 endpoint — if so, drop the JAR and use declarative `driver: "cms"` or `driver: "t4"` directly.
+2. Otherwise decompile `com.github.catvod.spider.<Name>` (e.g. with **JADX** or **CFR**), extract endpoints, headers, CSS/regex selectors, and cipher keys, then port the 5 spider methods (`homeContent`, `categoryContent`, `detailContent`, `searchContent`, `playerContent`, plus optional `localProxy`) to `LiveDeckVod`:
+   - `OkHttp` / `HttpURLConnection` -> `await Host.http.get/post/request`
+   - `Jsoup` -> `Host.html.selectAll` / `selectText` / `selectAttr` (or `pdfa`/`pdfh`/`pd`)
+   - `javax.crypto.Cipher` / `MessageDigest` -> `Host.crypto.aesDecrypt` / `rsaPublicDecrypt` / `md5` / `hmac`
+
 ---
 
 ## 2. `drpy` / `drpy2` Rule Object -> `script_js` or `cms`
@@ -62,7 +72,7 @@ async detail({ vodId, config }) {
 | :--- | :--- |
 | `sites[].type == 0` / `1` (CMS XML / JSON) | `item.driver = "cms"`, `item.source.url = api` |
 | `sites[].type == 4` (Remote T4) | `item.driver = "t4"`, `item.source.url = api` |
-| `sites[].type == 3` (`csp_*` / JS spider) | Port spider to QuickJS -> `item.driver = "script_js"` |
+| `sites[].type == 3` (`csp_*` `.jar` / Python / JS spider) | Prefer `cms`/`t4` if wrapping standard API; otherwise port to QuickJS -> `item.driver = "script_js"` |
 | `sites[].searchable` / `quickSearch` / `filterable` | `item.vod: { searchable, quickSearch, filterable }` |
 | `parses[]` (WebView / JSON sniffers) | Root `resolvers[]` + link via `item.vod.resolverIds` |
 | `ads` host list / `#EXT-X-DISCONTINUITY` rules | Root `adRules[]` (`hosts`, `stripDiscontinuity`, `segmentUrlRegex`, `maxSuspectSegmentSec`) |

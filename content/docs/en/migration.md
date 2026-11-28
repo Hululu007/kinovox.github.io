@@ -19,6 +19,13 @@ description: Port Python spiders (TVBox / FongMi / CatVod), drpy rules, MacCMS, 
 | `pycryptodome` / `CryptoJS` | `Host.crypto.aesDecrypt / rsaPublicDecrypt / hmac` | Native Rust crypto |
 | `gzip` / `gbk` / `opencc` | `Host.codec.gzipDecompress / decodeText / Host.text.s2t` | Built-in codecs & s2t |
 
+### Java / `.jar` Spiders (`csp_*` TVBox JAR) -> `cms` / `t4` / `script_js`
+
+LiveDeck runs a sandboxed **QuickJS** engine and does **not** execute JVM bytecode or Android `.jar` files:
+
+1. Check first whether the JAR merely wraps a standard MacCMS (`/api.php/provide/vod`) or T4 service — if so, drop the JAR and use declarative `driver: "cms"` or `driver: "t4"`.
+2. Otherwise, decompile `com.github.catvod.spider.<Name>` (e.g. with **JADX** or **CFR**) to extract endpoints, headers, selectors, and cipher keys, then port the spider methods to `LiveDeckVod` (`OkHttp` -> `Host.http`, `Jsoup` -> `Host.html`, `javax.crypto` -> `Host.crypto`).
+
 ## 2. `drpy` / `drpy2` Rules -> `script_js`
 
 Because `Host.html.pdfa`, `pdfh`, and `pd` natively support `&&` selectors (`Text`, `Html`, attributes), translating `drpy` rules into clean async `LiveDeckVod` functions requires minimal code with zero black-box runtime overhead.

@@ -18,7 +18,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
   "minAppVersion": "0.9.0",               // optional semver gate
   "requiredPermissions": ["network:public"],
   "includes": ["https://cdn.example.com/sub-vod.json"], // remote child manifests (depth/count bounded)
-  "mirrors": ["https://mirror.example.com/manifest.json"],
+  "mirrors": ["https://mirror.example.com/proxy/{url}"],
   "network": { /* default NetworkConfig inherited by items */ },
   "resolvers": [ /* ResolverConfig[] */ ],
   "adRules": [ /* AdRuleConfig[] */ ],
@@ -30,7 +30,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
 - `schema`: must equal `"livedeck.manifest/v1"`.
 - `id`: 1–128 chars `[a-zA-Z0-9._-]`.
 - `includes`: sub-manifests merged recursively; circular or excessive includes fail with `IncludeLimitExceeded`.
-- `mirrors`: fallback URLs for updating this root manifest if the primary URL fails.
+- `mirrors`: fallback `{url}` templates used when downloading scripts, playlists, or sub-manifests fails on primary URLs.
 - `minAppVersion`: semver comparison (`0.9.0`, `1.2.3-beta.1`); if the app is older, affected items get `supportStatus: "upgrade_required"`.
 
 ## 2. Subscription Item (`RawManifestItem`)
@@ -67,7 +67,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
     "mode": "cookie",
     "methods": ["qr", "webview", "cookie"],
     "cookieDomains": [".example.com"],
-    "slots": ["cloud:quark"]              // Optional cloud/platform slot IDs (e.g. cloud:quark, cloud:uc, cloud:115)
+    "slots": ["cloud:quark"]              // All 8 built-in cloud slots: cloud:quark, cloud:uc, cloud:115, cloud:aliyun, cloud:tianyi, cloud:baidu, cloud:123, cloud:pikpak
   },
   "configSchema": [
     {
@@ -75,24 +75,22 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
       "label": "API Domain",
       "type": "text",                     // text | secret | bool | number | select
       "default": "https://api.example.com",
-      "description": "Custom mirror domain",
-      "options": []
+      "maxLength": 256,
+      "required": true
     },
     {
       "key": "token",
       "label": "Access Token",
       "type": "secret",                   // stored masked in UI & encrypted storage
-      "default": ""
+      "default": "",
+      "maxLength": 128
     },
     {
       "key": "quality",
       "label": "Preferred Quality",
       "type": "select",
       "default": "1080p",
-      "options": [
-        { "label": "4K", "value": "2160p" },
-        { "label": "1080p", "value": "1080p" }
-      ]
+      "options": ["2160p", "1080p"]
     }
   ],
   "config": { "siteMode": "hd" },         // static item config passed into plugin ctx
@@ -121,7 +119,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
     "playerHints": {
       "hwdec": "auto-safe",
       "demuxerFormat": "hls",
-      "preferCodec": "h264",
+      "preferCodec": ["hevc", "h264"],
       "lowLatency": false,
       "rangeSeek": true
     }
@@ -201,122 +199,305 @@ Applies automatic HLS playlist filtering before playback:
 
 | Code | Cause |
 | :--- | :--- |
-| `INVALID_MANIFEST` | Generic structural/parse failure |
 | `INVALID_JSON` | Malformed JSON syntax |
 | `MANIFEST_TOO_LARGE` | File exceeds 4 MB cap |
 | `INVALID_SCHEMA` | `schema` !== `"livedeck.manifest/v1"` |
-| `MISSING_REQUIRED_FIELD` | Missing `schema`, `id`, `name`, or item fields |
+| `MISSING_REQUIRED_FIELD` | Missing `schema`, `name`, `items`, or item fields |
 | `INVALID_IDENTIFIER` | ID fails `[a-zA-Z0-9._-]`, length 1–128, or reserved `playlist:` |
 | `INVALID_URL` | Non-HTTP(S) URL or malformed URI |
 | `BLOCKED_BY_SECURITY` | Unrecognized permission or forbidden operation |
-| `UPGRADE_REQUIRED` | App version below `minAppVersion` |
+| `UPGRADE_REQUIRED` | App version or `apiVersion` exceeds running host |
 | `INCLUDE_LIMIT_EXCEEDED` | Cyclic or too-deep `includes` chain |
 | `NETWORK_ERROR` / `TIMEOUT` | Remote fetch failed or timed out |
 | `HASH_MISMATCH` | Downloaded `source.url` SHA-256 differs from `source.sha256` |
 | `STORAGE_ERROR` | Failed persisting subscription state |
 
-## 6. Complete Multi-Item Production Manifest Example
+## 6. Full Capabilities Reference Example
 
 ```json
 {
+  "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
   "schema": "livedeck.manifest/v1",
-  "id": "community.livedeck.starter",
-  "name": "Starter Hybrid Subscription",
-  "author": "livedeck-app",
-  "homepage": "https://livedeck-app.github.io",
-  "updatedAt": "2026-11-27T08:00:00Z",
+  "id": "demo-full-capabilities",
+  "name": "LiveDeck Full Capabilities Reference",
+  "author": "LiveDeck Community",
+  "homepage": "https://livedeck-app.github.io/docs/manifest-v1/",
+  "updatedAt": "2026-11-28T12:00:00Z",
   "ttlSec": 21600,
-  "minAppVersion": "0.9.0",
+  "minAppVersion": "0.0.1",
   "requiredPermissions": ["network:public"],
+  "includes": [
+    "https://cdn.example.com/manifests/extra-sources.json"
+  ],
   "mirrors": [
-    "https://cdn.jsdelivr.net/gh/example/repo@main/manifest.json"
+    "https://mirror.example.com/proxy/{url}"
   ],
   "network": {
-    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-    "timeoutMs": 12000,
-    "retry": { "maxAttempts": 2, "backoffMs": 400 }
+    "userAgent": "LiveDeck/1.0",
+    "headers": {
+      "Accept-Language": "zh-CN,zh;q=0.9"
+    },
+    "cookies": {
+      "locale": "zh-CN"
+    },
+    "followRedirects": true,
+    "timeoutMs": 10000,
+    "retry": {
+      "maxAttempts": 2,
+      "backoffMs": 300
+    }
   },
+  "resolvers": [
+    {
+      "id": "jx-json",
+      "mode": "json",
+      "url": "https://jx.example.com/api?key={config.jxKey}&url={url}",
+      "method": "GET",
+      "headers": {
+        "Referer": "https://player.example.com/"
+      },
+      "match": ["\\.m3u8(\\?|$)", "\\.mp4(\\?|$)"],
+      "blockUrlRegex": ["ad\\.example", "/promo/"],
+      "userAgent": "LiveDeck/1.0",
+      "timeoutMs": 12000
+    }
+  ],
   "adRules": [
     {
-      "id": "cms.ad.clean",
-      "hosts": ["*.cdn-ad-host.example"],
+      "id": "strip-hls-ads",
+      "hosts": ["cdn.example.com", "*.vod-cdn.net"],
+      "itemIds": ["vod-cms-hd", "vod-js-site"],
       "stripDiscontinuity": true,
-      "stripOffHostSegments": false,
-      "segmentUrlRegex": ["/ad/\\d+\\.ts"],
-      "maxSuspectSegmentSec": 10.0
+      "stripOffHostSegments": true,
+      "segmentUrlRegex": ["/ad/", "guanggao", "_ad_"],
+      "maxSuspectSegmentSec": 35.0
     }
   ],
   "items": [
     {
-      "id": "live.angellive.sample",
-      "name": "Sample Live",
-      "driver": "angellive_zip",
-      "capabilities": ["live", "danmaku"],
+      "id": "iptv-m3u",
+      "name": "M3U IPTV Channels",
+      "driver": "playlist",
+      "capabilities": ["live"],
       "requiredPermissions": ["network:public"],
       "source": {
-        "url": "https://cdn.example.com/live/sample-live-1.0.0.zip",
-        "format": "zip",
-        "version": "1.0.0",
-        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        "url": "https://cdn.example.com/live/channels.m3u",
+        "urls": ["https://backup.example.com/live/channels.m3u"],
+        "format": "auto",
+        "version": "1.0.0"
       },
       "meta": {
-        "tags": ["live", "danmaku"],
-        "nsfw": false,
-        "enabledByDefault": true
+        "icon": "https://cdn.example.com/icons/iptv.png",
+        "tags": ["News", "Sports"]
+      },
+      "playback": {
+        "userAgent": "AptvPlayer/1.4.2",
+        "headers": { "Referer": "https://tv.example.com/" }
+      }
+    },
+    {
+      "id": "live-angellive",
+      "name": "AngelLive ZIP Plugin",
+      "driver": "angellive_zip",
+      "capabilities": ["live", "danmaku"],
+      "requiredPermissions": ["network:public", "storage", "auth:session"],
+      "source": {
+        "url": "https://cdn.example.com/plugins/example-live-1.0.5.zip",
+        "format": "zip",
+        "entry": "index.js",
+        "version": "1.0.5",
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "apiVersion": 1
+      },
+      "auth": {
+        "mode": "optional",
+        "methods": ["qr", "webview", "cookie"],
+        "cookieDomains": [".example.com"]
       },
       "live": { "danmaku": true }
     },
     {
-      "id": "iptv.cn.free",
-      "name": "Free IPTV Channels",
-      "driver": "playlist",
+      "id": "live-js",
+      "name": "QuickJS Live Script",
+      "driver": "script_js",
       "capabilities": ["live"],
       "requiredPermissions": ["network:public"],
-      "source": { "url": "https://cdn.example.com/iptv/channels.m3u", "format": "auto" },
-      "playback": { "relay": "auto" }
-    },
-    {
-      "id": "vod.cms.hd",
-      "name": "HD CMS Resource",
-      "driver": "cms",
-      "capabilities": ["vod"],
-      "requiredPermissions": ["network:public"],
-      "source": { "url": "https://api.example.com/api.php/provide/vod", "format": "auto" },
-      "vod": {
-        "searchable": true,
-        "quickSearch": true,
-        "filterable": false,
-        "danmakuIds": ["danmu.selfhosted"],
-        "defaultSkip": { "introSec": 85, "outroSec": 110 }
-      },
-      "playback": { "relay": "off" }
-    },
-    {
-      "id": "vod.js.encrypted",
-      "name": "Encrypted JS Site",
-      "driver": "script_js",
-      "capabilities": ["vod"],
-      "requiredPermissions": ["network:public", "local_proxy", "storage"],
       "source": {
-        "url": "https://cdn.example.com/vod/encrypted-site.js",
+        "url": "https://cdn.example.com/plugins/simple-live.js",
         "format": "js",
         "version": "1.0.0",
         "apiVersion": 1
       },
-      "configSchema": [
-        { "key": "apiBase", "label": "Site Mirror", "type": "text", "default": "https://site.example.com" },
-        { "key": "signKey", "label": "HMAC Key", "type": "secret", "default": "" }
-      ],
-      "playback": { "relay": "auto", "playerHints": { "lowLatency": false, "rangeSeek": true } }
+      "rateLimit": { "maxConcurrent": 3, "minIntervalMs": 100 }
     },
     {
-      "id": "danmu.selfhosted",
-      "name": "Local Danmu API",
+      "id": "vod-cms-hd",
+      "name": "Standard MacCMS V10",
+      "driver": "cms",
+      "capabilities": ["vod"],
+      "requiredPermissions": ["network:public"],
+      "source": {
+        "url": "https://cms.example.com/api.php/provide/vod",
+        "format": "auto"
+      },
+      "meta": {
+        "tags": ["Movies", "Series", "Anime"]
+      },
+      "rateLimit": { "maxConcurrent": 4, "minIntervalMs": 120 },
+      "cachePolicy": { "homeTtlSec": 300, "detailTtlSec": 1800 },
+      "vod": {
+        "searchable": true,
+        "quickSearch": true,
+        "filterable": true,
+        "danmakuIds": ["danmu-main"],
+        "defaultSkip": { "introSec": 85, "outroSec": 110 }
+      },
+      "playback": { "relay": "auto" }
+    },
+    {
+      "id": "vod-t4-api",
+      "name": "Remote T4 Endpoint",
+      "driver": "t4",
+      "capabilities": ["vod"],
+      "requiredPermissions": ["network:public"],
+      "source": {
+        "url": "https://t4.example.com/vod/json"
+      },
+      "network": {
+        "query": { "from": "livedeck" }
+      },
+      "vod": {
+        "searchable": true,
+        "quickSearch": false,
+        "filterable": true,
+        "categories": ["Movies", "Series"],
+        "resolverIds": ["jx-json"]
+      }
+    },
+    {
+      "id": "vod-js-site",
+      "name": "Multi-Module VOD Spider",
+      "driver": "script_js",
+      "capabilities": ["vod"],
+      "requiredPermissions": ["network:public", "storage", "local_proxy"],
+      "source": {
+        "url": "https://cdn.example.com/vod/pro-site.zip",
+        "urls": ["https://backup.example.com/vod/pro-site.zip"],
+        "format": "zip",
+        "entry": "index.js",
+        "version": "1.2.0",
+        "minAppVersion": "0.0.1",
+        "apiVersion": 1
+      },
+      "meta": {
+        "icon": "https://cdn.example.com/icons/pro-site.png",
+        "localeNames": { "zh-CN": "高级点播爬虫", "en": "Pro VOD Spider" },
+        "tags": ["4K", "Direct"],
+        "geoHint": "CN",
+        "nsfw": false,
+        "enabledByDefault": true
+      },
+      "configSchema": [
+        {
+          "key": "apiHost",
+          "label": "Custom API Host",
+          "type": "text",
+          "default": "https://api.example.com",
+          "maxLength": 256,
+          "required": true
+        },
+        {
+          "key": "jxKey",
+          "label": "Resolver Secret",
+          "type": "secret",
+          "default": "",
+          "maxLength": 128
+        },
+        {
+          "key": "prefer4k",
+          "label": "Prefer 4K",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "pageLimit",
+          "label": "Page Size",
+          "type": "number",
+          "default": 20
+        },
+        {
+          "key": "cdnLine",
+          "label": "Preferred Line",
+          "type": "select",
+          "options": ["auto", "main", "backup"],
+          "default": "auto"
+        }
+      ],
+      "config": {
+        "apiHost": "https://api.example.com",
+        "prefer4k": true,
+        "pageLimit": 20,
+        "cdnLine": "auto"
+      },
+      "vod": {
+        "searchable": true,
+        "quickSearch": true,
+        "filterable": true,
+        "resolverIds": ["jx-json"],
+        "danmakuIds": ["danmu-main"]
+      },
+      "playback": {
+        "userAgent": "Mozilla/5.0",
+        "headers": { "Referer": "https://api.example.com/" },
+        "relay": "auto",
+        "playerHints": {
+          "hwdec": "auto-safe",
+          "demuxerFormat": "hls",
+          "preferCodec": ["hevc", "h264"],
+          "lowLatency": false,
+          "rangeSeek": true
+        }
+      },
+      "extensions": { "maintainerGroup": "community" }
+    },
+    {
+      "id": "vod-quark-pan",
+      "name": "Quark Cloud-Drive VOD",
+      "driver": "script_js",
+      "capabilities": ["vod"],
+      "requiredPermissions": ["network:public", "storage", "auth:session", "local_proxy"],
+      "source": {
+        "url": "https://cdn.example.com/vod/quark_site.js",
+        "format": "js",
+        "version": "1.0.0",
+        "apiVersion": 1
+      },
+      "meta": {
+        "tags": ["Cloud", "4K", "Dolby"]
+      },
+      "auth": {
+        "slots": ["cloud:quark"]
+      },
+      "network": { "timeoutMs": 20000 },
+      "playback": { "relay": "always" }
+    },
+    {
+      "id": "danmu-main",
+      "name": "Self-Hosted Danmu API",
       "driver": "http_api",
       "capabilities": ["danmaku"],
-      "requiredPermissions": ["network:lan", "network:public"],
-      "source": { "url": "http://127.0.0.1:9321/api/v2", "format": "auto" },
-      "danmaku": { "protocol": "danmu_api", "format": "dplayer_json", "priority": 100, "autoMatch": true }
+      "requiredPermissions": ["network:public", "network:lan"],
+      "source": {
+        "url": "https://danmu.example.com/api/v2",
+        "format": "auto"
+      },
+      "danmaku": {
+        "protocol": "danmu_api",
+        "format": "dplayer_json",
+        "priority": 100,
+        "autoMatch": true
+      }
     }
   ]
 }
+```

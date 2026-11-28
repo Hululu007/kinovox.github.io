@@ -17,7 +17,8 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 | IPTV / Radio channel list | `playlist` | `["live"]` | `.m3u` or `.m3u8` URL / file (standalone or inside `livedeck.manifest/v1`) |
 | MacCMS V10 JSON/XML VOD API | `cms` | `["vod"]` | `api.php/provide/vod` endpoint URL |
 | TVBox / T4 remote spider API | `t4` | `["vod"]` | Remote T4 JSON endpoint URL |
-| Custom VOD website / encrypted API / cloud-drive site (`cloud:quark`, etc.) | `script_js` | `["vod"]` | Single `.js` file (`source.format: "js"`) or `.zip` |
+| Custom VOD website / encrypted API (`LiveDeckVod`) | `script_js` | `["vod"]` | Single `.js` file (`source.format: "js"`) or `.zip` |
+| Cloud-drive personal / share VOD (`Host.cloud`, 8 `cloud:*` slots) | `script_js` | `["vod"]` | Single `.js` with `auth.slots`, `network.timeoutMs: 20000`, `playback.relay: "always"` |
 | Danmaku service (`danmu_api`, bilibili XML, dandanplay) | `http_api` or `script_js` | `["danmaku"]` | HTTP base URL or JS module, linked via `vod.danmakuIds` |
 
 > Always emit canonical `livedeck.manifest/v1` driver and capability names (`"live"`, `"vod"`, `"danmaku"`).

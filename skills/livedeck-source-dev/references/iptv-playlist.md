@@ -1,6 +1,6 @@
 # IPTV Playlists (`playlist`: M3U / M3U8)
 
-LiveDeck treats IPTV / Radio playlists as first-class `driver: "playlist"` sources (`capabilities: ["live"]`), both as standalone M3U/M3U8 imports (`playlist:<uuid>`) and directly inside `livedeck.manifest/v1` (`playlist:m:<manifestId>:<itemId>`). It supports **UTF-8** and legacy **GB18030** text encoding, merges multi-line backup streams sharing a channel name (`$` / `#`), and extracts per-stream headers/DRM directives automatically.
+LiveDeck treats IPTV / Radio playlists as first-class `driver: "playlist"` sources (`capabilities: ["live"]`), both as standalone M3U/M3U8 imports (`playlist:<uuid>`) and directly inside `livedeck.manifest/v1` (`playlist:m:<manifestId>:<itemId>`). It supports **UTF-8** and legacy **GB18030** text encoding, merges multi-line backup streams sharing a channel name (`$` / `#`), and extracts per-stream headers (`#EXTVLCOPT` / `#KODIPROP`) automatically.
 
 ## 1. M3U / M3U8 Format & Supported Directives
 
@@ -12,7 +12,7 @@ LiveDeck treats IPTV / Radio playlists as first-class `driver: "playlist"` sourc
 
 ### Per-Channel Attributes (`#EXTINF`)
 ```m3u
-#EXTINF:-1 tvg-id="CCTV1" tvg-name="CCTV-1" tvg-logo="https://img.example.com/cctv1.png" group-title="央视" catchup="append" catchup-source="?playseek=${(b)yyyyMMddHHmmss}-${(e)yyyyMMddHHmmss}",CCTV-1 综合
+#EXTINF:-1 tvg-id="CCTV1" tvg-name="CCTV-1" tvg-logo="https://img.example.com/cctv1.png" group-title="央视",CCTV-1 综合
 https://cdn1.example.com/cctv1/playlist.m3u8$HD 备用
 https://cdn2.example.com/cctv1/playlist.m3u8$4K 主线
 ```
@@ -25,14 +25,14 @@ https://cdn2.example.com/cctv1/playlist.m3u8$4K 主线
 #EXTINF:-1 tvg-id="sports-hd" group-title="体育",Sports HD
 #EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64)
 #EXTVLCOPT:http-referrer=https://origin.example.com/
-#KODIPROP:inputstream.adaptive.license_type=org.w3c.clearkey
-#KODIPROP:inputstream.adaptive.license_key=0123456789abcdef0123456789abcdef:fedcba9876543210fedcba9876543210
-https://stream.example.com/sports/index.mpd
+#EXTVLCOPT:http-origin=https://origin.example.com
+#KODIPROP:inputstream.adaptive.stream_headers=Cookie=sid%3Dabc&X-Token=123
+https://stream.example.com/sports/index.m3u8
 ```
 - `#EXTVLCOPT:http-user-agent=...` -> request `User-Agent`
 - `#EXTVLCOPT:http-referrer=...` -> request `Referer`
-- `#KODIPROP:inputstream.adaptive.manifest_type=hls|dash` -> demuxer hint
-- `#KODIPROP:inputstream.adaptive.license_type=...` & `license_key=...` -> DRM / ClearKey hint
+- `#EXTVLCOPT:http-origin=...` -> request `Origin`
+- `#KODIPROP:inputstream.adaptive.stream_headers=...` / `manifest_headers=...` -> URL-encoded `&`-separated request headers (`Key=Val&...`)
 
 ### Master Playlist Adaptation (`#EXT-X-STREAM-INF`)
 If a channel URL directly points to an HLS Master Playlist containing `#EXT-X-STREAM-INF:BANDWIDTH=...,RESOLUTION=1920x1080`, LiveDeck automatically exposes resolution/bitrate choices inside the player quality menu.

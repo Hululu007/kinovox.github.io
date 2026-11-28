@@ -30,36 +30,295 @@ description: 详尽定义 livedeck.manifest/v1 清单的顶层与条目字段、
 | `adRules` | `AdRuleConfig[]` | 否 | HLS M3U8 广告切片净化规则集 |
 | `items` | `RawManifestItem[]` | 是* | 扩展条目数组（当全部条目都由 `includes` 引入时顶层可为 `[]`） |
 
-### 完整结构示例
+### 全能力完整参考示例（直接可用）
+
+这份单一参考清单囊括了全部顶层字段、6 种执行器（`playlist` / `angellive_zip` / 直播与点播、网盘 `script_js` / `cms` / `t4` / `http_api`）以及 `live` / `vod` / `danmaku` 全量核心能力与配置块：
 
 ```json
 {
   "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
   "schema": "livedeck.manifest/v1",
-  "id": "demo-sources",
-  "name": "Demo Source Collection",
+  "id": "demo-full-capabilities",
+  "name": "LiveDeck 全能力示例订阅",
   "author": "LiveDeck Community",
-  "updatedAt": "2026-11-27T12:00:00Z",
+  "homepage": "https://livedeck-app.github.io/docs/manifest-v1/",
+  "updatedAt": "2026-11-28T12:00:00Z",
+  "ttlSec": 21600,
+  "minAppVersion": "0.0.1",
+  "requiredPermissions": ["network:public"],
+  "includes": [
+    "https://cdn.example.com/manifests/extra-sources.json"
+  ],
   "mirrors": [
-    "https://cdn.jsdelivr.net/gh/example/sources@main/",
-    "https://ghfast.top/https://raw.githubusercontent.com/example/sources/main/"
+    "https://mirror.example.com/proxy/{url}"
   ],
   "network": {
     "userAgent": "LiveDeck/1.0",
-    "timeoutMs": 8000,
-    "retry": { "maxAttempts": 2, "backoffMs": 300 }
+    "headers": {
+      "Accept-Language": "zh-CN,zh;q=0.9"
+    },
+    "cookies": {
+      "locale": "zh-CN"
+    },
+    "followRedirects": true,
+    "timeoutMs": 10000,
+    "retry": {
+      "maxAttempts": 2,
+      "backoffMs": 300
+    }
   },
+  "resolvers": [
+    {
+      "id": "jx-json",
+      "mode": "json",
+      "url": "https://jx.example.com/api?key={config.jxKey}&url={url}",
+      "method": "GET",
+      "headers": {
+        "Referer": "https://player.example.com/"
+      },
+      "match": ["\\.m3u8(\\?|$)", "\\.mp4(\\?|$)"],
+      "blockUrlRegex": ["ad\\.example", "/promo/"],
+      "userAgent": "LiveDeck/1.0",
+      "timeoutMs": 12000
+    }
+  ],
   "adRules": [
     {
       "id": "strip-hls-ads",
       "hosts": ["cdn.example.com", "*.vod-cdn.net"],
+      "itemIds": ["vod-cms-hd", "vod-js-site"],
       "stripDiscontinuity": true,
       "stripOffHostSegments": true,
       "segmentUrlRegex": ["/ad/", "guanggao", "_ad_"],
       "maxSuspectSegmentSec": 35.0
     }
   ],
-  "items": []
+  "items": [
+    {
+      "id": "iptv-m3u",
+      "name": "M3U 电视直播",
+      "driver": "playlist",
+      "capabilities": ["live"],
+      "requiredPermissions": ["network:public"],
+      "source": {
+        "url": "https://cdn.example.com/live/channels.m3u",
+        "urls": ["https://backup.example.com/live/channels.m3u"],
+        "format": "auto",
+        "version": "1.0.0"
+      },
+      "meta": {
+        "icon": "https://cdn.example.com/icons/iptv.png",
+        "tags": ["电视", "央视", "卫视"]
+      },
+      "playback": {
+        "userAgent": "AptvPlayer/1.4.2",
+        "headers": { "Referer": "https://tv.example.com/" }
+      }
+    },
+    {
+      "id": "live-angellive",
+      "name": "AngelLive 直播扩展",
+      "driver": "angellive_zip",
+      "capabilities": ["live", "danmaku"],
+      "requiredPermissions": ["network:public", "storage", "auth:session"],
+      "source": {
+        "url": "https://cdn.example.com/plugins/example-live-1.0.5.zip",
+        "format": "zip",
+        "entry": "index.js",
+        "version": "1.0.5",
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "apiVersion": 1
+      },
+      "auth": {
+        "mode": "optional",
+        "methods": ["qr", "webview", "cookie"],
+        "cookieDomains": [".example.com"]
+      },
+      "live": { "danmaku": true }
+    },
+    {
+      "id": "live-js",
+      "name": "QuickJS 轻量直播源",
+      "driver": "script_js",
+      "capabilities": ["live"],
+      "requiredPermissions": ["network:public"],
+      "source": {
+        "url": "https://cdn.example.com/plugins/simple-live.js",
+        "format": "js",
+        "version": "1.0.0",
+        "apiVersion": 1
+      },
+      "rateLimit": { "maxConcurrent": 3, "minIntervalMs": 100 }
+    },
+    {
+      "id": "vod-cms-hd",
+      "name": "标准 MacCMS V10 影视站",
+      "driver": "cms",
+      "capabilities": ["vod"],
+      "requiredPermissions": ["network:public"],
+      "source": {
+        "url": "https://cms.example.com/api.php/provide/vod",
+        "format": "auto"
+      },
+      "meta": {
+        "tags": ["电影", "剧集", "动漫"]
+      },
+      "rateLimit": { "maxConcurrent": 4, "minIntervalMs": 120 },
+      "cachePolicy": { "homeTtlSec": 300, "detailTtlSec": 1800 },
+      "vod": {
+        "searchable": true,
+        "quickSearch": true,
+        "filterable": true,
+        "danmakuIds": ["danmu-main"],
+        "defaultSkip": { "introSec": 85, "outroSec": 110 }
+      },
+      "playback": { "relay": "auto" }
+    },
+    {
+      "id": "vod-t4-api",
+      "name": "远程 T4 聚合接口",
+      "driver": "t4",
+      "capabilities": ["vod"],
+      "requiredPermissions": ["network:public"],
+      "source": {
+        "url": "https://t4.example.com/vod/json"
+      },
+      "network": {
+        "query": { "from": "livedeck" }
+      },
+      "vod": {
+        "searchable": true,
+        "quickSearch": false,
+        "filterable": true,
+        "categories": ["电影", "剧集"],
+        "resolverIds": ["jx-json"]
+      }
+    },
+    {
+      "id": "vod-js-site",
+      "name": "高级多模块点播爬虫",
+      "driver": "script_js",
+      "capabilities": ["vod"],
+      "requiredPermissions": ["network:public", "storage", "local_proxy"],
+      "source": {
+        "url": "https://cdn.example.com/vod/pro-site.zip",
+        "urls": ["https://backup.example.com/vod/pro-site.zip"],
+        "format": "zip",
+        "entry": "index.js",
+        "version": "1.2.0",
+        "minAppVersion": "0.0.1",
+        "apiVersion": 1
+      },
+      "meta": {
+        "icon": "https://cdn.example.com/icons/pro-site.png",
+        "localeNames": { "zh-CN": "高级点播爬虫", "en": "Pro VOD Spider" },
+        "tags": ["4K", "直连"],
+        "geoHint": "CN",
+        "nsfw": false,
+        "enabledByDefault": true
+      },
+      "configSchema": [
+        {
+          "key": "apiHost",
+          "label": "自定义接口域名",
+          "type": "text",
+          "default": "https://api.example.com",
+          "maxLength": 256,
+          "required": true
+        },
+        {
+          "key": "jxKey",
+          "label": "解析密钥",
+          "type": "secret",
+          "default": "",
+          "maxLength": 128
+        },
+        {
+          "key": "prefer4k",
+          "label": "优先 4K",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "pageLimit",
+          "label": "每页数量",
+          "type": "number",
+          "default": 20
+        },
+        {
+          "key": "cdnLine",
+          "label": "首选线路",
+          "type": "select",
+          "options": ["auto", "main", "backup"],
+          "default": "auto"
+        }
+      ],
+      "config": {
+        "apiHost": "https://api.example.com",
+        "prefer4k": true,
+        "pageLimit": 20,
+        "cdnLine": "auto"
+      },
+      "vod": {
+        "searchable": true,
+        "quickSearch": true,
+        "filterable": true,
+        "resolverIds": ["jx-json"],
+        "danmakuIds": ["danmu-main"]
+      },
+      "playback": {
+        "userAgent": "Mozilla/5.0",
+        "headers": { "Referer": "https://api.example.com/" },
+        "relay": "auto",
+        "playerHints": {
+          "hwdec": "auto-safe",
+          "demuxerFormat": "hls",
+          "preferCodec": ["hevc", "h264"],
+          "lowLatency": false,
+          "rangeSeek": true
+        }
+      },
+      "extensions": { "maintainerGroup": "community" }
+    },
+    {
+      "id": "vod-quark-pan",
+      "name": "夸克网盘影视源",
+      "driver": "script_js",
+      "capabilities": ["vod"],
+      "requiredPermissions": ["network:public", "storage", "auth:session", "local_proxy"],
+      "source": {
+        "url": "https://cdn.example.com/vod/quark_site.js",
+        "format": "js",
+        "version": "1.0.0",
+        "apiVersion": 1
+      },
+      "meta": {
+        "tags": ["网盘", "4K", "杜比"]
+      },
+      "auth": {
+        "slots": ["cloud:quark"]
+      },
+      "network": { "timeoutMs": 20000 },
+      "playback": { "relay": "always" }
+    },
+    {
+      "id": "danmu-main",
+      "name": "自建弹幕库 API",
+      "driver": "http_api",
+      "capabilities": ["danmaku"],
+      "requiredPermissions": ["network:public", "network:lan"],
+      "source": {
+        "url": "https://danmu.example.com/api/v2",
+        "format": "auto"
+      },
+      "danmaku": {
+        "protocol": "danmu_api",
+        "format": "dplayer_json",
+        "priority": 100,
+        "autoMatch": true
+      }
+    }
+  ]
 }
 ```
 
@@ -84,7 +343,7 @@ description: 详尽定义 livedeck.manifest/v1 清单的顶层与条目字段、
 | `network` | `NetworkConfig` | 条目级网络覆写配置 |
 | `rateLimit` | `{ maxConcurrent?, minIntervalMs? }` | 单源并发上限与最小请求间隔（毫秒），防止触发上游风控 |
 | `cachePolicy` | `{ homeTtlSec?, detailTtlSec? }` | 点播首页与详情内存缓存 TTL（秒，范围 `1..=3600`） |
-| `auth` | `{ mode?, methods?, cookieDomains?, slots? }` | 登录需求声明（如 `methods: ["qr", "webview", "cookie"]`；网盘脚本填 `slots: ["cloud:quark"]` 等，支持 `cloud:quark` / `cloud:uc` / `cloud:115` / `cloud:aliyun` / `cloud:baidu`） |
+| `auth` | `{ mode?, methods?, cookieDomains?, slots? }` | 登录需求声明（如 `methods: ["qr", "webview", "cookie"]`；网盘脚本填 `slots: ["cloud:quark"]` 等，支持全部 8 个内置槽位：`cloud:quark`、`cloud:uc`、`cloud:115`、`cloud:aliyun`、`cloud:tianyi`、`cloud:baidu`、`cloud:123`、`cloud:pikpak`） |
 | `configSchema` | `ConfigFieldSchema[]` | 声明用户可编辑表单字段（见下文） |
 | `config` | `Record<string, any>` | 默认参数字典，与本地覆盖合并后作为 `payload.config` 传入脚本 |
 | `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `danmakuIds` 按顺序赋予对应弹幕提供源 `+10000` 优先级加权；`defaultSkip` 含 `{ introSec, outroSec }`（单源默认跳过片头/片尾） |
@@ -140,125 +399,3 @@ LiveDeck 严格把「Schema 扩展字段（Must-Ignore）」与「权限声明�
 | `storage` | 允许读写隔离的 `Host.storage` 与 `Host.cache` |
 | `auth:session` | 允许读写凭据保险库里的平台 Cookie 与登录事务 Cookie |
 | `local_proxy` | 允许通过 `livedeck-proxy://` 启用脚本内置代理中继 |
-
-## 8. 完整聚合配置示例（M3U + AngelLive + 直播 JS + 点播 + 网盘 + 弹幕）
-
-一份 `livedeck.manifest/v1` 可同时分发电视 M3U 列表、AngelLive `.zip` 扩展、原生 `script_js` 直播源、CMS 点播、网盘个人/分享源与弹幕服务：
-
-```json
-{
-  "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
-  "schema": "livedeck.manifest/v1",
-  "id": "all-in-one-demo",
-  "name": "全能聚合清单",
-  "author": "LiveDeck Community",
-  "mirrors": [
-    "https://mirror.example.com/proxy/{url}"
-  ],
-  "network": {
-    "userAgent": "LiveDeck/1.0",
-    "timeoutMs": 10000,
-    "retry": { "maxAttempts": 2, "backoffMs": 300 }
-  },
-  "adRules": [
-    {
-      "id": "strip-hls-ads",
-      "hosts": ["cdn.example.com"],
-      "stripDiscontinuity": true,
-      "segmentUrlRegex": ["/ad/", "_ad_"],
-      "maxSuspectSegmentSec": 30
-    }
-  ],
-  "items": [
-    {
-      "id": "iptv-m3u",
-      "name": "M3U 电视直播",
-      "driver": "playlist",
-      "capabilities": ["live"],
-      "requiredPermissions": ["network:public"],
-      "source": {
-        "url": "https://cdn.example.com/live/channels.m3u",
-        "urls": ["https://backup.example.com/live/channels.m3u"],
-        "format": "auto"
-      },
-      "playback": {
-        "userAgent": "AptvPlayer/1.4.2",
-        "headers": { "Referer": "https://tv.example.com/" }
-      }
-    },
-    {
-      "id": "live-angellive",
-      "name": "AngelLive 直播扩展",
-      "driver": "angellive_zip",
-      "capabilities": ["live", "danmaku"],
-      "requiredPermissions": ["network:public", "storage", "auth:session"],
-      "source": {
-        "url": "https://cdn.example.com/plugins/example-live-1.0.5.zip",
-        "format": "zip",
-        "version": "1.0.5",
-        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-        "apiVersion": 1
-      },
-      "live": { "danmaku": true }
-    },
-    {
-      "id": "live-js",
-      "name": "QuickJS 直播脚本",
-      "driver": "script_js",
-      "capabilities": ["live"],
-      "requiredPermissions": ["network:public"],
-      "source": {
-        "url": "https://cdn.example.com/plugins/simple-live.js",
-        "format": "js",
-        "version": "1.0.0",
-        "apiVersion": 1
-      }
-    },
-    {
-      "id": "vod-cms",
-      "name": "标准 CMS 影视站",
-      "driver": "cms",
-      "capabilities": ["vod"],
-      "requiredPermissions": ["network:public"],
-      "source": { "url": "https://cms.example.com/api.php/provide/vod" },
-      "cachePolicy": { "homeTtlSec": 300, "detailTtlSec": 1800 },
-      "vod": {
-        "searchable": true,
-        "quickSearch": true,
-        "filterable": true,
-        "danmakuIds": ["danmu-main"],
-        "defaultSkip": { "introSec": 85, "outroSec": 110 }
-      }
-    },
-    {
-      "id": "vod-quark-pan",
-      "name": "夸克网盘影视源",
-      "driver": "script_js",
-      "capabilities": ["vod"],
-      "requiredPermissions": ["network:public", "storage", "auth:session", "local_proxy"],
-      "source": {
-        "url": "https://cdn.example.com/vod/quark_site.js",
-        "format": "js",
-        "apiVersion": 1
-      },
-      "auth": { "slots": ["cloud:quark"] },
-      "network": { "timeoutMs": 20000 },
-      "playback": { "relay": "always" }
-    },
-    {
-      "id": "danmu-main",
-      "name": "自建弹幕库 API",
-      "driver": "http_api",
-      "capabilities": ["danmaku"],
-      "requiredPermissions": ["network:public", "network:lan"],
-      "source": { "url": "https://danmu.example.com/api/v2" },
-      "danmaku": {
-        "protocol": "danmu_api",
-        "format": "dplayer_json",
-        "priority": 100,
-        "autoMatch": true
-      }
-    }
-  ]
-}
-```

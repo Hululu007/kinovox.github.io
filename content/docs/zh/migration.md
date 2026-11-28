@@ -136,6 +136,16 @@ class Spider(BaseSpider):
 })();
 ```
 
+### 1.4 Java / `.jar` 爬虫（TVBox `csp_*`）迁移指引
+
+LiveDeck 仅运行内置 **QuickJS** 沙盒，**不会**加载 JVM 字节码或 Android `.jar` 文件：
+
+1. **先确认能否零代码替代**：若该 `.jar` 只是对标准苹果 CMS（`/api.php/provide/vod`）或 T4 接口的薄封装，直接丢弃 `.jar`，在清单中改用声明式 `"driver": "cms"` 或 `"driver": "t4"`。
+2. **自定义站点的迁移路径**：使用 **JADX** / **CFR** 反编译 `com.github.catvod.spider.<类名>`，提取请求接口、固定 Header、选择器和加解密密钥，按上表映射到 `LiveDeckVod` 5 个核心方法（含可选 `proxy`）：
+   - `OkHttp` / `HttpURLConnection` → `await Host.http.get / post / request`
+   - `Jsoup` → `Host.html.selectAll / selectText / selectAttr`（或 `pdfa / pdfh / pd`）
+   - `javax.crypto.Cipher` / `MessageDigest` → `Host.crypto.aesDecrypt / rsaPublicDecrypt / md5 / hmac`
+
 ---
 
 ## 二、`drpy` / `drpy2` 规则迁移

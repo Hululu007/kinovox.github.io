@@ -78,6 +78,30 @@ example-live-1.0.5.zip
 }
 ```
 
+### C. Inside `livedeck.manifest/v1` (`angellive_zip` & Live `script_js`)
+You can distribute both `.zip` live bundles (`driver: "angellive_zip"`) and lightweight single-file JS live plugins (`driver: "script_js"`, `capabilities: ["live"]`) directly in a unified manifest (with `mirrors[]` `{url}` failover, `sha256` verification, `network`, and `rateLimit`):
+```json
+[
+  {
+    "id": "live-angellive",
+    "name": "AngelLive ZIP Plugin",
+    "driver": "angellive_zip",
+    "capabilities": ["live", "danmaku"],
+    "requiredPermissions": ["network:public", "storage", "auth:session"],
+    "source": { "url": "https://cdn.example.com/example-live-1.0.5.zip", "format": "zip", "version": "1.0.5", "sha256": "<64-hex>" },
+    "live": { "danmaku": true }
+  },
+  {
+    "id": "live-js",
+    "name": "QuickJS Live Script",
+    "driver": "script_js",
+    "capabilities": ["live"],
+    "requiredPermissions": ["network:public"],
+    "source": { "url": "https://cdn.example.com/simple-live.js", "format": "js", "apiVersion": 1 }
+  }
+]
+```
+
 ---
 
 ## 2. `LiveParsePlugin` 9-Method Contract
