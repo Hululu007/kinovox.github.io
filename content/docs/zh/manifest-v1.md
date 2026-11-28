@@ -79,7 +79,7 @@ description: 详尽定义 livedeck.manifest/v1 清单的顶层与条目字段、
 | `driver` | `"cms" \| "t4" \| "script_js" \| "http_api" \| "playlist" \| "angellive_zip"` | 执行器类型；遇到旧客户端尚不支持的新值会转为 `Unknown` 并标为 `unsupported` |
 | `capabilities` | `("vod" \| "live" \| "danmaku" \| "subtitle" \| "discover")[]` | 非空能力数组 |
 | `requiredPermissions` | `ManifestPermission[]` | 条目级权限声明，遇见未知权限会阻断该条目（`BlockedBySecurity`） |
-| `source` | `{ url, urls?, format?, entry?, version?, sha256?, minAppVersion? }` | `format` 为 `"auto" \| "js" \| "zip"`；ZIP 默认入口 `entry: "index.js"`；若填写 64 位 Hex `sha256` 则下载时强制校验 |
+| `source` | `{ url, urls?, format?, entry?, version?, sha256?, minAppVersion?, apiVersion? }` | `format` 为 `"auto" \| "js" \| "zip"`；`apiVersion` 为脚本接口代数（默认 `1`，高于当前客户端支持上限会标为 `upgrade_required`）；若填写 64 位 Hex `sha256` 则下载时强制校验 |
 | `meta` | `{ icon?, localeNames?, tags?, geoHint?, nsfw?, enabledByDefault? }` | `nsfw: true` 受本机 5 连击开关保护；`tags` 支持点播源弹窗分类筛选（如 `电影`/`剧集`/`短剧`/`动漫`）；`enabledByDefault` 默认为 `true` |
 | `network` | `NetworkConfig` | 条目级网络覆写配置 |
 | `rateLimit` | `{ maxConcurrent?, minIntervalMs? }` | 单源并发上限与最小请求间隔（毫秒），防止触发上游风控 |

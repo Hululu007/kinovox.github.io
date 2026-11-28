@@ -283,6 +283,7 @@ declare global {
       zlibDecompress(input: BinaryInput): number[];
       deflateCompress(input: BinaryInput): number[];
       deflateDecompress(input: BinaryInput): number[];
+      brotliDecompress(input: BinaryInput): number[];
       decodeText(input: BinaryInput, encoding?: string): string;
       encodeText(text: string, encoding?: string): number[];
       urlEncode(str: string): string;
@@ -294,6 +295,7 @@ declare global {
       resolveUrl(base: string, rel: string): string;
       s2t(str: string): string;
       t2s(str: string): string;
+      htmlUnescape(str: string): string;
       parseDelimitedSources(playFrom: string, playUrl: string): SdkVodPlaySource[];
     };
     cache: {

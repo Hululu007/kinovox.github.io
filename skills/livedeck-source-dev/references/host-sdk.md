@@ -14,7 +14,7 @@ LiveDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and nat
 | Module Loading (`require`) | Synchronous CommonJS `require("./mod.js")`, jailed inside package root (`<= 4 MB` `.js`/`.json` only) |
 | Cache (`Host.cache`) | Max **256** keys · **8 MB** aggregate value budget (process-memory TTL LRU) |
 | Globals | `window === self === globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, `require` |
-| Diagnostic Logging | `console.log / info / warn / error / debug` + uncaught JS stack traces -> `<data_dir>/cache/diagnostic.log` (**10 MB** cap, overwritten on launch) |
+| Diagnostic Logging | `console.log / info / warn / error / debug` + uncaught JS stack traces -> `<data_dir>/cache/diagnostic.log` (`1024 B` INFO / `4096 B` WARN+ERROR, **10 MB** file cap, overwritten on launch) |
 
 ---
 
@@ -56,7 +56,7 @@ DOM snapshots return `{ tag, text, html, attrs }`:
 - `base64Encode(in)` / `base64Decode(in)` / `base64DecodeBytes(in)` / `base64UrlEncode(in)` / `base64UrlDecode(in)` / `hexEncode(in)` / `hexDecode(in)`
 
 ### `Host.codec`
-- `gzipCompress(in)` / `gzipDecompress(in)` / `zlibCompress(in)` / `zlibDecompress(in)` / `deflateCompress(in)` / `deflateDecompress(in)` -> `number[]`
+- `gzipCompress(in)` / `gzipDecompress(in)` / `zlibCompress(in)` / `zlibDecompress(in)` / `deflateCompress(in)` / `deflateDecompress(in)` / `brotliDecompress(in)` -> `number[]`
 - `decodeText(bin, encoding = "utf-8")` / `encodeText(str, encoding = "utf-8")` (`gbk`, `gb18030`, `big5`, `utf-8`)
 - `urlEncode(str)` / `urlDecode(str)`
 
@@ -64,7 +64,7 @@ DOM snapshots return `{ tag, text, html, attrs }`:
 
 ## 5. `Host.text`, `Host.cache`, `Host.storage`, `Host.session`, `Host.time`, `Host.runtime`, `Host.ws`, Errors
 
-- **`Host.text`**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `parseDelimitedSources(playFrom, playUrl)`
+- **`Host.text`**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `htmlUnescape(str)`, `parseDelimitedSources(playFrom, playUrl)`
 - **`Host.cache`** (in-memory, 256 keys / 8 MB): `get(key)`, `set(key, value, ttlSec = 300)`, `del(key)`
 - **`Host.storage`** (requires `"storage"`): `get(key)`, `set(key, value)` (per-plugin persistent disk JSON KV)
 - **`Host.session`** (requires `"auth:session"`): `getCookieHeader(platformId?)`, `seedTransactionCookies(txId, cookies, scope?)`

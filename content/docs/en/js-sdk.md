@@ -40,8 +40,8 @@ Nodes return `DomNodeSnapshot`: `{ tag, text, html, attrs }`.
 
 ## 5. `Host.codec` & `Host.text`
 
-- **Compression & Charset**: `gzipCompress/Decompress`, `zlibCompress/Decompress`, `deflateCompress/Decompress`, `decodeText(bin, enc?)`, `encodeText(str, enc?)` (`gbk`, `gb18030`, `big5`, `utf-8`), `urlEncode`, `urlDecode`
-- **Text Helpers**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `parseDelimitedSources(playFrom, playUrl)`
+- **Compression & Charset**: `gzipCompress/Decompress`, `zlibCompress/Decompress`, `deflateCompress/Decompress`, `brotliDecompress`, `decodeText(bin, enc?)`, `encodeText(str, enc?)` (`gbk`, `gb18030`, `big5`, `utf-8`), `urlEncode`, `urlDecode`
+- **Text Helpers**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `htmlUnescape(str)`, `parseDelimitedSources(playFrom, playUrl)`
 
 ## 6. `Host.cache`, `Host.storage`, `Host.session`, `Host.time`, `Host.ws`, `Host.runtime`
 

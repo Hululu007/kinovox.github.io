@@ -126,7 +126,7 @@ const results = await Host.http.batch([
 | API | 说明 |
 | :--- | :--- |
 | `Host.codec.gzipCompress / gzipDecompress` | Gzip 压缩/解压，返回 `number[]` |
-| `Host.codec.zlibCompress / zlibDecompress / deflate*` | Zlib / Raw Deflate 压缩与解压 |
+| `Host.codec.zlibCompress / zlibDecompress / deflate* / brotliDecompress` | Zlib / Raw Deflate / Brotli 解压（压缩返回 `number[]`） |
 | `Host.codec.decodeText(input, encoding = "utf-8")` | 支持 `gbk`、`gb18030`、`big5`、`utf-8` 等老旧编码网页解码 |
 | `Host.codec.encodeText(text, encoding = "utf-8")` | 编码为指定字符集字节数组 |
 | `Host.codec.urlEncode(str)` / `urlDecode(str)` | URL 百分号编解码 |
@@ -134,6 +134,7 @@ const results = await Host.http.batch([
 | `Host.text.between(str, left, right)` | 抽取左右分隔符中间的字符串 |
 | `Host.text.resolveUrl(base, rel)` | 相对路径转绝对 URL（支持 `//` 协议继承） |
 | `Host.text.s2t(str)` / `t2s(str)` | 简体中文 ↔ 繁体中文 |
+| `Host.text.htmlUnescape(str)` | 解码 HTML 命名/数字字符实体（`&amp;`、`&#x4e2d;` 等） |
 | `Host.text.parseDelimitedSources(playFrom, playUrl)` | 解析苹果 CMS `$$$` / `#` / `$` 串为标准 `SdkVodPlaySource[]` |
 
 ---
@@ -150,4 +151,4 @@ const results = await Host.http.batch([
 | `Host.ws.open({ url, headers? })` | 发起受 SSRF 校验的 WebSocket 连接，返回 `{ id, onMessage, send, close }` |
 | `Host.runtime.inflateZlib / inflateGzip / decompressGzip` | AngelLive 兼容二进制解压入口 |
 | `Host.makeError(code, message, context?)` / `Host.raise(...)` | 构造并抛出标准化插件错误 |
-| `console.log / info / warn / error / debug` | 实时写入 `<data_dir>/cache/diagnostic.log`（单文件 10 MB 上限，重启覆写） |
+| `console.log / info / warn / error / debug` | 实时写入 `<data_dir>/cache/diagnostic.log`（`console.log/info/debug` 单条上限 1024 B，`warn/error` 4096 B，单文件 10 MB 上限，重启覆写） |

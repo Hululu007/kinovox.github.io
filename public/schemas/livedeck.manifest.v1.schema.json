@@ -182,7 +182,8 @@
             "entry": { "type": ["string", "null"] },
             "version": { "type": ["string", "null"] },
             "sha256": { "type": ["string", "null"], "pattern": "^[A-Fa-f0-9]{64}$" },
-            "minAppVersion": { "type": ["string", "null"] }
+            "minAppVersion": { "type": ["string", "null"] },
+            "apiVersion": { "type": ["integer", "null"], "minimum": 1 }
           }
         },
         "network": { "$ref": "#/$defs/networkConfig" },

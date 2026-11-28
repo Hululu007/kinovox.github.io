@@ -36,7 +36,7 @@ Manifest files must be UTF-8 JSON objects up to **`4 MB`**.
 | `driver` | `"cms" \| "t4" \| "script_js" \| "http_api" \| "playlist" \| "angellive_zip"` | Executor driver |
 | `capabilities` | `("vod" \| "live" \| "danmaku" \| "subtitle" \| "discover")[]` | Non-empty capability array |
 | `requiredPermissions` | `ManifestPermission[]` | Item-level permissions |
-| `source` | `{ url, urls?, format?, entry?, version?, sha256?, minAppVersion? }` | `format`: `"auto" \| "js" \| "zip"`; 64-char hex `sha256` verified on download |
+| `source` | `{ url, urls?, format?, entry?, version?, sha256?, minAppVersion?, apiVersion? }` | `format`: `"auto" \| "js" \| "zip"`; `apiVersion` (default `1`) marks item `upgrade_required` on older apps; 64-char hex `sha256` verified on download |
 | `meta` | `{ icon?, localeNames?, tags?, geoHint?, nsfw?, enabledByDefault? }` | `nsfw: true` hides the item unless unlocked on the local device |
 | `rateLimit` | `{ maxConcurrent?, minIntervalMs? }` | Per-item request concurrency and throttle delay |
 | `cachePolicy` | `{ homeTtlSec?, detailTtlSec? }` | In-memory cache TTL hints |

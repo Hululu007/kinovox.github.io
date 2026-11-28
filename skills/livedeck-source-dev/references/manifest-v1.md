@@ -49,7 +49,8 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
     "entry": "index.js",                  // optional entry override inside ZIP
     "version": "1.2.0",
     "sha256": "e3b0c442...",              // optional hex digest checked on download
-    "minAppVersion": "0.9.0"
+    "minAppVersion": "0.9.0",             // optional LiveDeck SemVer floor
+    "apiVersion": 1                       // optional script API version (default 1; triggers upgrade_required if newer)
   },
   "meta": {
     "icon": "https://cdn.example.com/icons/example.png",
