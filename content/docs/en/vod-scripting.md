@@ -222,6 +222,26 @@ globalThis.LiveDeckVod = {
 
 > Make sure `item.requiredPermissions` includes `"local_proxy"` alongside `"network:public"`.
 
+Reference it in `manifest.json`:
+
+```json
+{
+  "id": "multi-mod-vod",
+  "name": "Multi-Module Proxy VOD",
+  "driver": "script_js",
+  "capabilities": ["vod"],
+  "requiredPermissions": ["network:public", "local_proxy"],
+  "source": {
+    "url": "https://cdn.example.com/plugins/multi-mod.zip",
+    "format": "zip",
+    "entry": "index.js",
+    "version": "1.0.0",
+    "apiVersion": 1,
+    "sha256": "<64-char-hex-sha256>"
+  }
+}
+```
+
 ## 6. Multi-Domain Failover + `Host.http.batch` + Cookie Jar & Next.js `__NEXT_DATA__`
 
 Probe mirrors concurrently with `Host.http.batch`, cache the healthy origin in `Host.cache`, enable stateful `cookieJar: true`, and parse SSR `<script id="__NEXT_DATA__">` payloads:

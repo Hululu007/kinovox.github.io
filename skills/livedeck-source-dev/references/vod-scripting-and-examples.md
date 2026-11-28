@@ -313,7 +313,7 @@ async play({ playData, config }) {
 
 ## 6. Example E: Multi-File ZIP + `livedeck-proxy://` + Fake PNG Image Header Stripping
 
-Bundle modules with `zip -r myvod.zip index.js meta.json lib/` and declare `"local_proxy"` + `"network:public"` in `item.requiredPermissions`:
+Bundle modules with `zip -r myvod.zip index.js meta.json lib/`, set `item.source` (`"format": "zip"`, `"entry": "index.js"`, `"apiVersion": 1` optional default `1`), and declare `"local_proxy"` + `"network:public"` in `item.requiredPermissions`:
 
 ```javascript
 const meta = require("./meta.json");

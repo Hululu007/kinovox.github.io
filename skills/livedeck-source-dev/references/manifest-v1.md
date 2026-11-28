@@ -304,7 +304,8 @@ Applies automatic HLS playlist filtering before playback:
       "source": {
         "url": "https://cdn.example.com/vod/encrypted-site.js",
         "format": "js",
-        "version": "1.0.0"
+        "version": "1.0.0",
+        "apiVersion": 1
       },
       "configSchema": [
         { "key": "apiBase", "label": "Site Mirror", "type": "text", "default": "https://site.example.com" },

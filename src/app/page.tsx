@@ -123,7 +123,7 @@ const SAMPLE_MANIFEST = `{
       "name": "Example VOD",
       "driver": "script_js",
       "capabilities": ["vod"],
-      "source": { "url": "https://example.com/vod.js", "version": "1.0.0" },
+      "source": { "url": "https://example.com/vod.js", "version": "1.0.0", "apiVersion": 1 },
       "vod": { "searchable": true, "danmakuIds": ["dandanplay"] },
       "playback": { "headers": { "Referer": "https://example.com/" }, "relay": "auto" }
     }

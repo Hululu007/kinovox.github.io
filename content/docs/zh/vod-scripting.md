@@ -302,6 +302,7 @@ globalThis.LiveDeckVod = {
     "format": "zip",
     "entry": "index.js",
     "version": "1.0.0",
+    "apiVersion": 1,
     "sha256": "<sha256sum 算出的64位十六进制哈希>"
   }
 }
