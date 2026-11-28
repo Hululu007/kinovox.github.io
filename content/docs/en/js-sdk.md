@@ -17,10 +17,10 @@ Download the TypeScript definitions: [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.t
 
 ## 2. `Host.http`
 
-- `Host.http.request(options)`, `get(url, opts?)`, `post(url, body?, opts?)`, `put(url, body?, opts?)`, `delete(url, opts?)`, `head(url, opts?)`
+- `Host.http.request(options)`, `get(url, opts?)`, `post(url, body?, opts?)`, `put(url, body?, opts?)`, `patch(url, body?, opts?)`, `delete(url, opts?)`, `head(url, opts?)`
 - `Host.http.batch(requests, concurrency = 4)` -> `Promise<Array<{ ok, response?, error? }>>`
 - Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, multipart?, timeout? (seconds), followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId? }` (`brotli` & `gzip` responses decoded transparently)
-- Response: `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>() }`
+- Response: `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>(), header(name) }` (`res.header("Content-Type")` is case-insensitive)
 
 ## 3. `Host.html` & `Host.xml`
 
@@ -41,14 +41,15 @@ Nodes return `DomNodeSnapshot`: `{ tag, text, html, attrs }`.
 ## 5. `Host.codec` & `Host.text`
 
 - **Compression & Charset**: `gzipCompress/Decompress`, `zlibCompress/Decompress`, `deflateCompress/Decompress`, `brotliDecompress`, `decodeText(bin, enc?)`, `encodeText(str, enc?)` (`gbk`, `gb18030`, `big5`, `utf-8`), `urlEncode`, `urlDecode`
-- **Text Helpers**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `htmlUnescape(str)`, `parseDelimitedSources(playFrom, playUrl)`
+- **Text Helpers**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `htmlUnescape(str)`, `stripHtml(html)`, `parseDelimitedSources(playFrom, playUrl)`
 
 ## 6. `Host.cache`, `Host.storage`, `Host.session`, `Host.time`, `Host.ws`, `Host.runtime`
 
 - `Host.cache`: `get(k)`, `set(k, v, ttlSec=300)`, `del(k)` (in-memory, max `256` keys / `8 MB`)
-- `Host.storage`: `get(k)`, `set(k, v)` (per-plugin persistent disk KV)
-- `Host.session`: `getCookieHeader(platformId?)`, `seedTransactionCookies(txId, cookies, scope?)`
+- `Host.storage`: `get(k)`, `set(k, v)`, `del(k)`, `keys()` (per-plugin persistent disk KV)
+- `Host.session`: `getCookieHeader(platformId?)`, `setCookieHeader(platformId, cookieHeader)`, `seedTransactionCookies(txId, cookies, scope?)`
+- `Host.cloud`: built-in cloud-drive SDK (`extractShares(text)`, `resolveShareSources(sharesOrText)`, `playShare(playData)`, `isLoggedIn(provider?)`, `listProviders()`, `registerProvider(name, client)`, `quark` / `uc` clients with `listFolder` / `listFoldersBatch` / `searchFiles` / `playFile` / `request`, and helpers `isVideoFile` / `isSubtitleFile` / `formatBytes` / `matchSubtitles`)
 - `Host.time`: `nowMillis()`, `sleep(ms)`
 - `Host.ws`: `open({ url, headers? })` -> `Promise<{ id, onMessage, send, close }>`
-- `Host.runtime`: `inflateZlib(in)`, `inflateGzip(in)`, `decompressGzip(in)`
+- `Host.runtime`: `inflateZlib(in)`, `inflateGzip(in)`, `decompressGzip(in)`, `loadBuiltinScript("cloud" | "cloud:quark" | "cloud:uc")`
 - Errors & Logging: `Host.makeError(code, msg, ctx?)` / `Host.raise(code, msg, ctx?)`; `console.*` + unhandled JS stacks auto-write to `<data_dir>/cache/diagnostic.log` (single file, `10 MB` cap, overwritten on launch, clearable via Local Cache)

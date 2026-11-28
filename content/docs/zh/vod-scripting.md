@@ -1,9 +1,9 @@
 ---
-title: 点播源开发实战（8 大完整范式）
-description: 手把手编写 livedeck.manifest/v1 与 QuickJS script_js 点播插件：CMS/T4、HTML 筛选、AES/HMAC 签名、DASH+字幕+弹幕、多模块 ZIP 代理、并发探测+Next.js、RSA+GB18030+简繁、配置项与流链接续签。
+title: 点播源与网盘源开发实战（9 大完整范式）
+description: 手把手编写 livedeck.manifest/v1 与 QuickJS script_js 点播/网盘插件：CMS/T4、HTML 筛选、AES/HMAC 签名、DASH+字幕+弹幕、多模块 ZIP 代理、并发探测+Next.js、RSA+GB18030+简繁、配置项与流链接续签、夸克个人目录与网盘影视站。
 ---
 
-本章从最简单的声明式配置到复杂加密逆向，覆盖 **8 种最实战的 LiveDeck 点播源写法**，全部代码均可直接复制改造使用。
+本章从最简单的声明式配置到复杂加密逆向与网盘解析，覆盖 **9 种最实战的 LiveDeck 点播/网盘源写法**，全部代码均可直接复制改造使用。
 
 > [!TIP]
 > 在 `.js` 顶部添加 `/// <reference path="../sdk/livedeck-sdk.d.ts" />`（[下载类型文件](/sdk/livedeck-sdk.d.ts)），即可在 VS Code 等编辑器里获得 `Host.*` 全部参数、返回值和 `LiveDeckVod` 接口的完整智能提示。如果你使用 Claude Code / Codex / Antigravity 等 AI 助手，也可以直接安装 [官方 AI Skill](/docs/ai-skill/) 辅助编写。
@@ -418,6 +418,138 @@ globalThis.LiveDeckVod = {
   }
 };
 ```
+
+---
+
+## 范式 9：网盘个人目录与网盘影视站（内置 `Host.cloud` + `auth.slots` + `relay: "always"`）
+
+网盘源复用**完全相同**的 `driver: "script_js"` 与 `LiveDeckVod` 接口，宿主已经内置了 **`Host.cloud`**（也可通过 `Host.runtime.loadBuiltinScript("cloud")` 获取），封装了夸克 / UC 的认证注入、`__puus` 自动续签、`Host.http.batch` 目录扫描、`_LiveDeck_Temp` 转存清理、原画直连 + 转码回退和字幕关联；同时对声明了 `cloud:*` 槽位的源，`home` / `detail` / `play` 默认超时自动放宽到 **20 秒**（最高可配到 30 秒）。
+
+`manifest.json` 只需补齐 4 个关键字段：
+1. `"auth": { "mode": "cookie", "methods": ["cookie"], "slots": ["cloud:quark", "cloud:uc"] }`（个人目录按需填对应槽位；网盘影视站可同时挂多网盘槽位）；
+2. `"requiredPermissions"` 包含 `"auth:session"`、`storage`、`network:public`、`local_proxy`；
+3. `"playback": { "relay": "always" }`；
+4. `play()` 返回 `renewable: true`。
+
+```json
+{
+  "id": "quark-drive-js",
+  "name": "夸克网盘（个人目录）",
+  "driver": "script_js",
+  "capabilities": ["vod"],
+  "requiredPermissions": ["network:public", "auth:session", "local_proxy", "storage"],
+  "source": { "url": "https://example.com/scripts/quark_drive.js", "format": "js", "version": "1.1.0", "apiVersion": 1 },
+  "auth": { "mode": "cookie", "methods": ["cookie"], "slots": ["cloud:quark"] },
+  "playback": { "relay": "always" },
+  "vod": { "searchable": true, "quickSearch": true }
+}
+```
+
+### 示例 9A：夸克网盘个人目录（`Host.cloud.quark`）
+
+```js
+/// <reference path="../sdk/livedeck-sdk.d.ts" />
+(function () {
+  const cloud = Host.cloud;
+  const quark = cloud.quark;
+
+  globalThis.LiveDeckVod = {
+    async home() {
+      const { list } = await quark.listFolder("0", 1, 100);
+      const dirs = list.filter((f) => !f.file && f.file_name !== cloud.TEMP_DIR_NAME);
+      const childMap = await quark.listFoldersBatch(dirs.slice(0, 16).map((d) => d.fid), 50);
+      const categories = [];
+      dirs.forEach((d) => {
+        const name = Host.text.htmlUnescape(d.file_name || "目录");
+        const children = (childMap[String(d.fid)] && childMap[String(d.fid)].list) || [];
+        const hasVideo = children.some(cloud.isVideoFile);
+        const subDirs = children.filter((c) => !c.file && c.file_name !== cloud.TEMP_DIR_NAME);
+        if (!hasVideo && subDirs.length > 0 && subDirs.length <= 12) {
+          subDirs.forEach((sf) => categories.push({ id: String(sf.fid), name: name + " / " + Host.text.htmlUnescape(sf.file_name) }));
+        } else {
+          categories.push({ id: String(d.fid), name });
+        }
+      });
+      return { categories, featured: list.filter(cloud.isVideoFile).map((f) => ({ vodId: `file:${f.fid}:0`, title: f.file_name })) };
+    },
+
+    async category({ categoryId, page }) {
+      const pg = Math.max(1, Number(page || 1));
+      const { list, total } = await quark.listFolder(categoryId || "0", pg, 100);
+      const items = list
+        .filter((f) => f.file_name !== cloud.TEMP_DIR_NAME && (!f.file || cloud.isVideoFile(f)))
+        .map((f) => ({
+          vodId: f.file ? `file:${f.fid}:${categoryId || "0"}` : `dir:${f.fid}:${encodeURIComponent(f.file_name)}`,
+          title: Host.text.htmlUnescape(f.file_name || "未命名"),
+          poster: f.thumbnail || undefined,
+          remark: f.file ? cloud.formatBytes(f.size) : "文件夹",
+        }));
+      return { items, page: pg, hasMore: pg * 100 < total };
+    },
+
+    async detail({ vodId }) {
+      const [, fid, title] = String(vodId).split(":");
+      if (vodId.startsWith("file:")) {
+        return { vodId, title: fid, sources: [{ sourceId: "quark", name: "夸克原画", episodes: [{ episodeId: fid, name: "播放原文件", index: 1, playData: JSON.stringify({ fid }) }] }] };
+      }
+      const { list } = await quark.listFolder(fid, 1, 200);
+      const videos = list.filter(cloud.isVideoFile);
+      const subs = list.filter(cloud.isSubtitleFile);
+      const sources = videos.length ? [{ sourceId: "dir-" + fid, name: "当前目录", episodes: videos.map((v, i) => ({ episodeId: v.fid, name: v.file_name, index: i + 1, playData: JSON.stringify({ fid: v.fid, subs: cloud.matchSubtitles(v.file_name, subs) }) })) }] : [];
+      return { vodId, title: decodeURIComponent(title || "网盘目录"), sources };
+    },
+
+    async play({ playData }) {
+      const parsed = JSON.parse(playData || "{}");
+      return await quark.playFile(parsed.fid, parsed.subs || []);
+    },
+  };
+})();
+```
+
+### 示例 9B & 9C：网盘影视站（HTML 解析站 vs JSON API 站，自动兼容夸克 + UC）
+
+站点插件只需负责抓列表、搜索和详请页 HTML/JSON，然后把正文传给 **`Host.cloud.resolveShareSources(htmlOrShares)`** 和 **`Host.cloud.playShare(playData)`** 即可：
+
+```js
+// 9B. HTML 网页网盘站示例（如 多多网盘、欧歌网盘、虎斑网盘）
+globalThis.LiveDeckVod = {
+  async home() { /* fetchSite("/") + parseCards(...) */ },
+  async category({ categoryId, page }) { /* fetchSite(...) */ },
+  async search({ keyword, page }) { /* fetchSite(...) */ },
+  async detail({ vodId }) {
+    const { html } = await fetchSite(vodId);
+    const title = Host.text.htmlUnescape(Host.html.text(html, "h1")).trim();
+    const sources = await Host.cloud.resolveShareSources(html); // 自动提取夸克/UC分享链接并展开全部集数
+    return { vodId, title, sources };
+  },
+  async play({ playData }) {
+    return await Host.cloud.playShare(playData); // 自动转存到 _LiveDeck_Temp 并返回直连+转码流
+  },
+};
+
+// 9C. JSON API 网盘站示例（如 夸克4K、爱盼网盘）
+globalThis.LiveDeckVod = {
+  async home() {
+    const payload = (await Host.http.get("https://quark4k.com/api/discussions?filter[tag]=yingshiziyuan&include=firstPost")).json();
+    const featured = (payload.data || []).map((d) => ({ vodId: "disc:" + d.id, title: d.attributes.title, remark: "4K夸克" }));
+    return { categories: [{ id: "yingshiziyuan", name: "影视资源" }], featured };
+  },
+  async category({ categoryId, page }) { /* 分页请求 JSON API */ },
+  async search({ keyword, page }) { /* 关键词请求 JSON API */ },
+  async detail({ vodId }) {
+    const id = vodId.replace(/^disc:/, "");
+    const payload = (await Host.http.get("https://quark4k.com/api/discussions/" + encodeURIComponent(id))).json();
+    const allHtml = (payload.included || []).map((x) => x.attributes?.contentHtml || "").join("\n");
+    return { vodId, title: payload.data.attributes.title, sources: await Host.cloud.resolveShareSources(allHtml) };
+  },
+  async play({ playData }) {
+    return await Host.cloud.playShare(playData);
+  },
+};
+```
+
+> 完整可直接运行的 7 个社区网盘脚本（`quark_drive.js`、`duoduo_pan.js`、`ouge_pan.js`、`huban_pan.js`、`pan_4kzn.js`、`quark4k_pan.js`、`aipan_pan.js`）见 [`unifangg/livedeck-sources`](https://github.com/unifangg/livedeck-sources/tree/main/scripts)。
 
 ---
 

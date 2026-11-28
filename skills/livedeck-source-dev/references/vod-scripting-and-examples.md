@@ -429,3 +429,135 @@ globalThis.LiveDeckVod = {
   }
 };
 ```
+
+---
+
+## 10. Example I: Cloud-Drive Sources (`Host.cloud` for Personal Drives & Pan VOD Sites)
+
+Cloud-drive sources reuse the exact same `driver: "script_js"` and `LiveDeckVod` contract, backed by built-in **`Host.cloud`** (`Host.runtime.loadBuiltinScript("cloud")`).
+- Manifest requirements: `"auth": { "mode": "cookie", "methods": ["cookie"], "slots": ["cloud:quark", "cloud:uc"] }`, `"requiredPermissions": ["network:public", "auth:session", "local_proxy", "storage"]`, `"playback": { "relay": "always" }`.
+- Host automatically grants `cloud:*` items a **20s** default timeout (`home`/`detail`/`play`) and **automatic 4-worker bounded Range relay** for non-HLS streams unless `relay: "off"`.
+
+### I-1. Personal Drive (`quark_drive.js` pattern)
+
+```js
+/// <reference path="../sdk/livedeck-sdk.d.ts" />
+(function () {
+  const cloud = Host.cloud;
+  const quark = cloud.quark;
+  const mapEp = (videos, subs) =>
+    videos.map((v, i) => ({
+      episodeId: v.fid,
+      name: v.file_name + (v.size ? " (" + cloud.formatBytes(v.size) + ")" : ""),
+      index: i + 1,
+      playData: JSON.stringify({ fid: v.fid, subs: cloud.matchSubtitles(v.file_name, subs) }),
+    }));
+
+  globalThis.LiveDeckVod = {
+    async home() {
+      const { list } = await quark.listFolder("0", 1, 100);
+      const dirs = list.filter((f) => !f.file && f.file_name !== cloud.TEMP_DIR_NAME);
+      const childMap = await quark.listFoldersBatch(dirs.slice(0, 16).map((d) => d.fid), 50);
+      const categories = [];
+      dirs.forEach((d) => {
+        const name = Host.text.htmlUnescape(d.file_name || "Folder");
+        const children = (childMap[String(d.fid)] && childMap[String(d.fid)].list) || [];
+        const hasVid = children.some(cloud.isVideoFile);
+        const subDirs = children.filter((c) => !c.file && c.file_name !== cloud.TEMP_DIR_NAME);
+        if (!hasVid && subDirs.length > 0 && subDirs.length <= 12) {
+          subDirs.forEach((sf) => categories.push({ id: String(sf.fid), name: name + " / " + sf.file_name }));
+        } else {
+          categories.push({ id: String(d.fid), name });
+        }
+      });
+      return {
+        categories,
+        featured: list.filter(cloud.isVideoFile).map((f) => ({ vodId: "file:" + f.fid + ":0", title: f.file_name, remark: cloud.formatBytes(f.size) })),
+      };
+    },
+    async category({ categoryId, page }) {
+      const pg = Math.max(1, Number(page || 1));
+      const { list, total } = await quark.listFolder(categoryId || "0", pg, 100);
+      return {
+        items: list.filter((f) => f.file_name !== cloud.TEMP_DIR_NAME && (!f.file || cloud.isVideoFile(f))).map((f) => ({
+          vodId: f.file ? "file:" + f.fid + ":" + (categoryId || "0") : "dir:" + f.fid + ":" + encodeURIComponent(f.file_name),
+          title: Host.text.htmlUnescape(f.file_name || "Untitled"),
+          remark: f.file ? cloud.formatBytes(f.size) : "Folder",
+        })),
+        page: pg,
+        hasMore: pg * 100 < total,
+      };
+    },
+    async search({ keyword, page }) {
+      const pg = Math.max(1, Number(page || 1));
+      const { list, total } = await quark.searchFiles(keyword, pg, 50);
+      return {
+        items: list.filter((f) => !f.file || cloud.isVideoFile(f)).map((f) => ({
+          vodId: f.file ? "file:" + f.fid + ":" + (f.pdir_fid || "0") : "dir:" + f.fid + ":" + encodeURIComponent(f.file_name),
+          title: Host.text.htmlUnescape(f.file_name || "Untitled"),
+          remark: f.file ? cloud.formatBytes(f.size) : "Folder",
+        })),
+        page: pg,
+        hasMore: pg * 50 < total,
+      };
+    },
+    async detail({ vodId }) {
+      const parts = String(vodId || "").split(":");
+      if (parts[0] === "dir") {
+        const { list } = await quark.listFolder(parts[1] || "0", 1, 200);
+        const videos = list.filter(cloud.isVideoFile);
+        const subs = list.filter(cloud.isSubtitleFile);
+        const sources = videos.length ? [{ sourceId: "dir-" + parts[1], name: "Current Folder", episodes: mapEp(videos, subs) }] : [];
+        const subDirs = list.filter((f) => !f.file && f.file_name !== cloud.TEMP_DIR_NAME).slice(0, 48);
+        const subMap = await quark.listFoldersBatch(subDirs.map((d) => d.fid), 200);
+        subDirs.forEach((d) => {
+          const res = subMap[String(d.fid)] || { list: [] };
+          const vids = res.list.filter(cloud.isVideoFile);
+          if (vids.length) sources.push({ sourceId: "sub-" + d.fid, name: d.file_name, episodes: mapEp(vids, res.list.filter(cloud.isSubtitleFile)) });
+        });
+        return { vodId, title: decodeURIComponent(parts[2] || "Folder"), sources };
+      }
+      const { list } = await quark.listFolder(parts[2] || "0", 1, 200);
+      const t = list.find((f) => f.fid === parts[1]);
+      return {
+        vodId,
+        title: (t && t.file_name) || parts[1],
+        sources: [{ sourceId: "quark", name: "Quark Original", episodes: [{ episodeId: parts[1], name: (t && t.file_name) || parts[1], index: 1, playData: JSON.stringify({ fid: parts[1], subs: cloud.matchSubtitles((t && t.file_name) || "", list.filter(cloud.isSubtitleFile)) }) }] }],
+      };
+    },
+    async play({ playData }) {
+      const p = JSON.parse(playData || "{}");
+      return await quark.playFile(p.fid, p.subs || []);
+    },
+  };
+})();
+```
+
+### I-2. HTML & JSON Cloud VOD Share-Link Sites (`duoduo_pan.js` & `quark4k_pan.js`)
+
+```js
+// HTML Pan VOD site (duoduo_pan.js / ouge_pan.js / huban_pan.js)
+globalThis.LiveDeckVod = {
+  async home() { /* fetchSite("/") -> { categories, featured } */ },
+  async category({ categoryId, page }) { /* fetchSite(`/index.php/vod/show/id/${categoryId}/page/${page}.html`) */ },
+  async search({ keyword, page }) { /* fetchSite(`/index.php/vod/search.html?wd=${encodeURIComponent(keyword)}&page=${page}`) */ },
+  async detail({ vodId }) {
+    const html = (await Host.http.get(vodId, { insecureTls: true, timeout: 12 })).bodyText;
+    return {
+      vodId,
+      title: Host.text.htmlUnescape(Host.html.text(html, "h1")).trim(),
+      synopsis: Host.text.stripHtml(Host.html.rawHtml(html, ".video-info-content")) || undefined,
+      sources: await Host.cloud.resolveShareSources(html),
+    };
+  },
+  async play({ playData }) {
+    return await Host.cloud.playShare(playData);
+  },
+};
+
+// JSON API Pan VOD site (quark4k_pan.js)
+// In detail(): collect post contentHtml from payload.included and call Host.cloud.resolveShareSources(allHtml)
+// In play(): return await Host.cloud.playShare(playData)
+```
+
+For custom cloud providers (115 / Aliyun / Tianyi / Baidu / 123 / PikPak), register a `{ isLoggedIn, resolveShares, playShare }` client via `Host.cloud.registerProvider(name, client)`.

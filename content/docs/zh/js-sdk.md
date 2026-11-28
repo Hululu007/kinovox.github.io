@@ -46,6 +46,7 @@ Host.capabilities // {
 - `Host.http.get(url, options?)` -> `Promise<HostHttpResponse>`
 - `Host.http.post(url, body?, options?)` -> `Promise<HostHttpResponse>`
 - `Host.http.put(url, body?, options?)` -> `Promise<HostHttpResponse>`
+- `Host.http.patch(url, body?, options?)` -> `Promise<HostHttpResponse>`
 - `Host.http.delete(url, options?)` -> `Promise<HostHttpResponse>`
 - `Host.http.head(url, options?)` -> `Promise<HostHttpResponse>`
 - `Host.http.batch(requests, concurrency = 4)` -> `Promise<Array<{ ok, response?, error? }>>`
@@ -68,7 +69,7 @@ Host.capabilities // {
 
 ### 响应对象 `HostHttpResponse`
 
-`{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>() }`。注意 `headers` 同时支持原始大小写键名和小写键名读取。
+`{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>(), header(name) }`。注意 `headers` 同时支持原始大小写键名和小写键名读取，也可直接调用大小写不敏感的 `res.header("Content-Type")`。
 
 ```js
 // 并发抓取多个候选接口（最多 3 并发）
@@ -134,7 +135,7 @@ const results = await Host.http.batch([
 | `Host.text.between(str, left, right)` | 抽取左右分隔符中间的字符串 |
 | `Host.text.resolveUrl(base, rel)` | 相对路径转绝对 URL（支持 `//` 协议继承） |
 | `Host.text.s2t(str)` / `t2s(str)` | 简体中文 ↔ 繁体中文 |
-| `Host.text.htmlUnescape(str)` | 解码 HTML 命名/数字字符实体（`&amp;`、`&#x4e2d;` 等） |
+| `Host.text.htmlUnescape(str)` / `stripHtml(html)` | 解码 HTML 字符实体；`stripHtml` 额外剔除 `<script>`/`<style>` 与所有 HTML 标签并规整空白 |
 | `Host.text.parseDelimitedSources(playFrom, playUrl)` | 解析苹果 CMS `$$$` / `#` / `$` 串为标准 `SdkVodPlaySource[]` |
 
 ---
@@ -144,11 +145,13 @@ const results = await Host.http.batch([
 | API | 说明 |
 | :--- | :--- |
 | `Host.cache.get(k)` / `set(k, v, ttlSec=300)` / `del(k)` | 进程内存高命中缓存（上限 256 键 / 8 MB） |
-| `Host.storage.get(k)` / `set(k, v)` | 按插件 ID 隔离持久化的磁盘 JSON 存储 |
-| `Host.session.getCookieHeader(platformId?)` | 读取平台关联 Cookie 字符串 |
+| `Host.storage.get(k)` / `set(k, v)` / `del(k)` / `keys()` | 按插件 ID 隔离持久化的磁盘 JSON 存储（支持删键与枚举键名） |
+| `Host.session.getCookieHeader(platformId?)` | 读取平台或网盘槽位（如 `cloud:quark`、`cloud:uc`）的 Cookie 字符串 |
+| `Host.session.setCookieHeader(platformId, cookieHeader)` | 写回刷新后的 Cookie（如夸克/UC 响应 `setCookieHeaders` 里的 `__puus`） |
 | `Host.session.seedTransactionCookies(txId, cookies, scope?)` | 写入登录事务临时 Cookie |
+| `Host.cloud`（或 `Host.runtime.loadBuiltinScript("cloud")`） | 内置网盘 SDK：`extractShares`（7 家网盘正则+提取码）、`resolveShareSources`、`playShare`、`isLoggedIn(provider?)`、`listProviders()`、`registerProvider(name, client)`、`quark` / `uc` 客户端（`listFolder`、`listFoldersBatch`、`searchFiles`、`playFile`）与工具（`isVideoFile` / `isSubtitleFile` / `formatBytes` / `matchSubtitles`） |
 | `Host.time.nowMillis()` / `sleep(ms)` | 当前毫秒时间戳 / 受预算控制的阻塞等待 |
 | `Host.ws.open({ url, headers? })` | 发起受 SSRF 校验的 WebSocket 连接，返回 `{ id, onMessage, send, close }` |
-| `Host.runtime.inflateZlib / inflateGzip / decompressGzip` | AngelLive 兼容二进制解压入口 |
+| `Host.runtime.inflateZlib / inflateGzip / decompressGzip` | AngelLive 兼容二进制解压入口；`loadBuiltinScript("cloud" \| "cloud:quark" \| "cloud:uc")` 可按模块名加载内置网盘 SDK |
 | `Host.makeError(code, message, context?)` / `Host.raise(...)` | 构造并抛出标准化插件错误 |
 | `console.log / info / warn / error / debug` | 实时写入 `<data_dir>/cache/diagnostic.log`（`console.log/info/debug` 单条上限 1024 B，`warn/error` 4096 B，单文件 10 MB 上限，重启覆写） |

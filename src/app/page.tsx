@@ -367,7 +367,8 @@ export default function HomePage() {
             <div className="space-y-1.5 border-t border-[var(--border)] pt-5 text-sm">
               {[
                 { href: "/docs/manifest-v1/", zh: "Manifest v1 协议规范", en: "Manifest v1 Schema Spec" },
-                { href: "/docs/vod-scripting/", zh: "点播源开发实战（5 大范式）", en: "VOD Authoring Cookbook" },
+                { href: "/docs/vod-scripting/", zh: "点播源开发实战（9 大范式）", en: "VOD Authoring Cookbook" },
+                { href: "/docs/cloud-drive/", zh: "网盘源开发指南（夸克 / UC / 网盘站）", en: "Cloud-Drive Sources Guide" },
                 { href: "/docs/migration/", zh: "Python / drpy / CMS 迁移教程", en: "Migration Playbooks" },
                 { href: "/docs/js-sdk/", zh: "QuickJS Host.* 函数详册", en: "QuickJS Host.* Reference" },
               ].map((link) => (

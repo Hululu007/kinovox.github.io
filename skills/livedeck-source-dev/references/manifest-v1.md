@@ -65,8 +65,9 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
   "cachePolicy": { "homeTtlSec": 600, "detailTtlSec": 3600 },
   "auth": {
     "mode": "cookie",
-    "methods": ["cookie_import", "qr_login"],
-    "cookieDomains": [".example.com"]
+    "methods": ["qr", "webview", "cookie"],
+    "cookieDomains": [".example.com"],
+    "slots": ["cloud:quark"]              // Optional cloud/platform slot IDs (e.g. cloud:quark, cloud:uc, cloud:115)
   },
   "configSchema": [
     {

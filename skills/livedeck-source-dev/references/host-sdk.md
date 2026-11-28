@@ -23,10 +23,10 @@ LiveDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and nat
 > **CRITICAL**: `options.timeout` is in **seconds** (e.g. `timeout: 6`), NOT milliseconds!
 
 - `Host.http.request(options) -> Promise<HostHttpResponse>`
-- `Host.http.get(url, options?)` / `post(url, body?, options?)` / `put(url, body?, options?)` / `delete(url, options?)` / `head(url, options?)`
+- `Host.http.get(url, options?)` / `post(url, body?, options?)` / `put(url, body?, options?)` / `patch(url, body?, options?)` / `delete(url, options?)` / `head(url, options?)`
 - `Host.http.batch(requests, concurrency = 4) -> Promise<Array<{ ok, response?, error? }>>`
 - Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, multipart?, timeout?, followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId? }` (`brotli` & `gzip` responses decoded transparently)
-- Response (`HostHttpResponse`): `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>() }`
+- Response (`HostHttpResponse`): `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>(), header(name) }`
 
 ---
 
@@ -64,10 +64,11 @@ DOM snapshots return `{ tag, text, html, attrs }`:
 
 ## 5. `Host.text`, `Host.cache`, `Host.storage`, `Host.session`, `Host.time`, `Host.runtime`, `Host.ws`, Errors
 
-- **`Host.text`**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `htmlUnescape(str)`, `parseDelimitedSources(playFrom, playUrl)`
+- **`Host.text`**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `htmlUnescape(str)`, `stripHtml(html)`, `parseDelimitedSources(playFrom, playUrl)`
 - **`Host.cache`** (in-memory, 256 keys / 8 MB): `get(key)`, `set(key, value, ttlSec = 300)`, `del(key)`
-- **`Host.storage`** (requires `"storage"`): `get(key)`, `set(key, value)` (per-plugin persistent disk JSON KV)
-- **`Host.session`** (requires `"auth:session"`): `getCookieHeader(platformId?)`, `seedTransactionCookies(txId, cookies, scope?)`
+- **`Host.storage`** (requires `"storage"`): `get(key)`, `set(key, value)`, `del(key)`, `keys()` (per-plugin persistent disk JSON KV)
+- **`Host.session`** (requires `"auth:session"`): `getCookieHeader(platformId?)`, `setCookieHeader(platformId, cookieHeader)`, `seedTransactionCookies(txId, cookies, scope?)`
+- **`Host.cloud`** (also via `Host.runtime.loadBuiltinScript("cloud" | "cloud:quark" | "cloud:uc")`): `extractShares(text)` (7 cloud providers), `resolveShareSources(sharesOrText, opts?)`, `playShare(playData, opts?)`, `isLoggedIn(provider?)`, `listProviders()`, `registerProvider(name, client)`, `quark` / `uc` clients (`isLoggedIn`, `request`, `listFolder`, `listFoldersBatch`, `searchFiles`, `playFile`, `resolveShares`, `playShare`), and `isVideoFile` / `isSubtitleFile` / `formatBytes` / `matchSubtitles`
 - **`Host.time`**: `nowMillis()`, `sleep(ms)`
 - **`Host.runtime`**: `inflateZlib(bytesOrBase64)`, `inflateGzip(bytesOrBase64)`, `decompressGzip(bytesOrBase64)`, `loadBuiltinScript(name)`
 - **`Host.ws`**: `open({ url, headers? }) -> Promise<{ id, onMessage, send, close }>`

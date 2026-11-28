@@ -17,16 +17,16 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 | IPTV / Radio channel list | `playlist` | `["live"]` | `.m3u`, `.m3u8`, or `.txt` (`#genre#`) |
 | MacCMS V10 JSON/XML VOD API | `cms` | `["vod"]` | `api.php/provide/vod` endpoint URL |
 | TVBox / T4 remote spider API | `t4` | `["vod"]` | Remote T4 JSON endpoint URL |
-| Custom VOD website / encrypted API / JS spider | `script_js` | `["vod"]` (or `["vod", "discover"]`) | Single `.js` file (`source.format: "js"`) or `.zip` |
+| Custom VOD website / encrypted API / cloud-drive site (`cloud:quark`, etc.) | `script_js` | `["vod"]` (or `["vod", "discover"]`) | Single `.js` file (`source.format: "js"`) or `.zip` |
 | Danmaku service (`danmu_api`, bilibili XML, dandanplay) | `http_api` or `script_js` | `["danmaku"]` | HTTP base URL or JS module, linked via `vod.danmakuIds` |
 
 > Legacy aliases normalized by LiveDeck (`plugin_repo` -> `angellive_zip`, `iptv_m3u`/`iptv_txt` -> `playlist`, `maccms_v10` -> `cms`, `t4_api` -> `t4`, `vod_js` -> `script_js`, `danmaku_api` -> `http_api`), but **always emit canonical `livedeck.manifest/v1` names** in new manifests.
 
 ## 2. Hard Invariants & Common Traps (Read Before Coding)
 
-1. **No `fetch()` / Node / DOM APIs**: QuickJS runs isolated with **32 MB heap**, **512 KB stack**, **8s VOD timeout** (**5s** per-source search budget), **30s Live timeout**, and **4 idle workers (45s GC)**. Use `Host.http.request`, `Host.html.*`, `Host.xml.*`, `Host.crypto.*`, `Host.codec.*`, `Host.cache.*`, `Host.storage.*`, and `Host.runtime.*`.
+1. **No `fetch()` / Node / DOM APIs**: QuickJS runs isolated with **32 MB heap**, **512 KB stack**, **8s default VOD timeout** (**20s** for `cloud:*` `home`/`detail`/`play`, **5s** per-source search budget), **30s Live timeout**, and **4 idle workers (45s GC)**. Use `Host.http.*`, `Host.cloud.*`, `Host.html.*`, `Host.xml.*`, `Host.crypto.*`, `Host.codec.*`, `Host.cache.*`, `Host.storage.*`, and `Host.runtime.*`.
 2. **Time unit mismatch**: Manifest `network.timeoutMs` / `retry.backoffMs` are in **milliseconds**, whereas `Host.http.request({ timeout })` is in **seconds**.
-3. **`RelayMode` values**: Only `"auto"`, `"always"`, `"off"` exist — **never** `"never"`.
+3. **`RelayMode` values**: Only `"auto"`, `"always"`, `"off"` exist — **never** `"never"`. Cloud-drive CDNs (Quark, UC, 115, etc.) require `"relay": "always"` and `renewable: true` on `MediaPlayResult`.
 4. **Proxy scheme**: Always return `livedeck-proxy://<path>?url=...` (never `plugin_proxy://`) from `play()` when headers, TS ad-stripping, or PNG header removal (`stripImageHeader: true`) are needed.
 5. **Fail-closed `requiredPermissions`**: Unknown permission strings mark an item `blocked_by_security`. Only use `"network:public"`, `"network:lan"`, `"storage"`, `"auth:session"`, `"local_proxy"`.
 6. **Valid identifiers**: Top-level `id`, `item.id`, `resolver.id`, `adRule.id` must be 1–128 chars matching `[a-zA-Z0-9._-]`. **Never** start a JS plugin `pluginId` with `"playlist:"` (reserved for IPTV).
@@ -39,7 +39,7 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 | Task Scope | Load Reference / Asset |
 | :--- | :--- |
 | Full `livedeck.manifest/v1` spec, inheritance, `mirrors`, `includes`, `resolvers`, `adRules`, `configSchema`, `playback`, `nsfw`, errors | [references/manifest-v1.md](references/manifest-v1.md) & [assets/livedeck.manifest.v1.schema.json](assets/livedeck.manifest.v1.schema.json) |
-| Writing VOD extensions (`script_js`, `cms`, `t4`), `LiveDeckVod` 8 methods, error codes, & 8 complete runnable VOD examples | [references/vod-scripting-and-examples.md](references/vod-scripting-and-examples.md) |
+| Writing VOD & Cloud-Drive extensions (`script_js`, `cms`, `t4`, `cloud:quark`), `LiveDeckVod` methods, & runnable examples | [references/vod-scripting-and-examples.md](references/vod-scripting-and-examples.md) |
 | Writing Live extensions (`angellive_zip`, `plugin_repo`), 9 `LiveParsePlugin` methods, `authMode` / `Host.session`, & runnable Live bundle | [references/live-angellive.md](references/live-angellive.md) |
 | Configuring VOD `danmu_api` / custom JS danmaku & Live WebSocket `plugin_js_v1` danmaku decoders | [references/danmaku.md](references/danmaku.md) |
 | Authoring M3U/M3U8 & `#genre#` TXT IPTV playlists (`#EXTVLCOPT`, `#KODIPROP`, `$remark`, `GB18030`) | [references/iptv-playlist.md](references/iptv-playlist.md) |

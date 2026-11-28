@@ -40,11 +40,11 @@ Manifest files must be UTF-8 JSON objects up to **`4 MB`**.
 | `meta` | `{ icon?, localeNames?, tags?, geoHint?, nsfw?, enabledByDefault? }` | `nsfw: true` hides the item unless unlocked on the local device |
 | `rateLimit` | `{ maxConcurrent?, minIntervalMs? }` | Per-item request concurrency and throttle delay |
 | `cachePolicy` | `{ homeTtlSec?, detailTtlSec? }` | In-memory cache TTL hints |
-| `auth` | `{ mode?, methods?, cookieDomains? }` | Auth capabilities (`qr`, `webview`, `cookie`) |
+| `auth` | `{ mode?, methods?, cookieDomains?, slots? }` | Auth capabilities (`qr`, `webview`, `cookie`) and credential slots such as `slots: ["cloud:quark"]` (`cloud:quark`, `cloud:uc`, `cloud:115`, `cloud:aliyun`, `cloud:baidu`) |
 | `configSchema` / `config` | `ConfigFieldSchema[]` / `object` | User-editable `text`, `secret`, `bool`, `number`, `select` fields passed via `payload.config` |
 | `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `danmakuIds` boosts matching providers by `+10,000` priority |
 | `danmaku` | `{ protocol?, format?, priority?, autoMatch? }` | `protocol`: `"dandanplay" \| "danmu_api"` |
-| `playback` | `{ userAgent?, headers?, relay?, playerHints? }` | `relay`: `"auto" \| "always" \| "off"` |
+| `playback` | `{ userAgent?, headers?, relay?, playerHints? }` | `relay`: `"auto" \| "always" \| "off"` (use `"always"` for cloud CDNs needing Cookie/Referer/Range relay) |
 
 ## 3. Network Merge, `resolvers`, `adRules` & Permissions
 

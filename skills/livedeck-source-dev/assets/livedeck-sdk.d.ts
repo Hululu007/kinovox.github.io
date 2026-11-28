@@ -34,6 +34,17 @@ declare global {
     toJSON(): string;
   }
 
+  function atob(encoded: string): string;
+  function btoa(raw: string): string;
+
+  class TextEncoder {
+    encode(input?: string): Uint8Array;
+  }
+
+  class TextDecoder {
+    decode(input?: ArrayBuffer | ArrayBufferView | number[]): string;
+  }
+
   interface HostCapabilities {
     loginTransaction: boolean;
     loginChallengeProtocol: number;
@@ -60,6 +71,8 @@ declare global {
     danmaku: boolean;
     resolvers: boolean;
     localProxy: boolean;
+    streamingRelay: boolean;
+    cloudSession: boolean;
   }
 
   type HostMultipartPart = {
@@ -72,7 +85,7 @@ declare global {
 
   interface HostHttpRequestOptions {
     url: string;
-    method?: "GET" | "POST" | "HEAD" | "PUT" | "PATCH" | "DELETE";
+    method?: "GET" | "POST" | "HEAD" | "PUT" | "PATCH" | "DELETE" | "PROPFIND" | "OPTIONS" | "MKCOL";
     headers?: Record<string, string>;
     body?: string;
     bodyBase64?: string;
@@ -104,6 +117,7 @@ declare global {
     bodyBase64: string;
     bytes?: number[];
     json<T = unknown>(): T;
+    header(name: string): string | null;
   }
 
   interface HostHttpBatchItemResult {
@@ -219,6 +233,11 @@ declare global {
         body?: string,
         options?: Omit<HostHttpRequestOptions, "url" | "method" | "body">,
       ): Promise<HostHttpResponse>;
+      patch(
+        url: string,
+        body?: string,
+        options?: Omit<HostHttpRequestOptions, "url" | "method" | "body">,
+      ): Promise<HostHttpResponse>;
       delete(url: string, options?: Omit<HostHttpRequestOptions, "url" | "method">): Promise<HostHttpResponse>;
       batch(requests: HostHttpRequestOptions[], concurrency?: number): Promise<HostHttpBatchItemResult[]>;
     };
@@ -296,6 +315,7 @@ declare global {
       s2t(str: string): string;
       t2s(str: string): string;
       htmlUnescape(str: string): string;
+      stripHtml(html: string): string;
       parseDelimitedSources(playFrom: string, playUrl: string): SdkVodPlaySource[];
     };
     cache: {
@@ -306,9 +326,12 @@ declare global {
     storage: {
       get<T = unknown>(key: string): T | null;
       set(key: string, value: unknown): void;
+      del(key: string): void;
+      keys(): string[];
     };
     session: {
       getCookieHeader(platformId?: string): string;
+      setCookieHeader(platformId: string, cookieHeader: string): void;
       seedTransactionCookies(transactionId: string, cookies: unknown[], scope?: string): void;
     };
     time: {
@@ -318,9 +341,95 @@ declare global {
     ws: {
       open(options: { url: string; headers?: Record<string, string> }): Promise<HostWsConnection>;
     };
+    cloud: {
+      readonly TEMP_DIR_NAME: string;
+      isVideoFile(file: Record<string, unknown>): boolean;
+      isSubtitleFile(file: Record<string, unknown>): boolean;
+      formatBytes(n: number): string;
+      matchSubtitles(
+        baseName: string,
+        subFiles: Array<Record<string, unknown>>,
+        maxFolderWide?: number,
+      ): Array<{ fid: string; fidToken: string; name: string; format: string }>;
+      extractShares(text: string): CloudShareRef[];
+      resolveShareSources(
+        sharesOrText: string | CloudShareRef[],
+        options?: { maxShares?: number; maxFolders?: number; apiBase?: string; apiBaseByProvider?: Record<string, string> },
+      ): Promise<SdkVodPlaySource[]>;
+      playShare(
+        playData: string | Record<string, unknown>,
+        options?: { apiBase?: string; apiBaseByProvider?: Record<string, string> },
+      ): Promise<SdkMediaPlayResult>;
+      isLoggedIn(provider?: string): boolean;
+      listProviders(): string[];
+      registerProvider(name: string, client: HostCloudClient): HostCloudClient;
+      quark: HostCloudClient;
+      uc: HostCloudClient;
+    };
+    runtime?: {
+      loadBuiltinScript(name: string): unknown;
+    };
     makeError(code: string, message: string, context?: Record<string, unknown>): Error;
     raise(code: string, message: string, context?: Record<string, unknown>): never;
   };
+
+  type CloudShareProvider = "quark" | "uc" | "aliyun" | "115" | "tianyi" | "baidu" | "123";
+
+  interface CloudShareRef {
+    provider: CloudShareProvider;
+    pwdId: string;
+    passcode: string;
+    url: string;
+  }
+
+  interface HostCloudClient {
+    readonly slot: string;
+    readonly provider: CloudShareProvider;
+    readonly label: string;
+    readonly tempDirName: string;
+    isLoggedIn(): boolean;
+    request(
+      pathname: string,
+      options?: {
+        method?: string;
+        params?: Record<string, string>;
+        json?: unknown;
+        headers?: Record<string, string>;
+        timeout?: number;
+        apiBase?: string;
+      },
+    ): Promise<Record<string, unknown>>;
+    listFolder(
+      pdirFid: string,
+      page?: number,
+      size?: number,
+      options?: { apiBase?: string },
+    ): Promise<{ list: Array<Record<string, unknown>>; total: number }>;
+    listFoldersBatch(
+      fids: string[],
+      size?: number,
+      options?: { apiBase?: string; timeout?: number },
+    ): Promise<Record<string, { list: Array<Record<string, unknown>>; total: number }>>;
+    searchFiles(
+      keyword: string,
+      page?: number,
+      size?: number,
+      options?: { apiBase?: string },
+    ): Promise<{ list: Array<Record<string, unknown>>; total: number }>;
+    playFile(
+      fid: string,
+      subs?: Array<{ fid: string; name: string; format?: string }>,
+      options?: { apiBase?: string },
+    ): Promise<SdkMediaPlayResult>;
+    resolveShares(
+      shares: CloudShareRef[],
+      options?: { maxShares?: number; maxFolders?: number; apiBase?: string },
+    ): Promise<SdkVodPlaySource[]>;
+    playShare(
+      playData: string | Record<string, unknown>,
+      options?: { apiBase?: string },
+    ): Promise<SdkMediaPlayResult>;
+  }
 
   /** Jailed CommonJS relative loader (`./` or `../` inside package root, `.js`/`.json` only). */
   function require(specifier: string): unknown;
@@ -439,13 +548,15 @@ declare global {
   interface SdkMediaPlayResult {
     streams: Array<{
       label: string;
-      quality?: string | null;
+      quality?: number | string | null;
       codec?: string | null;
       url?: string | null;
       videoUrl?: string | null;
       audioUrl?: string | null;
       userAgent?: string | null;
       headers?: Record<string, string>;
+      relay?: "auto" | "always" | "off";
+      parse?: boolean;
       ttlSec?: number | null;
       expiresAt?: number | null;
     }>;
@@ -455,6 +566,7 @@ declare global {
       url?: string | null;
       body?: string | null;
       format?: string | null;
+      headers?: Record<string, string>;
     }>;
     audioTracks?: Array<{
       label: string;
@@ -463,6 +575,7 @@ declare global {
     }>;
     skip?: SdkSkipInfo | null;
     danmakuTracks?: SdkDanmakuTrack[];
+    renewable?: boolean;
   }
 
   interface SdkProxyResponse {

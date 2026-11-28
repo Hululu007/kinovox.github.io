@@ -84,13 +84,13 @@ description: 详尽定义 livedeck.manifest/v1 清单的顶层与条目字段、
 | `network` | `NetworkConfig` | 条目级网络覆写配置 |
 | `rateLimit` | `{ maxConcurrent?, minIntervalMs? }` | 单源并发上限与最小请求间隔（毫秒），防止触发上游风控 |
 | `cachePolicy` | `{ homeTtlSec?, detailTtlSec? }` | 推荐首页与详情内存缓存 TTL（秒） |
-| `auth` | `{ mode?, methods?, cookieDomains? }` | 登录需求声明（如 `methods: ["qr", "webview", "cookie"]`） |
+| `auth` | `{ mode?, methods?, cookieDomains?, slots? }` | 登录需求声明（如 `methods: ["qr", "webview", "cookie"]`；网盘脚本填 `slots: ["cloud:quark"]` 等，支持 `cloud:quark` / `cloud:uc` / `cloud:115` / `cloud:aliyun` / `cloud:baidu`） |
 | `configSchema` | `ConfigFieldSchema[]` | 声明用户可编辑表单字段（见下文） |
 | `config` | `Record<string, any>` | 默认参数字典，与本地覆盖合并后作为 `payload.config` 传入脚本 |
 | `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `danmakuIds` 按顺序赋予对应弹幕提供源 `+10000` 优先级加权；`defaultSkip` 含 `{ introSec, outroSec }` |
 | `live` | `{ danmaku?, epgUrl?, catchup? }` | 直播条目元配置 |
 | `danmaku` | `{ protocol?, format?, priority?, autoMatch? }` | `protocol` 可选 `"dandanplay" \| "danmu_api"`；`format` 可选 `"auto" \| "bilibili_xml" \| "dandanplay_json" \| "dplayer_json"` |
-| `playback` | `{ userAgent?, headers?, relay?, playerHints? }` | `relay` 仅限 `"auto" \| "always" \| "off"`；`playerHints` 含 `{ hwdec, demuxerFormat, preferCodec, lowLatency, rangeSeek }` |
+| `playback` | `{ userAgent?, headers?, relay?, playerHints? }` | `relay` 仅限 `"auto" \| "always" \| "off"`（网盘 CDN 常拒播放器直连 Range，建议设 `"always"`）；`playerHints` 含 `{ hwdec, demuxerFormat, preferCodec, lowLatency, rangeSeek }` |
 | `extensions` | `Record<string, any>` | 扩展保留字空间（Must-Ignore） |
 
 ## 4. 网络配置继承合并与 TLS 安全

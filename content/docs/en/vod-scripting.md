@@ -311,6 +311,13 @@ globalThis.LiveDeckVod = {
 };
 ```
 
-## 9. Debugging with Diagnostic Log
+## 9. Cloud-Drive Sources (`Host.cloud` + `auth.slots` + `relay: "always"`)
+
+Cloud-drive plugins run on the exact same `driver: "script_js"` + `LiveDeckVod` runtime, backed by the built-in **`Host.cloud`** SDK (also loadable via `Host.runtime.loadBuiltinScript("cloud")`). Declare `"auth": { "mode": "cookie", "methods": ["cookie"], "slots": ["cloud:quark", "cloud:uc"] }`, `"playback": { "relay": "always" }`, request `"auth:session"` + `"storage"` + `"local_proxy"` + `"network:public"`, and return `renewable: true` from `play()`. Items declaring `cloud:*` slots also automatically receive a **20s** default `home` / `detail` / `play` timeout.
+
+- **Personal Drive (`quark_drive.js`)**: Call `Host.cloud.quark.listFolder`, `Host.cloud.quark.listFoldersBatch`, and `Host.cloud.quark.playFile(fid, subs)` (which handles `__puus` refresh, raw + transcode streams, and `renewable: true`).
+- **Cloud VOD Sites (HTML or JSON API)**: Scrape cards via `Host.html.*` (`duoduo_pan.js`) or JSON APIs (`quark4k_pan.js`, `aipan_pan.js`), then pass the detail HTML or share refs straight to `await Host.cloud.resolveShareSources(html)` in `detail()` and `await Host.cloud.playShare(playData)` in `play()` — automatically supporting both Quark and UC Pan! Full runnable files live in [`unifangg/livedeck-sources`](https://github.com/unifangg/livedeck-sources/tree/main/scripts).
+
+## 10. Debugging with Diagnostic Log
 
 `console.log / warn / error`, unhandled JS stack traces, and HTTP errors (`>= 400` or timeouts) are written automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MB** cap, overwritten on every launch, openable or clearable under **Settings → Cache & Storage**).
