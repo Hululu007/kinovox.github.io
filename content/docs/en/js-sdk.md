@@ -12,7 +12,7 @@ Download the TypeScript definitions: [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.t
 - **Heap cap**: `64 MB` per worker; **Stack cap**: `512 KB`
 - **Timeouts**: `8s` per VOD call (`20s` for `cloud:*` sources, `5s` per-source search budget), `30s` per Live call
 - **Worker pool**: Max `4` concurrent workers, evicted after `45s` idle
-- **Package bounds**: `4 MB` max single `.js`, `64 MB` max extracted `.zip` (`1024` files), `4 MB` max `require("./...")` file
+- **Package bounds**: `4 MB` max single `.js`, `64 MB` max extracted `.zip` (`512` files), `4 MB` max `require("./...")` file
 - **Globals**: `window = self = globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, jailed `require(specifier)`, and `Host.capabilities`
 
 > [!IMPORTANT]

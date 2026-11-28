@@ -7,7 +7,7 @@ KinoDeck natively runs both **AngelLive JS bundles (`.zip`)** and **`plugin_repo
 ## 1. Distribution Formats
 
 ### A. Single ZIP Bundle (`driver: "angellive_zip"`, `source.format: "zip"`)
-Required files inside archive root (max **64 MB** extracted, **1024** files):
+Required files inside archive root (max **64 MB** extracted, **512** files):
 ```text
 example-live-1.0.5.zip
 ├── manifest.json         # REQUIRED AngelLive plugin metadata

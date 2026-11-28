@@ -10,7 +10,7 @@ KinoDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and nat
 | Call Stack | **512 KB** max stack size |
 | Execution Timeout | **8s** VOD (**20s** `cloud:*` VOD · **5s** aggregated search budget) · **30s** Live |
 | Worker Pool | Max **4** workers · **45s** idle GC eviction |
-| Bundle Size | Max **4 MB** single `.js` · **64 MB** extracted `.zip` (**1024** files) · **4 MB** manifest |
+| Bundle Size | Max **4 MB** single `.js` · **64 MB** extracted `.zip` (**512** files) · **4 MB** manifest |
 | Module Loading (`require`) | Synchronous CommonJS `require("./mod.js")`, jailed inside package root (`<= 4 MB` `.js`/`.json` only) |
 | Cache (`Host.cache`) | Max **256** keys · **8 MB** aggregate value budget (process-memory TTL LRU) |
 | Globals | `window === self === globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, `require` |

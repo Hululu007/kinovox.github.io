@@ -32,7 +32,7 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 5. **Fail-closed `requiredPermissions`**: Unknown permission strings mark an item `blocked_by_security`. Only use `"network:public"`, `"network:lan"`, `"storage"`, `"auth:session"`, `"local_proxy"`.
 6. **Valid identifiers**: Top-level `id`, `item.id`, `resolver.id`, `adRule.id` must be 1–128 chars matching `[a-zA-Z0-9._-]`. **Never** start a JS plugin `pluginId` with `"playlist:"` (reserved for IPTV).
 7. **Sync or `async` exports (never hang)**: VOD (`KinoDeckVod`), Live (`LiveParsePlugin`), and Danmaku (`plugin_js_v1`) hooks support both synchronous returns and `async`/Promise exports (microtask pump runs up to 20,000 jobs). Never leave unresolved promises or infinite loops.
-8. **Bundle & text limits**: Max manifest size **4 MB**; max single JS **4 MB**; max ZIP **64 MB** extracted (max 1024 files); max `Host.cache` **256 keys / 8 MB** total. Never leave unencrypted keys in shared repos without marking secret fields as `type: "secret"` in `configSchema`.
+8. **Bundle & text limits**: Max manifest size **4 MB**; max single JS **4 MB**; max ZIP **64 MB** extracted (max 512 files); max `Host.cache` **256 keys / 8 MB** total. Never leave unencrypted keys in shared repos without marking secret fields as `type: "secret"` in `configSchema`.
 9. **Diagnostics (`cache/diagnostic.log`)**: `console.log/info/warn/error/debug`, unhandled JS stack traces, and `Host.http` failures (`>= 400` or timeouts) write automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MB** cap, overwritten on app launch).
 
 ## 3. Progressive Routing (Load Only What You Need)
