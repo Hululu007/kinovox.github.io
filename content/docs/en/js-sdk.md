@@ -7,13 +7,28 @@ LiveDeck executes all `script_js` VOD/danmaku items and AngelLive live plugins i
 
 Download the TypeScript definitions: [`livedeck-sdk.d.ts`](/sdk/livedeck-sdk.d.ts).
 
-## 1. Sandbox Quotas & Globals
+## 1. Sandbox Quotas, Globals & AngelLive Compatibility
 
 - **Heap cap**: `32 MB` per worker; **Stack cap**: `512 KB`
-- **Timeouts**: `8s` per VOD call (`5s` per-source search budget), `30s` per Live call
+- **Timeouts**: `8s` per VOD call (`20s` for `cloud:*` sources, `5s` per-source search budget), `30s` per Live call
 - **Worker pool**: Max `4` concurrent workers, evicted after `45s` idle
 - **Package bounds**: `4 MB` max single `.js`, `16 MB` max `.zip`, `4 MB` max `require("./...")` file
 - **Globals**: `window = self = globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, jailed `require(specifier)`, and `Host.capabilities`
+
+> [!IMPORTANT]
+> **Downward Compatibility (Superset)**: LiveDeck's Live JS sandbox is **fully backward-compatible with upstream AngelLive plugins** (existing AngelLive bundles run unmodified in LiveDeck). Conversely, plugins that directly depend on LiveDeck-only extensions without feature-detection fallbacks will **not** run on upstream AngelLive.
+
+| Capability Tier | Compatibility Scope | Included APIs |
+| :--- | :--- | :--- |
+| **AngelLive Baseline** | Portable across **AngelLive & LiveDeck** | `Host.http.request` (including `{ platformId, authMode, transactionId, request }` auth envelope), `Host.session.getCookieHeader` / `seedTransactionCookies`, `Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`, `Host.makeError` / `Host.raise`, `console.*`, and standard ES globals |
+| **LiveDeck Superset** | **LiveDeck only** | `Host.capabilities`, `Host.http.get/post/put/patch/delete/head/batch`, `res.header()` / `multipart` / `brotli`, `Host.html`, `Host.xml`, `Host.crypto`, `Host.codec`, `Host.text`, `Host.cache`, `Host.storage`, `Host.session.setCookieHeader`, `Host.cloud`, `Host.runtime.loadBuiltinScript`, `Host.ws`, `Host.time`, sandboxed `require("./...")` |
+
+If your live plugin targets both LiveDeck and upstream AngelLive, gate LiveDeck-only extensions behind `Host.capabilities` with a JS fallback:
+
+```js
+const hasLiveDeckCrypto = !!(Host.capabilities && Host.capabilities.crypto);
+// Use Host.crypto.* when true; otherwise fall back to pure JS helpers.
+```
 
 ## 2. `Host.http`
 

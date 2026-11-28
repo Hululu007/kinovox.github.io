@@ -8,13 +8,27 @@ LiveDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and nat
 | :--- | :--- |
 | Heap Memory | **32 MB** per runtime instance |
 | Call Stack | **512 KB** max stack size |
-| Execution Timeout | **8s** VOD (**5s** aggregated search budget) · **30s** Live |
+| Execution Timeout | **8s** VOD (**20s** `cloud:*` VOD · **5s** aggregated search budget) · **30s** Live |
 | Worker Pool | Max **4** workers · **45s** idle GC eviction |
 | Bundle Size | Max **4 MB** single `.js` · **16 MB** `.zip` (**128** files) · **4 MB** manifest |
 | Module Loading (`require`) | Synchronous CommonJS `require("./mod.js")`, jailed inside package root (`<= 4 MB` `.js`/`.json` only) |
 | Cache (`Host.cache`) | Max **256** keys · **8 MB** aggregate value budget (process-memory TTL LRU) |
 | Globals | `window === self === globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, `require` |
 | Diagnostic Logging | `console.log / info / warn / error / debug` + uncaught JS stack traces -> `<data_dir>/cache/diagnostic.log` (`1024 B` INFO / `4096 B` WARN+ERROR, **10 MB** file cap, overwritten on launch) |
+
+## AngelLive Baseline vs. LiveDeck Extensions
+
+LiveDeck's QuickJS bridge is **downward-compatible (superset)** with upstream AngelLive live plugins: upstream AngelLive plugins run unmodified on LiveDeck, whereas scripts using LiveDeck-only extensions without feature-detection will fail on upstream AngelLive.
+
+| Tier | Portability | APIs |
+| :--- | :--- | :--- |
+| **AngelLive Baseline** | Upstream AngelLive + LiveDeck | `Host.http.request` (envelope `{ platformId, authMode, transactionId, request }`), `Host.session.getCookieHeader` / `seedTransactionCookies`, `Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`, `Host.makeError` / `Host.raise`, `console.*` |
+| **LiveDeck Superset** | LiveDeck only | `Host.capabilities`, `Host.http.get/post/put/patch/delete/head/batch`, `res.header()`, `Host.html`, `Host.xml`, `Host.crypto`, `Host.codec`, `Host.text`, `Host.cache`, `Host.storage`, `Host.session.setCookieHeader`, `Host.cloud`, `Host.runtime.loadBuiltinScript`, `Host.ws`, `Host.time`, `require("./...")` |
+
+When targeting both runtimes, detect extensions before calling them:
+```js
+const hasLiveDeckCrypto = !!(Host.capabilities && Host.capabilities.crypto);
+```
 
 ---
 

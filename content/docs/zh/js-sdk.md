@@ -14,16 +14,31 @@ LiveDeck 使用通过 `rquickjs` 静态编译进 Rust 二进制的 **QuickJS (ES
 | :--- | :--- |
 | **JS 引擎堆上限** | `32 MB` / Worker |
 | **调用栈上限** | `512 KB` |
-| **单次执行超时** | 点播 `8 秒`（聚合搜索单源预算 `5 秒`）/ 直播插件 `30 秒` |
+| **单次执行超时** | 点播 `8 秒`（网盘源 `20 秒`，聚合搜索单源预算 `5 秒`）/ 直播插件 `30 秒` |
 | **Worker 池并发** | 最多常驻 `4` 个 Worker；空闲 `45 秒` 后自动回收销毁 |
 | **包体与模块限制** | 单文件 `.js <= 4 MB`；`.zip <= 16 MB`；`require()` 单模块 `<= 4 MB` 且禁止跳出包目录 |
 | **SSRF 防护** | 默认阻止请求 `127.0.0.1`、`::1` 及私网网段（包括 30x 重定向跳），除非清单获本机授权 |
 
-## 2. 全局对象与 `Host.capabilities`
+## 2. 全局对象、`Host.capabilities` 与 AngelLive 兼容边界
 
 沙盒全局环境提供：`window === self === globalThis`、`console`、`atob` / `btoa`、`TextEncoder` / `TextDecoder`、`URL` / `URLSearchParams`，以及沙盒限定的 `require(specifier)`（仅允许 `./` 或 `../` 相对 `.js`/`.json` 路径）。
 
-运行前可通过 `Host.capabilities` 探测宿主能力开关：
+> [!IMPORTANT]
+> **向下兼容关系（超集兼容）**：LiveDeck 的直播 JS 沙盒**完全向下兼容原版 AngelLive 插件**（原有插件无需改写即可在 LiveDeck 直接运行）；反之，如果脚本直接调用了 LiveDeck 独有的扩展能力且未做能力探测降级，则**无法在原版 AngelLive 中运行**。
+
+| 能力层级 | 适用范围 | 包含 API |
+| :--- | :--- | :--- |
+| **原版 AngelLive 兼容基线** | 原版 AngelLive 与 LiveDeck **双向通用** | `Host.http.request`（含 `{ platformId, authMode, transactionId, request }` 认证信封）、`Host.session.getCookieHeader` / `seedTransactionCookies`、`Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`、`Host.makeError` / `Host.raise`、`console.*` 与基础 ES 全局对象 |
+| **LiveDeck 扩展超集** | **仅 LiveDeck 支持** | `Host.capabilities`、`Host.http.get/post/put/patch/delete/head/batch` 与 `res.header()` / `multipart` / `brotli`、`Host.html`、`Host.xml`、`Host.crypto`、`Host.codec`、`Host.text`、`Host.cache`、`Host.storage`、`Host.session.setCookieHeader`、`Host.cloud`、`Host.runtime.loadBuiltinScript`、`Host.ws`、`Host.time`、沙盒 `require("./...")` |
+
+若需要编写同时兼容原版 AngelLive 与 LiveDeck 的双端直播插件，请先检测 `Host.capabilities` 再使用扩展接口并提供 JS 回退实现：
+
+```js
+const hasLiveDeckCrypto = !!(Host.capabilities && Host.capabilities.crypto);
+// 仅在 hasLiveDeckCrypto 为 true 时调用 Host.crypto.*，否则走纯 JS 回退实现
+```
+
+运行前也可查看 `Host.capabilities` 完整能力声明：
 
 ```ts
 Host.capabilities // {

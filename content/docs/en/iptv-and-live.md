@@ -7,6 +7,9 @@ LiveDeck natively supports **AngelLive JS live plugin repositories (`plugin_repo
 
 ## Part 1: AngelLive Live Plugin Authoring
 
+> [!IMPORTANT]
+> **Downward Compatibility**: LiveDeck implements a **superset** of AngelLive's plugin runtime—existing upstream AngelLive `.zip` / `plugins.json` plugins run unmodified. If you want your live plugin to also run on upstream AngelLive, stick to the AngelLive baseline APIs or guard LiveDeck-only helpers (`Host.crypto`, `Host.html`, `Host.storage`, `Host.cloud`, etc.) via `Host.capabilities` (see [`/docs/js-sdk/`](/docs/js-sdk/)).
+
 ### 1. Repository Feed (`plugins.json`)
 
 ```json

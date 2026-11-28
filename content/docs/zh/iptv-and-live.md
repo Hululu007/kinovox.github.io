@@ -7,6 +7,9 @@ LiveDeck 在直播领域原生兼容 **AngelLive JS 插件规范（`plugin_repo`
 
 ## 一、AngelLive 兼容直播插件开发
 
+> [!IMPORTANT]
+> **向下兼容说明**：LiveDeck 对原版 AngelLive 直播插件采用**超集兼容**——原版 AngelLive `.zip` / `plugins.json` 插件可直接运行，无需修改。若你的直播插件还希望回跑在原版 AngelLive 上，请勿无降级直接调用 `Host.crypto`、`Host.html`、`Host.storage`、`Host.cloud` 等 LiveDeck 独有扩展，具体边界见 [`/docs/js-sdk/`](/docs/js-sdk/)。
+
 ### 1. 插件仓库订阅索引（`plugins.json`）
 
 ```json
