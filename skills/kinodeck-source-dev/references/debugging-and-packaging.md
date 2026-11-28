@@ -59,7 +59,7 @@ KinoDeck writes `console.log / info / warn / error / debug`, uncaught QuickJS st
   - Set `"apiVersion": 1`.
   - **Never** prefix `pluginId` with `"playlist:"`.
 - **VOD Multi-Module (`script_js`, `source.format: "zip"`)**: Include `entry` (default `"index.js"`) at the archive root; `require("./lib/helper.js")` and `require("./data/rules.json")` resolve strictly inside the extracted package root (`.js` / `.json` only).
-- **Hard Size Limits**: Single `.js` <= **4 MB**; `.zip` archive <= **16 MB** and <= **128 files**; manifest <= **4 MB**.
+- **Hard Size Limits**: Single `.js` <= **4 MB**; `.zip` archive <= **64 MB** extracted and <= **1024 files**; manifest <= **4 MB**.
 
 ### Packaging & SHA-256 Commands
 

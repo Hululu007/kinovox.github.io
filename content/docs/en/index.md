@@ -13,7 +13,7 @@ KinoDeck is a cross-platform native **live-streaming & VOD media client** built 
 Traditional cross-platform media apps suffer from WebView/browser rasterization or Dart VM thread overhead. KinoDeck delegates media decoding, networking, and sandbox execution directly to Rust:
 
 - **Native Graphics & Decode Pipelines**: **Direct3D 11 + DirectComposition** zero-copy presentation on Windows; async **NDK `AMediaCodec` + `AAudio POWER_SAVING` + `SurfaceView (BLAST)`** on Android (without loading `libmpv` for normal FLV/HLS); native view pipelines on macOS and Linux.
-- **Sandboxed QuickJS Engine**: Static ES2023 runtime (`rquickjs`) with a strict `32 MB` heap cap, `512 KB` stack limit, SSRF guard, and native Rust bridges for HTTP, CSS/XPath/drpy scraping, cryptography, codecs, and storage.
+- **Sandboxed QuickJS Engine**: Static ES2023 runtime (`rquickjs`) with a strict `64 MB` heap cap, `512 KB` stack limit, SSRF guard, and native Rust bridges for HTTP, CSS/XPath/drpy scraping, cryptography, codecs, and storage.
 - **Deterministic Local HTTP Relay**: Injects upstream `Referer`/`User-Agent`/`Cookie` headers, strips fake PNG headers from MPEG-TS segments, and filters HLS M3U8 ad breaks cleanly.
 
 ## Why a Unified Enhanced JS Source Model

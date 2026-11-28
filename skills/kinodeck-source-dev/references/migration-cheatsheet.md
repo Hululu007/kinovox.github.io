@@ -247,5 +247,5 @@ async function home() {
 4. Returning `"plugin_proxy://..."` instead of `"kinodeck-proxy://..."`.
 5. Forgetting `"local_proxy"` in `requiredPermissions` when `play()` returns `kinodeck-proxy://`.
 6. Naming an AngelLive plugin `pluginId: "playlist:..."` (reserved exclusively for IPTV).
-7. Importing Node libraries (`crypto-js`, `cheerio`, `axios`) when Rust `Host.crypto` and `Host.html` are built in natively inside 32 MB heap.
+7. Importing Node libraries (`crypto-js`, `cheerio`, `axios`) when Rust `Host.crypto` and `Host.html` are built in natively inside 64 MB heap.
 8. Expecting `insecureTls: true` in remote manifests to skip TLS checks silently (blocked without explicit user opt-in).

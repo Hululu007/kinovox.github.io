@@ -1,13 +1,13 @@
 # Live Extensions (`angellive_zip` & `plugin_repo`) Complete Guide
 
-KinoDeck natively runs both **AngelLive JS bundles (`.zip`)** and **`plugin_repo` (`plugins.json`)** catalogs. QuickJS executes Live plugin calls with a **30s timeout**, **32 MB heap**, and **512 KB stack**, supporting both synchronous and `async`/Promise exports.
+KinoDeck natively runs both **AngelLive JS bundles (`.zip`)** and **`plugin_repo` (`plugins.json`)** catalogs. QuickJS executes Live plugin calls with a **30s timeout**, **64 MB heap**, and **512 KB stack**, supporting both synchronous and `async`/Promise exports.
 
 > **Compatibility boundary**: KinoDeck is **downward-compatible (superset)** with upstream AngelLive. Existing AngelLive bundles run unmodified in KinoDeck, but plugins targeting upstream AngelLive compatibility must stick to the AngelLive baseline (`Host.http.request` auth envelope, `Host.session.getCookieHeader` / `seedTransactionCookies`, `Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`, `Host.makeError` / `Host.raise`) or guard KinoDeck extensions via `Host.capabilities` (see [host-sdk.md](./host-sdk.md)).
 
 ## 1. Distribution Formats
 
 ### A. Single ZIP Bundle (`driver: "angellive_zip"`, `source.format: "zip"`)
-Required files inside archive root (max **16 MB**, **128** files):
+Required files inside archive root (max **64 MB** extracted, **1024** files):
 ```text
 example-live-1.0.5.zip
 ├── manifest.json         # REQUIRED AngelLive plugin metadata
