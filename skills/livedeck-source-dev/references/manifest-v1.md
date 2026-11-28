@@ -40,7 +40,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
   "id": "vod.example.main",               // REQUIRED [a-zA-Z0-9._-], never "playlist:*"
   "name": "Example VOD",                  // REQUIRED
   "driver": "script_js",                  // angellive_zip | playlist | cms | t4 | script_js | http_api
-  "capabilities": ["vod", "discover"],    // live | vod | danmaku | subtitle | discover
+  "capabilities": ["vod"],                // live | vod | danmaku
   "requiredPermissions": ["network:public", "local_proxy"],
   "source": {
     "url": "https://cdn.example.com/plugins/example.js",
@@ -97,9 +97,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
   ],
   "config": { "siteMode": "hd" },         // static item config passed into plugin ctx
   "live": {
-    "danmaku": true,
-    "epgUrl": "https://epg.example.com/e.xml.gz",
-    "catchup": "append"
+    "danmaku": true
   },
   "vod": {
     "searchable": true,
@@ -159,10 +157,7 @@ Every permission string must be recognized; any unknown value produces `ItemSupp
 - `method`: HTTP verb hint (`"GET"` / `"POST"`)
 - `query`: `Record<string, string>` appended query parameters
 - `body`: raw string request body hint
-- `cookies`: `Record<string, string>` cookie map
-- `proxy`: proxy URL (`http://...`, `socks5://...`)
-- `hosts`: `Record<string, string>` static DNS host overrides (`"api.example.com": "1.2.3.4"`)
-- `doh`: DoH resolver URL
+- `cookies`: `Record<string, string>` cookie map (merged and forwarded as `Cookie` header)
 - `insecureTls`: boolean — **hint only**! LiveDeck ignores remote `insecureTls: true` unless the local user explicitly toggles unsafe TLS trust for that item.
 - `followRedirects`: boolean
 - `timeoutMs`: integer milliseconds (e.g. `15000`)
@@ -300,7 +295,7 @@ Applies automatic HLS playlist filtering before playback:
       "id": "vod.js.encrypted",
       "name": "Encrypted JS Site",
       "driver": "script_js",
-      "capabilities": ["vod", "discover"],
+      "capabilities": ["vod"],
       "requiredPermissions": ["network:public", "local_proxy", "storage"],
       "source": {
         "url": "https://cdn.example.com/vod/encrypted-site.js",

@@ -1,9 +1,9 @@
 ---
-title: Live Plugins (AngelLive) & IPTV Playlists
-description: Complete specification & runnable examples for AngelLive plugin_repo subscriptions, all 9 LiveParsePlugin methods, plugin_js_v1 danmaku, cookie envelopes, and M3U / #genre# TXT IPTV playlists.
+title: Live Plugins (AngelLive / Manifest) & IPTV Playlists
+description: Complete specification & runnable examples for AngelLive plugin_repo subscriptions, livedeck.manifest/v1 live items (angellive_zip / script_js / playlist), all 9 LiveParsePlugin methods, plugin_js_v1 danmaku, cookie envelopes, and M3U / M3U8 IPTV playlists.
 ---
 
-LiveDeck natively supports **AngelLive JS live plugin repositories (`plugin_repo`)** and **single-bundle ZIPs (`angellive_zip`)** alongside **IPTV M3U/M3U8 & `#genre#` TXT playlists (`playlist:<uuid>`)**, unified under **Extensions & Sources**.
+LiveDeck natively supports **AngelLive JS live plugin repositories (`plugin_repo`)**, **unified `livedeck.manifest/v1` live & IPTV entries (`angellive_zip` / live `script_js` / `playlist`)**, and **standalone M3U / M3U8 playlists**, unified under **Extensions & Sources**.
 
 ## Part 1: AngelLive Live Plugin Authoring
 
@@ -326,10 +326,12 @@ All `console.log / warn / error` calls, JS stack traces, and failed HTTP calls (
 
 ---
 
-## Part 2: IPTV Playlists (`M3U / M3U8 / #genre# TXT`)
+## Part 2: IPTV Playlists (`M3U / M3U8`)
 
-- **M3U / M3U8**: `#EXTM3U`, `#PLAYLIST`, `#EXTINF` (`tvg-name`, `tvg-logo`, `group-title`), `#EXTGRP`, `#EXTVLCOPT:http-user-agent=...`, `#EXTVLCOPT:http-referrer=...`, and `#KODIPROP:inputstream.adaptive.stream_headers=...`.
-- **TXT (`#genre#`)**: Automatic UTF-8 and GB18030 detection, `$remark` labels, `#` multi-source URL merging per channel, `#EXT-X-STREAM-INF` multi-bitrate detection, and header forwarding to `libmpv`.
+LiveDeck loads M3U / M3U8 playlists both as standalone imports (`playlist:<uuid>`) and directly from `livedeck.manifest/v1` items (`driver: "playlist"`, mapped internally to `playlist:m:<manifestId>:<itemId>`):
+
+- **M3U / M3U8 Directives**: `#EXTM3U`, `#PLAYLIST`, `#EXTINF` (`tvg-name`, `tvg-logo`, `group-title`), `#EXTGRP`, `#EXTVLCOPT:http-user-agent=...`, `#EXTVLCOPT:http-referrer=...`, and `#KODIPROP:inputstream.adaptive.stream_headers=...`.
+- **Stream Merging & Quality Detection**: Automatic UTF-8 and GB18030 decoding, `$remark` labels, `#` multi-source URL merging per channel, `#EXT-X-STREAM-INF` multi-bitrate detection, and `playback` header/UA forwarding to `libmpv`.
 
 ```m3u
 #EXTM3U
@@ -337,4 +339,33 @@ All `console.log / warn / error` calls, JS stack traces, and failed HTTP calls (
 #EXTVLCOPT:http-user-agent=LivePlayer/2.0
 #EXTVLCOPT:http-referrer=https://tv.example.com/
 https://cdn1.example.com/ch1.m3u8#https://cdn2.example.com/ch1.m3u8
+```
+
+### Manifest Distribution Example (`playlist` + `angellive_zip`)
+
+```json
+{
+  "schema": "livedeck.manifest/v1",
+  "id": "demo-live-suite",
+  "name": "Live & IPTV Bundle",
+  "items": [
+    {
+      "id": "iptv-main",
+      "name": "M3U IPTV List",
+      "driver": "playlist",
+      "capabilities": ["live"],
+      "requiredPermissions": ["network:public"],
+      "source": { "url": "https://cdn.example.com/live.m3u" },
+      "playback": { "userAgent": "LivePlayer/2.0" }
+    },
+    {
+      "id": "live-zip",
+      "name": "AngelLive ZIP Plugin",
+      "driver": "angellive_zip",
+      "capabilities": ["live", "danmaku"],
+      "requiredPermissions": ["network:public", "storage"],
+      "source": { "url": "https://cdn.example.com/example-live-1.0.5.zip", "format": "zip" }
+    }
+  ]
+}
 ```

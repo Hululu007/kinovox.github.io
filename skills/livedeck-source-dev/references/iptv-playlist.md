@@ -1,15 +1,14 @@
-# IPTV Playlists (`playlist`: M3U / M3U8 / `#genre#` TXT)
+# IPTV Playlists (`playlist`: M3U / M3U8)
 
-LiveDeck treats IPTV / Radio playlists as first-class `driver: "playlist"` sources (`capabilities: ["live"]`) alongside AngelLive streams. Internally LiveDeck assigns them the reserved prefix `playlist:<id>`, supports **UTF-8** and legacy **GB18030** text encoding, merges multi-line backup streams sharing a channel name, and extracts per-stream headers/DRM/catchup directives automatically.
+LiveDeck treats IPTV / Radio playlists as first-class `driver: "playlist"` sources (`capabilities: ["live"]`), both as standalone M3U/M3U8 imports (`playlist:<uuid>`) and directly inside `livedeck.manifest/v1` (`playlist:m:<manifestId>:<itemId>`). It supports **UTF-8** and legacy **GB18030** text encoding, merges multi-line backup streams sharing a channel name (`$` / `#`), and extracts per-stream headers/DRM directives automatically.
 
 ## 1. M3U / M3U8 Format & Supported Directives
 
 ### File Header Directives
 ```m3u
-#EXTM3U x-tvg-url="https://epg.example.com/e.xml.gz" catchup="append" catchup-source="?playseek={utc:YmdHMS}-{utcend:YmdHMS}"
+#EXTM3U
 #PLAYLIST:Free TV Channels
 ```
-- `x-tvg-url` / `url-tvg`: EPG XMLTV feed (overrides or complements `item.live.epgUrl`).
 
 ### Per-Channel Attributes (`#EXTINF`)
 ```m3u
@@ -40,36 +39,12 @@ If a channel URL directly points to an HLS Master Playlist containing `#EXT-X-ST
 
 ---
 
-## 2. `#genre#` TXT Format (Classic Chinese IPTV Layout)
-
-Common TXT lists using `#genre#` group headers and `ChannelName,StreamURL` rows are parsed natively (UTF-8 or GB18030):
-
-```text
-央视频道,#genre#
-CCTV-1 综合,http://192.168.1.2:8080/cctv1.m3u8$高清
-CCTV-1 综合,http://backup.example.com/cctv1.m3u8$备用
-CCTV-5 体育,http://192.168.1.2:8080/cctv5.m3u8
-
-卫视频道,#genre#
-湖南卫视,https://cdn.example.com/hunan.m3u8
-浙江卫视,https://cdn.example.com/zhejiang.m3u8#https://cdn2.example.com/zhejiang.m3u8
-```
-
-### TXT Parsing Rules
-1. Lines ending with `,#genre#` open a new group category until the next `,#genre#`.
-2. **`#` multi-URL splitting**: a single row with `ChannelName,url1#url2#url3` splits into 3 selectable backup lines under `ChannelName`.
-3. Duplicate `ChannelName` entries inside the same category also merge into selectable lines.
-4. `$label` on any URL sets the line display label (`高清`, `备用`, etc.).
-5. Lines starting with `;` or empty lines are ignored safely.
-
----
-
-## 3. Manifest Registration Example
+## 2. Manifest Registration Example
 
 ```json
 {
   "id": "iptv.home.lan",
-  "name": "Home IPTV & EPG",
+  "name": "Home IPTV Channels",
   "driver": "playlist",
   "capabilities": ["live"],
   "requiredPermissions": ["network:public", "network:lan"],
@@ -77,18 +52,10 @@ CCTV-5 体育,http://192.168.1.2:8080/cctv5.m3u8
     "url": "https://cdn.example.com/iptv/channels.m3u",
     "format": "auto"
   },
-  "live": {
-    "epgUrl": "https://epg.example.com/e.xml.gz",
-    "catchup": "append"
-  },
   "playback": {
-    "relay": "auto",
     "userAgent": "AptvPlayer/1.4.2",
-    "playerHints": {
-      "lowLatency": true,
-      "hwdec": "auto-safe"
-    }
+    "headers": { "Referer": "https://iptv.example.com/" }
   }
 }
 ```
-> Use `"relay": "always"` when upstream servers reject player range requests or require header/cookie rewriting through LiveDeck's local HTTP relay.
+> When `driver: "playlist"` runs inside `livedeck.manifest/v1`, `source.urls[]` + root `mirrors[]` failover, `source.sha256`, `network.headers`/`userAgent`/`retry`/`insecureTls`, and `playback.userAgent`/`headers` are all honored automatically.

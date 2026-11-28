@@ -66,7 +66,7 @@ async detail({ vodId, config }) {
 | `sites[].searchable` / `quickSearch` / `filterable` | `item.vod: { searchable, quickSearch, filterable }` |
 | `parses[]` (WebView / JSON sniffers) | Root `resolvers[]` + link via `item.vod.resolverIds` |
 | `ads` host list / `#EXT-X-DISCONTINUITY` rules | Root `adRules[]` (`hosts`, `stripDiscontinuity`, `segmentUrlRegex`, `maxSuspectSegmentSec`) |
-| `lives[]` M3U/TXT URLs & EPG | `item.driver = "playlist"`, `item.source.url`, `item.live.epgUrl` |
+| `lives[]` M3U/M3U8 URLs | `item.driver = "playlist"`, `item.capabilities = ["live"]`, `item.source.url` |
 
 ---
 

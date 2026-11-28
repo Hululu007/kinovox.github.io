@@ -9,7 +9,7 @@ Open **Extensions → Add Subscription** and paste an HTTPS URL or pick a local 
 
 1. **`livedeck.manifest/v1`**: Displays an interactive item checklist and copies local manifests into managed storage (`data_dir/local_manifests/`) so they survive external cleanup.
 2. **AngelLive `plugin_repo` (`plugins.json`)**: Supports one-click batch installation, `sha256` verification, and automatic updates on launch.
-3. **IPTV Playlists (M3U / M3U8 / `#genre#` TXT)**: Previews channels and groups with automatic UTF-8 / GB18030 decoding.
+3. **IPTV Playlists (M3U / M3U8)**: Previews channels and groups with automatic UTF-8 / GB18030 decoding.
 
 ## 2. VOD Controls & Timed Danmaku
 

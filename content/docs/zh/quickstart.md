@@ -9,9 +9,9 @@ description: 从导入订阅源、点播播放手势与时间轴弹幕，到 DLN
 
 打开 **扩展与源 → 添加订阅**，你可以直接粘贴 HTTPS 链接或选择本地文件，LiveDeck 会自动嗅探内容格式并分流处理：
 
-1. **统一能力清单（`livedeck.manifest/v1`）**：弹出导入确认清单，可自由勾选或取消单个点播/弹幕源。导入本地文件时，LiveDeck 会将其托管备份至 `data_dir/local_manifests/`，后续原文件移动或删除仍可离线读取。
+1. **统一能力清单（`livedeck.manifest/v1`）**：弹出导入确认清单，可自由勾选或取消单个直播、IPTV、点播、网盘或弹幕源。导入本地文件时，LiveDeck 会将其托管备份至 `data_dir/local_manifests/`，后续原文件移动或删除仍可离线读取。
 2. **直播插件仓库（`AngelLive plugin_repo`）**：识别 `plugins.json`，支持一键批量安装、单独更新以及基于 `sha256` 的镜像容灾下载。
-3. **IPTV 列表（M3U / M3U8 / TXT）**：预览解析出的频道数、分组结构，自动识别 `UTF-8` 与 `GB18030` 编码，并可预先设置默认 `User-Agent`。
+3. **IPTV 列表（M3U / M3U8）**：预览解析出的频道数、分组结构，自动识别 `UTF-8` 与 `GB18030` 编码，并可预先设置默认 `User-Agent`。
 
 ## 2. 点播播放器手势与时间轴弹幕
 

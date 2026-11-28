@@ -71,7 +71,7 @@ skills/livedeck-source-dev/
 │   ├── vod-scripting-and-examples.md         # LiveDeckVod 8 个接口契约 + 8 套可运行完整示例
 │   ├── live-angellive.md                     # AngelLive ZIP / plugins.json、9 个方法与登录态
 │   ├── danmaku.md                            # VOD 弹幕三层解析 + Live WebSocket plugin_js_v1
-│   ├── iptv-playlist.md                      # M3U / M3U8 / #genre# TXT 指令与容错合并规范
+│   ├── iptv-playlist.md                      # M3U / M3U8 指令、请求头透传与容错合并规范
 │   ├── host-sdk.md                           # QuickJS 沙箱配额与 Host.* 全量 API 签名
 │   └── migration-cheatsheet.md               # Python / drpy2 / MacCMS / T4 / SimpleLive 迁移对照
 └── assets/

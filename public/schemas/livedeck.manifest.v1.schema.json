@@ -74,12 +74,6 @@
           "type": "object",
           "additionalProperties": { "type": "string" }
         },
-        "proxy": { "type": ["string", "null"] },
-        "hosts": {
-          "type": "object",
-          "additionalProperties": { "type": "string" }
-        },
-        "doh": { "type": ["string", "null"] },
         "insecureTls": { "type": ["boolean", "null"] },
         "followRedirects": { "type": ["boolean", "null"] },
         "timeoutMs": { "type": ["integer", "null"], "minimum": 1 },
@@ -162,7 +156,7 @@
           "minItems": 1,
           "items": {
             "type": "string",
-            "enum": ["live", "vod", "danmaku", "subtitle", "discover"]
+            "enum": ["live", "vod", "danmaku"]
           }
         },
         "requiredPermissions": {
@@ -186,6 +180,16 @@
             "apiVersion": { "type": ["integer", "null"], "minimum": 1 }
           }
         },
+        "auth": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "mode": { "type": ["string", "null"] },
+            "methods": { "type": "array", "items": { "type": "string" } },
+            "cookieDomains": { "type": "array", "items": { "type": "string" } },
+            "slots": { "type": "array", "items": { "type": "string" } }
+          }
+        },
         "network": { "$ref": "#/$defs/networkConfig" },
         "configSchema": {
           "type": "array",
@@ -193,6 +197,13 @@
           "items": { "$ref": "#/$defs/configField" }
         },
         "config": { "type": "object" },
+        "live": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "danmaku": { "type": ["boolean", "null"] }
+          }
+        },
         "vod": {
           "type": ["object", "null"],
           "additionalProperties": true,
@@ -202,7 +213,23 @@
             "filterable": { "type": ["boolean", "null"] },
             "categories": { "type": "array", "items": { "type": "string" } },
             "resolverIds": { "type": "array", "items": { "type": "string" } },
-            "danmakuIds": { "type": "array", "items": { "type": "string" } }
+            "danmakuIds": { "type": "array", "items": { "type": "string" } },
+            "defaultSkip": {
+              "type": ["object", "null"],
+              "additionalProperties": true,
+              "properties": {
+                "introSec": { "type": ["integer", "null"], "minimum": 0 },
+                "outroSec": { "type": ["integer", "null"], "minimum": 0 }
+              }
+            }
+          }
+        },
+        "cachePolicy": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "homeTtlSec": { "type": ["integer", "null"], "minimum": 0 },
+            "detailTtlSec": { "type": ["integer", "null"], "minimum": 0 }
           }
         },
         "danmaku": {

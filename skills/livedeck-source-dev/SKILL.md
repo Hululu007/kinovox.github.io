@@ -1,6 +1,6 @@
 ---
 name: livedeck-source-dev
-description: Author, audit, package, and migrate LiveDeck subscription manifests (livedeck.manifest/v1), Live extensions (angellive_zip / plugin_repo), VOD QuickJS extensions (script_js / cms / t4), IPTV playlists (playlist M3U/TXT), and Danmaku engines (VOD danmu_api & Live plugin_js_v1). Load only the relevant reference file(s) from references/ based on the task.
+description: Author, audit, package, and migrate LiveDeck subscription manifests (livedeck.manifest/v1), Live extensions (angellive_zip / plugin_repo / live script_js), VOD QuickJS extensions (script_js / cms / t4), IPTV playlists (playlist M3U/M3U8), and Danmaku engines (VOD danmu_api & Live plugin_js_v1). Load only the relevant reference file(s) from references/ based on the task.
 ---
 
 # LiveDeck Source & Extension Developer
@@ -13,14 +13,14 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 
 | Use Case | `driver` | Typical `capabilities` | Source Artifact |
 | :--- | :--- | :--- | :--- |
-| Live platform extension (AngelLive / custom QuickJS) | `angellive_zip` | `["live"]` or `["live", "danmaku"]` | `.zip` bundle (`manifest.json` + `index.js`) or `plugins.json` repo |
-| IPTV / Radio channel list | `playlist` | `["live"]` | `.m3u`, `.m3u8`, or `.txt` (`#genre#`) |
+| Live platform extension (`LiveParsePlugin`) | `angellive_zip` or `script_js` | `["live"]` or `["live", "danmaku"]` | `.zip` bundle (`manifest.json` + `index.js`), `plugins.json` repo, or single `.js` (`script_js`) |
+| IPTV / Radio channel list | `playlist` | `["live"]` | `.m3u` or `.m3u8` URL / file (standalone or inside `livedeck.manifest/v1`) |
 | MacCMS V10 JSON/XML VOD API | `cms` | `["vod"]` | `api.php/provide/vod` endpoint URL |
 | TVBox / T4 remote spider API | `t4` | `["vod"]` | Remote T4 JSON endpoint URL |
-| Custom VOD website / encrypted API / cloud-drive site (`cloud:quark`, etc.) | `script_js` | `["vod"]` (or `["vod", "discover"]`) | Single `.js` file (`source.format: "js"`) or `.zip` |
+| Custom VOD website / encrypted API / cloud-drive site (`cloud:quark`, etc.) | `script_js` | `["vod"]` | Single `.js` file (`source.format: "js"`) or `.zip` |
 | Danmaku service (`danmu_api`, bilibili XML, dandanplay) | `http_api` or `script_js` | `["danmaku"]` | HTTP base URL or JS module, linked via `vod.danmakuIds` |
 
-> Legacy aliases normalized by LiveDeck (`plugin_repo` -> `angellive_zip`, `iptv_m3u`/`iptv_txt` -> `playlist`, `maccms_v10` -> `cms`, `t4_api` -> `t4`, `vod_js` -> `script_js`, `danmaku_api` -> `http_api`), but **always emit canonical `livedeck.manifest/v1` names** in new manifests.
+> Always emit canonical `livedeck.manifest/v1` driver and capability names (`"live"`, `"vod"`, `"danmaku"`).
 
 ## 2. Hard Invariants & Common Traps (Read Before Coding)
 
@@ -42,6 +42,6 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 | Writing VOD & Cloud-Drive extensions (`script_js`, `cms`, `t4`, `cloud:quark`), `LiveDeckVod` methods, & runnable examples | [references/vod-scripting-and-examples.md](references/vod-scripting-and-examples.md) |
 | Writing Live extensions (`angellive_zip`, `plugin_repo`), 9 `LiveParsePlugin` methods, `authMode` / `Host.session`, & runnable Live bundle | [references/live-angellive.md](references/live-angellive.md) |
 | Configuring VOD `danmu_api` / custom JS danmaku & Live WebSocket `plugin_js_v1` danmaku decoders | [references/danmaku.md](references/danmaku.md) |
-| Authoring M3U/M3U8 & `#genre#` TXT IPTV playlists (`#EXTVLCOPT`, `#KODIPROP`, `$remark`, `GB18030`) | [references/iptv-playlist.md](references/iptv-playlist.md) |
+| Authoring M3U/M3U8 IPTV playlists (`#EXTVLCOPT`, `#KODIPROP`, `$remark`, `GB18030`, manifest `playlist`) | [references/iptv-playlist.md](references/iptv-playlist.md) |
 | Complete QuickJS globals, runtime limits, `Host.*` module API signatures & TypeScript definitions | [references/host-sdk.md](references/host-sdk.md) & [assets/livedeck-sdk.d.ts](assets/livedeck-sdk.d.ts) |
 | Porting from Python Spider, `drpy`/`drpy2`, MacCMS, T4, AngelLive, SimpleLive, or `danmu_api` | [references/migration-cheatsheet.md](references/migration-cheatsheet.md) |

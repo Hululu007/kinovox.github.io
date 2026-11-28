@@ -26,7 +26,7 @@ Traditional cross-platform media apps suffer from WebView/browser rasterization 
 | **`t4`** | ✓ | — | — | Remote paginated T4 endpoints (zero JS) |
 | **`script_js`** | ✓ | ✓ | ✓ | QuickJS single `.js` or multi-module `.zip` plugins |
 | **`http_api`** | — | — | ✓ | Declarative DandanPlay / `danmu_api` providers |
-| **`playlist`** | — | ✓ | — | M3U / M3U8 / `#genre#` TXT IPTV playlists |
+| **`playlist`** | — | ✓ | — | M3U / M3U8 IPTV playlists (standalone or inside `livedeck.manifest/v1`) |
 | **`angellive_zip`** | — | ✓ | ✓ | AngelLive `.zip` plugins & `plugin_js_v1` live danmaku |
 
 > [!TIP]

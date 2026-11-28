@@ -47,7 +47,7 @@ skills/livedeck-source-dev/
 │   ├── vod-scripting-and-examples.md         # LiveDeckVod 8-method contract + 8 runnable examples
 │   ├── live-angellive.md                     # AngelLive ZIP / plugins.json, 9 hooks & auth sessions
 │   ├── danmaku.md                            # VOD 3-tier danmaku + Live WebSocket plugin_js_v1
-│   ├── iptv-playlist.md                      # M3U / M3U8 / #genre# TXT directives & failover rules
+│   ├── iptv-playlist.md                      # M3U / M3U8 directives & failover rules
 │   ├── host-sdk.md                           # QuickJS sandbox quotas & complete Host.* APIs
 │   └── migration-cheatsheet.md               # Python / drpy2 / MacCMS / T4 / SimpleLive mapping
 └── assets/

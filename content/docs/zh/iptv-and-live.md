@@ -1,9 +1,9 @@
 ---
-title: 直播插件（AngelLive 兼容）与 IPTV 播放列表
-description: 完整规范：AngelLive 插件仓库、LiveParsePlugin 9 个导出方法、登录事务 Cookie 注入，以及 M3U / #genre# TXT 直播列表。
+title: 直播插件（AngelLive / Manifest）与 IPTV 播放列表
+description: 完整规范：AngelLive 插件仓库、livedeck.manifest/v1 直播条目（angellive_zip / script_js / playlist）、LiveParsePlugin 9 个导出方法，以及 M3U / M3U8 直播列表。
 ---
 
-LiveDeck 在直播领域原生兼容 **AngelLive JS 插件规范（`plugin_repo` + `.zip` 插件包）** 与 **IPTV 播放列表（M3U / M3U8 / `#genre#` TXT）**，并在扩展页统一聚合调度。
+LiveDeck 在直播领域同时支持 **AngelLive JS 插件规范（`plugin_repo` + `.zip` 插件包）**、**统一清单 `livedeck.manifest/v1` 中的直播与 IPTV 条目（`angellive_zip` / 直播 `script_js` / `playlist`）** 以及 **独立 M3U / M3U8 播放列表**，并在扩展页与直播平台页统一调度。
 
 ## 一、AngelLive 兼容直播插件开发
 
@@ -357,9 +357,13 @@ sha256sum ../example-live-1.0.5.zip
 
 ---
 
-## 二、IPTV 电视直播列表（M3U / M3U8 / `#genre#` TXT）
+## 二、IPTV 电视直播列表（M3U / M3U8）
 
-无需编写插件包即可直接导入电视直播源，宿主通过 `playlist:<uuid>` 命名空间将其映射为标准直播平台卡片，并缓存于 `playlist_cache/`（10 分钟后台增量保鲜）：
+无需编写插件包即可导入 M3U / M3U8 电视直播源：
+
+- **独立导入**：直接添加 `.m3u` / `.m3u8` 链接或本地文件，映射为 `playlist:<uuid>`；
+- **清单聚合导入**：在 `livedeck.manifest/v1` 中配置 `"driver": "playlist"`、`capabilities: ["live"]`，宿主演绎为 `playlist:m:<manifestId>:<itemId>`，统一享受镜像故障转移与配置同步；
+- 均完整缓存于 `playlist_cache/`（10 分钟后台增量保鲜）。
 
 ### 1. M3U / M3U8 兼容特性
 
@@ -379,15 +383,33 @@ sha256sum ../example-live-1.0.5.zip
 https://cdn1.example.com/cctv1.m3u8#https://cdn2.example.com/cctv1.m3u8
 ```
 
-### 2. TXT 分组列表格式（UTF-8 / GB18030 自动识别）
+### 2. 在 `livedeck.manifest/v1` 中同时分发直播扩展与 M3U 列表
 
-```text
-央视频道,#genre#
-CCTV-1 综合,https://cdn1.example.com/cctv1.m3u8#https://cdn2.example.com/cctv1.m3u8
-CCTV-5 体育,https://cdn1.example.com/cctv5.m3u8
-
-地方卫视,#genre#
-湖南卫视,https://cdn1.example.com/hn.m3u8
+```json
+{
+  "schema": "livedeck.manifest/v1",
+  "id": "demo-live-suite",
+  "name": "直播聚合清单",
+  "items": [
+    {
+      "id": "iptv-main",
+      "name": "M3U 电视直播",
+      "driver": "playlist",
+      "capabilities": ["live"],
+      "requiredPermissions": ["network:public"],
+      "source": { "url": "https://cdn.example.com/live.m3u" },
+      "playback": { "userAgent": "LivePlayer/2.0" }
+    },
+    {
+      "id": "live-zip",
+      "name": "AngelLive ZIP 直播扩展",
+      "driver": "angellive_zip",
+      "capabilities": ["live", "danmaku"],
+      "requiredPermissions": ["network:public", "storage"],
+      "source": { "url": "https://cdn.example.com/example-live-1.0.5.zip", "format": "zip" }
+    }
+  ]
+}
 ```
 
 > [!NOTE]

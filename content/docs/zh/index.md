@@ -6,7 +6,7 @@ description: 全平台原生直播与影视聚合客户端架构、正交扩展�
 LiveDeck 是一个面向 **Windows、macOS、Linux 与 Android** 的高性能开源媒体聚合客户端，基于 **Rust + [`nsh`](https://github.com/longbridge/nsh)** 原生 UI 框架构建，**不内置 Electron、CEF 或 WebView2 渲染常驻进程**。
 
 > [!IMPORTANT]
-> **无内置源原则**：LiveDeck 本体不预装、不分发任何直播流地址、点播站点或第三方脚本插件。所有数据源（`livedeck.manifest/v1` 清单、AngelLive 插件仓库、M3U/TXT 播放列表）均由用户自主导入。
+> **无内置源原则**：LiveDeck 本体不预装、不分发任何直播流地址、点播站点或第三方脚本插件。所有数据源（`livedeck.manifest/v1` 清单、AngelLive 插件仓库、M3U / M3U8 播放列表）均由用户自主导入。
 
 ## 为什么选择原生 Rust + `nsh` 架构
 
@@ -26,7 +26,7 @@ LiveDeck 的统一扩展协议 **`livedeck.manifest/v1`** 将「如何执行代�
 | **`t4`** | ✓ | — | — | 服务端标准 T4 分页 / 筛选 / 播放接口 |
 | **`script_js`** | ✓ | ✓ | ✓ | QuickJS 单文件 `.js` 或多模块 `.zip` 插件（支持点播爬虫、本地代理与自定义弹幕） |
 | **`http_api`** | — | — | ✓ | 声明式标准弹幕 API（如弹弹Play / 自建 `danmu_api`），无需写一行脚本 |
-| **`playlist`** | — | ✓ | — | M3U / M3U8 / `#genre#` TXT 电视直播播放列表 |
+| **`playlist`** | — | ✓ | — | M3U / M3U8 电视直播播放列表（可独立导入，也可在 `livedeck.manifest/v1` 中分发） |
 | **`angellive_zip`** | — | ✓ | ✓ | AngelLive 兼容 `.zip` 直播扩展与 `plugin_js_v1` 实时弹幕 |
 
 > [!TIP]
