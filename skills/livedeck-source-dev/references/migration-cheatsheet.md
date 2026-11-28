@@ -19,27 +19,105 @@ Quick reference for porting existing community media sources into `livedeck.mani
 | `playerContent(flag, id, vipFlags)` | `LiveDeckVod.play({ vodId, sourceId, episodeId, playData, config })` |
 | `localProxy(params)` (`http://127.0.0.1:.../proxy?...`) | Return `"livedeck-proxy://..."` in `play()` + implement `LiveDeckVod.proxy({ path, query, params, headers, config })` |
 
-### Before (Python) -> After (LiveDeck QuickJS)
+### Complete Before (Python Spider) -> After (LiveDeck QuickJS)
+
 ```python
-# Before (Python)
-def detailContent(self, ids):
-    r = requests.get(f"{self.host}/api.php/provide/vod?ac=detail&ids={ids[0]}").json()
-    return {"list": [r["list"][0]]}
+# Before (Python Spider)
+class Spider(BaseSpider):
+    host = "https://site.example.com"
+
+    def homeContent(self, filter):
+        html = self.fetch(self.host + "/").text
+        cards = self.pdfa(html, ".module-items .module-item")
+        videos = [{
+            "vod_id": self.pdfh(c, "a&&href"),
+            "vod_name": self.pdfh(c, "a&&title"),
+            "vod_pic": self.pd(c, "img&&data-original", self.host),
+            "vod_remarks": self.pdfh(c, ".module-item-note&&Text")
+        } for c in cards]
+        return {"class": [{"type_id": "1", "type_name": "Movies"}], "list": videos}
+
+    def detailContent(self, ids):
+        html = self.fetch(self.host + ids[0]).text
+        cipher = re.search(r'var raw_urls="([^"]+)";', html).group(1)
+        plain_urls = aes_cbc_decrypt(cipher, "1234567890123456", "6543210987654321")
+        play_from = "$$$".join(pq(html)(".module-tab-item span").texts())
+        return {"list": [{"vod_name": self.pdfh(html, "h1&&Text"), "vod_play_from": play_from, "vod_play_url": plain_urls}]}
 ```
-```javascript
-// After (LiveDeck QuickJS — or skip JS completely and use driver: "cms"!)
-async detail({ vodId, config }) {
-  const res = await Host.http.get(config.baseUrl + "/api.php/provide/vod?ac=detail&ids=" + encodeURIComponent(vodId));
-  const v = res.json().list && res.json().list[0];
-  if (!v) Host.raise("NOT_FOUND", "Missing VOD " + vodId);
-  return {
-    vodId: String(v.vod_id),
-    title: v.vod_name,
-    poster: v.vod_pic,
-    synopsis: v.vod_content || "",
-    sources: Host.text.parseDelimitedSources(v.vod_play_from || "", v.vod_play_url || "")
+
+```js
+// After (LiveDeck QuickJS: all 5 core methods)
+/// <reference path="../assets/livedeck-sdk.d.ts" />
+(function () {
+  const HOST = "https://site.example.com";
+
+  globalThis.LiveDeckVod = {
+    async home() {
+      const r = await Host.http.get(HOST + "/");
+      const cards = Host.html.pdfa(r.bodyText, ".module-items .module-item");
+      return {
+        categories: [{ id: "1", name: "Movies" }, { id: "2", name: "Series" }],
+        featured: cards.map((card) => ({
+          vodId: Host.html.pdfh(card, "a&&href"),
+          title: Host.html.pdfh(card, "a&&title"),
+          poster: Host.html.pd(card, "img&&data-original", HOST),
+          remark: Host.html.pdfh(card, ".module-item-note&&Text"),
+        })),
+      };
+    },
+
+    async category({ categoryId, page }) {
+      const r = await Host.http.get(`${HOST}/vodtype/${encodeURIComponent(categoryId)}-${Number(page || 1)}.html`);
+      const items = Host.html.pdfa(r.bodyText, ".module-item").map((card) => ({
+        vodId: Host.html.pdfh(card, "a&&href"),
+        title: Host.html.pdfh(card, "a&&title"),
+        poster: Host.html.pd(card, "img&&data-original", HOST),
+      }));
+      return { items, page: Number(page || 1), hasMore: items.length >= 16 };
+    },
+
+    async search({ keyword, page }) {
+      const r = await Host.http.get(HOST + "/vodsearch/-------------.html", {
+        params: { wd: String(keyword || ""), page: String(page || 1) },
+      });
+      const items = Host.html.pdfa(r.bodyText, ".module-search-item").map((c) => ({
+        vodId: Host.html.pdfh(c, "a&&href"),
+        title: Host.html.pdfh(c, "h3&&Text"),
+        poster: Host.html.pd(c, "img&&data-original", HOST),
+      }));
+      return { items, page: Number(page || 1), hasMore: false };
+    },
+
+    async detail({ vodId }) {
+      const r = await Host.http.get(Host.text.resolveUrl(HOST, vodId));
+      const cipher = Host.text.between(r.bodyText, 'var raw_urls="', '";') || "";
+      const plainUrls = Host.crypto.aesDecrypt({
+        data: cipher,
+        dataEncoding: "base64",
+        key: "1234567890123456",
+        iv: "6543210987654321",
+        mode: "cbc",
+        padding: "pkcs7",
+        outputEncoding: "utf8",
+      });
+      const playFrom = Host.html.selectTexts(r.bodyText, ".module-tab-item span").join("$$$");
+      return {
+        vodId,
+        title: Host.html.pdfh(r.bodyText, "h1&&Text"),
+        synopsis: Host.html.pdfh(r.bodyText, ".show-desc&&Text"),
+        sources: Host.text.parseDelimitedSources(playFrom, plainUrls),
+      };
+    },
+
+    async play({ playData }) {
+      const html = (await Host.http.get(Host.text.resolveUrl(HOST, playData))).bodyText;
+      const player = JSON.parse(Host.text.extractJson(html, "var player_aaaa=") || "{}");
+      return {
+        streams: [{ label: "Default", url: player.url, headers: { Referer: HOST + "/" } }],
+      };
+    },
   };
-}
+})();
 ```
 
 ### 1.5 Java / `.jar` Spider (`csp_*` TVBox JAR) -> `cms` / `t4` / `script_js`
@@ -52,6 +130,24 @@ LiveDeck does **not** execute JVM bytecode or Android `.jar` spiders:
    - `Jsoup` -> `Host.html.selectAll` / `selectText` / `selectAttr` (or `pdfa`/`pdfh`/`pd`)
    - `javax.crypto.Cipher` / `MessageDigest` -> `Host.crypto.aesDecrypt` / `rsaPublicDecrypt` / `md5` / `hmac`
 
+```js
+// Decompiled Java Spider (`OkHttp` + `Jsoup` + AES) -> LiveDeck `LiveDeckVod.play()`
+async play({ playData, config }) {
+  const res = await Host.http.get(config.apiHost + "/api/play", {
+    params: { id: playData },
+    headers: { "X-Client": "android", "User-Agent": "okhttp/4.12.0" },
+    timeout: 10
+  });
+  const enc = res.json().data;
+  const playUrl = Host.crypto.aesDecrypt({
+    data: enc, dataEncoding: "base64",
+    key: config.aesKey, iv: config.aesIv,
+    mode: "cbc", padding: "pkcs7", outputEncoding: "utf8"
+  });
+  return { streams: [{ label: "Default", url: playUrl }] };
+}
+```
+
 ---
 
 ## 2. `drpy` / `drpy2` Rule Object -> `script_js` or `cms`
@@ -63,6 +159,22 @@ LiveDeck does **not** execute JVM bytecode or Android `.jar` spiders:
 | `pdfh(html, ".a&&href")` / `pdfa(html, ".item")` / `pd(...)` | Built-in! Use `Host.html.pdfh`, `Host.html.pdfa`, `Host.html.pd` directly |
 | `HOST` + `headers` | Pass via `item.config` and `item.network.headers` |
 | `sniffer: 1` / `parse_url` | Return `{ url, parse: 1 }` and register `resolvers[]` in manifest |
+
+```js
+// Original drpy rule: '.stui-vodlist li;a&&title;a&&data-original;.pic-text&&Text;a&&href'
+async function home() {
+  const html = (await Host.http.get("https://drpy.example.com/")).bodyText;
+  return {
+    categories: [{ id: "1", name: "Movies" }, { id: "2", name: "Series" }],
+    featured: Host.html.pdfa(html, ".stui-vodlist li").map((row) => ({
+      title: Host.html.pdfh(row, "a&&title"),
+      poster: Host.html.pd(row, "a&&data-original", "https://drpy.example.com"),
+      remark: Host.html.pdfh(row, ".pic-text&&Text"),
+      vodId: Host.html.pdfh(row, "a&&href"),
+    })),
+  };
+}
+```
 
 ---
 
@@ -77,6 +189,43 @@ LiveDeck does **not** execute JVM bytecode or Android `.jar` spiders:
 | `parses[]` (WebView / JSON sniffers) | Root `resolvers[]` + link via `item.vod.resolverIds` |
 | `ads` host list / `#EXT-X-DISCONTINUITY` rules | Root `adRules[]` (`hosts`, `stripDiscontinuity`, `segmentUrlRegex`, `maxSuspectSegmentSec`) |
 | `lives[]` M3U/M3U8 URLs | `item.driver = "playlist"`, `item.capabilities = ["live"]`, `item.source.url` |
+
+```json
+{
+  "$schema": "https://livedeck-app.github.io/schemas/livedeck.manifest.v1.schema.json",
+  "schema": "livedeck.manifest/v1",
+  "id": "tvbox-migrated-pack",
+  "name": "Migrated TVBox Pack",
+  "adRules": [
+    { "id": "strip-ads", "hosts": ["ad.example.net"], "stripDiscontinuity": true, "maxSuspectSegmentSec": 6.5 }
+  ],
+  "items": [
+    {
+      "id": "cms-1",
+      "name": "MacCMS Site",
+      "driver": "cms",
+      "capabilities": ["vod"],
+      "source": { "url": "https://cms.example.com/api.php/provide/vod/" },
+      "vod": { "searchable": true, "quickSearch": true, "filterable": true, "adRuleIds": ["strip-ads"] }
+    },
+    {
+      "id": "t4-1",
+      "name": "Remote T4",
+      "driver": "t4",
+      "capabilities": ["vod"],
+      "source": { "url": "https://t4.example.com/vod" },
+      "vod": { "searchable": true, "filterable": true }
+    },
+    {
+      "id": "iptv-1",
+      "name": "Live TV",
+      "driver": "playlist",
+      "capabilities": ["live"],
+      "source": { "url": "https://tv.example.com/channels.m3u", "format": "auto" }
+    }
+  ]
+}
+```
 
 ---
 

@@ -557,5 +557,9 @@ globalThis.LiveDeckVod = {
 
 开发或排查插件问题时，无需开启额外开关：插件脚本里的 `console.log / info / warn / error / debug`、未捕获的异常与调用栈，以及 `Host.http` 超时或 `>= 400` 错误，都会统一写入单文件日志 `<data_dir>/cache/diagnostic.log`。
 
-- 每次启动 LiveDeck 会**自动覆写**该文件，单次运行硬上限 **10 MB**；
-- 在客户端 **设置 → 通用 → 缓存与存储** 中可一键 **打开 / 复制** 日志路径，执行 **清理缓存** 时也会一并清除。
+- 每次启动 LiveDeck 会**自动覆写**该文件，单次运行硬上限 **10 MiB**；
+- 在客户端 **设置 → 通用 → 缓存与存储** 中可一键 **打开 / 复制** 日志路径，执行 **清理缓存** 时也会一并清除；
+- 各平台默认路径（`<data_dir>/cache/diagnostic.log`）：
+  - **Windows**：`%LOCALAPPDATA%\LiveDeck\cache\diagnostic.log`
+  - **macOS / Linux**：`$XDG_DATA_HOME/livedeck/cache/diagnostic.log`（未设置 `XDG_DATA_HOME` 时为 `~/.livedeck/cache/diagnostic.log`）
+  - **Android**：`<App filesDir>/livedeck/cache/diagnostic.log`（通常为 `/data/user/0/<包名>/files/livedeck/cache/diagnostic.log`）

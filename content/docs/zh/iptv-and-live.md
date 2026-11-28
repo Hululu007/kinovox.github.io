@@ -353,7 +353,7 @@ sha256sum ../example-live-1.0.5.zip
 # Get-FileHash ../example-live-1.0.5.zip -Algorithm SHA256
 ```
 
-- **调试排障**：脚本里的 `console.log / warn / error`、未捕获异常堆栈以及 `Host.http` >= 400 失败都会实时写入 `<data_dir>/cache/diagnostic.log`（单文件上限 **10 MB**，每次重启自动覆盖，可在 **设置 → 通用 → 缓存与存储** 一键打开或清理）。
+- **调试排障**：脚本里的 `console.log / warn / error`、未捕获异常堆栈以及 `Host.http` >= 400 失败都会实时写入 `<data_dir>/cache/diagnostic.log`（单文件上限 **10 MiB**，每次重启自动覆盖，可在 **设置 → 通用 → 缓存与存储** 一键打开或清理；默认路径为 Windows `%LOCALAPPDATA%\LiveDeck\cache\diagnostic.log`、macOS/Linux `~/.livedeck/cache/diagnostic.log` 或 `$XDG_DATA_HOME/livedeck/cache/diagnostic.log`、Android `<filesDir>/livedeck/cache/diagnostic.log`）。
 
 ---
 

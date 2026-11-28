@@ -40,9 +40,11 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 | Task Scope | Load Reference / Asset |
 | :--- | :--- |
 | Full `livedeck.manifest/v1` spec, inheritance, `mirrors`, `includes`, `resolvers`, `adRules`, `configSchema`, `playback`, `nsfw`, errors | [references/manifest-v1.md](references/manifest-v1.md) & [assets/livedeck.manifest.v1.schema.json](assets/livedeck.manifest.v1.schema.json) |
-| Writing VOD & Cloud-Drive extensions (`script_js`, `cms`, `t4`, `cloud:quark`), `LiveDeckVod` methods, & runnable examples | [references/vod-scripting-and-examples.md](references/vod-scripting-and-examples.md) |
-| Writing Live extensions (`angellive_zip`, `plugin_repo`), 9 `LiveParsePlugin` methods, `authMode` / `Host.session`, & runnable Live bundle | [references/live-angellive.md](references/live-angellive.md) |
+| Writing VOD extensions (`script_js`, `cms`, `t4`), `LiveDeckVod` methods, `livedeck-proxy://`, DASH/skip, & runnable examples | [references/vod-scripting-and-examples.md](references/vod-scripting-and-examples.md) |
+| Writing Cloud-Drive VOD & share-site plugins (`Host.cloud`, 8 `cloud:*` slots, `relay: "always"`, `registerProvider`) | [references/cloud-drive.md](references/cloud-drive.md) |
+| Writing Live extensions (`angellive_zip`, `plugin_repo`, live `script_js`), 9 `LiveParsePlugin` methods, `authMode` / `Host.session` | [references/live-angellive.md](references/live-angellive.md) |
 | Configuring VOD `danmu_api` / custom JS danmaku & Live WebSocket `plugin_js_v1` danmaku decoders | [references/danmaku.md](references/danmaku.md) |
 | Authoring M3U/M3U8 IPTV playlists (`#EXTVLCOPT`, `#KODIPROP`, `$remark`, `GB18030`, manifest `playlist`) | [references/iptv-playlist.md](references/iptv-playlist.md) |
-| Complete QuickJS globals, runtime limits, `Host.*` module API signatures & TypeScript definitions | [references/host-sdk.md](references/host-sdk.md) & [assets/livedeck-sdk.d.ts](assets/livedeck-sdk.d.ts) |
-| Porting from Python Spider, `drpy`/`drpy2`, MacCMS, T4, AngelLive, SimpleLive, or `danmu_api` | [references/migration-cheatsheet.md](references/migration-cheatsheet.md) |
+| Complete QuickJS globals, runtime limits, `Host.*` APIs, return shapes & TypeScript definitions | [references/host-sdk.md](references/host-sdk.md) & [assets/livedeck-sdk.d.ts](assets/livedeck-sdk.d.ts) |
+| Debugging (`diagnostic.log` OS paths), all 12 `VodErrorCode` fixes, local mock SSRF testing & ZIP/SHA-256 packaging | [references/debugging-and-packaging.md](references/debugging-and-packaging.md) |
+| Porting from Python Spider, Java/JAR (`csp_*`), `drpy`/`drpy2`, MacCMS, T4, AngelLive, SimpleLive, or `danmu_api` | [references/migration-cheatsheet.md](references/migration-cheatsheet.md) |

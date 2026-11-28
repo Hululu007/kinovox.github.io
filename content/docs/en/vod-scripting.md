@@ -320,4 +320,8 @@ Cloud-drive plugins run on the exact same `driver: "script_js"` + `LiveDeckVod` 
 
 ## 10. Debugging with Diagnostic Log
 
-`console.log / warn / error`, unhandled JS stack traces, and HTTP errors (`>= 400` or timeouts) are written automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MB** cap, overwritten on every launch, openable or clearable under **Settings → Cache & Storage**).
+`console.log / warn / error`, unhandled JS stack traces, and HTTP errors (`>= 400` or timeouts) are written automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MiB** cap, overwritten on every launch, openable or clearable under **Settings → General → Cache & Storage**):
+
+- **Windows**: `%LOCALAPPDATA%\LiveDeck\cache\diagnostic.log`
+- **macOS / Linux**: `$XDG_DATA_HOME/livedeck/cache/diagnostic.log` (or `~/.livedeck/cache/diagnostic.log` when `XDG_DATA_HOME` is unset)
+- **Android**: `<app filesDir>/livedeck/cache/diagnostic.log` (typically `/data/user/0/<package>/files/livedeck/cache/diagnostic.log`)

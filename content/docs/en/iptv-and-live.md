@@ -322,7 +322,7 @@ zip -r ../example-live-1.0.5.zip manifest.json index.js danmaku.js assets/icon.p
 sha256sum ../example-live-1.0.5.zip
 ```
 
-All `console.log / warn / error` calls, JS stack traces, and failed HTTP calls (`>= 400`) write directly to `<data_dir>/cache/diagnostic.log` (single-file **10 MB** cap, overwritten on every app launch, openable/clearable in **Settings → Cache & Storage**).
+All `console.log / warn / error` calls, JS stack traces, and failed HTTP calls (`>= 400`) write directly to `<data_dir>/cache/diagnostic.log` (single-file **10 MiB** cap, overwritten on every app launch, openable/clearable in **Settings → General → Cache & Storage**; default path: Windows `%LOCALAPPDATA%\LiveDeck\cache\diagnostic.log`, macOS/Linux `~/.livedeck/cache/diagnostic.log` or `$XDG_DATA_HOME/livedeck/cache/diagnostic.log`, Android `<filesDir>/livedeck/cache/diagnostic.log`).
 
 ---
 

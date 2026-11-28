@@ -14,7 +14,7 @@ LiveDeck embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and nat
 | Module Loading (`require`) | Synchronous CommonJS `require("./mod.js")`, jailed inside package root (`<= 4 MB` `.js`/`.json` only) |
 | Cache (`Host.cache`) | Max **256** keys · **8 MB** aggregate value budget (process-memory TTL LRU) |
 | Globals | `window === self === globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, `require` |
-| Diagnostic Logging | `console.log / info / warn / error / debug` + uncaught JS stack traces -> `<data_dir>/cache/diagnostic.log` (`1024 B` INFO / `4096 B` WARN+ERROR, **10 MB** file cap, overwritten on launch) |
+| Diagnostic Logging | `console.log / info / warn / error / debug` + uncaught JS stack traces + HTTP `>= 400` -> `<data_dir>/cache/diagnostic.log` (`1024 B` INFO / `4096 B` WARN+ERROR, **10 MiB** file cap, overwritten on launch; see [debugging-and-packaging.md](debugging-and-packaging.md)) |
 
 ## AngelLive Baseline vs. LiveDeck Extensions
 
@@ -76,14 +76,35 @@ DOM snapshots return `{ tag, text, html, attrs }`:
 
 ---
 
-## 5. `Host.text`, `Host.cache`, `Host.storage`, `Host.session`, `Host.time`, `Host.runtime`, `Host.ws`, Errors
+## 5. `Host.text`, `Host.cache`, `Host.storage`, `Host.session`, `Host.time`, `Host.runtime`, `Host.ws`
 
 - **`Host.text`**: `extractJson(html, prefix?)`, `between(str, left, right)`, `resolveUrl(base, rel)`, `s2t(str)`, `t2s(str)`, `htmlUnescape(str)`, `stripHtml(html)`, `parseDelimitedSources(playFrom, playUrl)`
 - **`Host.cache`** (in-memory, 256 keys / 8 MB): `get(key)`, `set(key, value, ttlSec = 300)`, `del(key)`
 - **`Host.storage`** (requires `"storage"`): `get(key)`, `set(key, value)`, `del(key)`, `keys()` (per-plugin persistent disk JSON KV)
 - **`Host.session`** (requires `"auth:session"`): `getCookieHeader(platformId?)`, `setCookieHeader(platformId, cookieHeader)`, `seedTransactionCookies(txId, cookies, scope?)`
-- **`Host.cloud`** (also via `Host.runtime.loadBuiltinScript("cloud" | "cloud:quark" | "cloud:uc")`): `extractShares(text)` (7 cloud providers), `resolveShareSources(sharesOrText, opts?)`, `playShare(playData, opts?)`, `isLoggedIn(provider?)`, `listProviders()`, `registerProvider(name, client)`, `quark` / `uc` clients (`isLoggedIn`, `request`, `listFolder`, `listFoldersBatch`, `searchFiles`, `playFile`, `resolveShares`, `playShare`), and `isVideoFile` / `isSubtitleFile` / `formatBytes` / `matchSubtitles`
 - **`Host.time`**: `nowMillis()`, `sleep(ms)`
-- **`Host.runtime`**: `inflateZlib(bytesOrBase64)`, `inflateGzip(bytesOrBase64)`, `decompressGzip(bytesOrBase64)`, `loadBuiltinScript(name)`
+- **`Host.runtime`**: `inflateZlib(bytesOrBase64)`, `inflateGzip(bytesOrBase64)`, `decompressGzip(bytesOrBase64)`, `loadBuiltinScript(name)` (`"cloud"`, `"cloud:quark"`, `"cloud:uc"`)
 - **`Host.ws`**: `open({ url, headers? }) -> Promise<{ id, onMessage, send, close }>`
-- **Errors**: `throw Host.makeError(code, msg, context?)` or `Host.raise(code, msg, context?)`
+
+---
+
+## 6. `Host.cloud` (Cloud Drives & Share Resolvers)
+
+Automatically widens default `home`/`detail`/`play` timeout to **20s** and enables concurrent chunk relay for items declaring `auth.slots: ["cloud:*"]` (full API + 3 runnable examples in [cloud-drive.md](cloud-drive.md)):
+
+- **Share parsing & playback**: `extractShares(text)`, `await resolveShareSources(sharesOrText, opts?)`, `await playShare(playData, opts?)`
+- **Provider registry & utilities**: `isLoggedIn(provider?)`, `listProviders()`, `registerProvider(name, client)`, `isVideoFile(file)`, `isSubtitleFile(file)`, `formatBytes(n)`, `matchSubtitles(baseName, subFiles, maxFolderWide?)`
+- **Built-in clients**: `Host.cloud.quark`, `Host.cloud.uc` (`isLoggedIn`, `request`, `listFolder`, `listFoldersBatch`, `searchFiles`, `playFile`, `resolveShares`, `playShare`)
+
+---
+
+## 7. Core VOD Return Shapes & Error Handling
+
+- **`play()` (`SdkMediaPlayResult`)**:
+  - `streams`: `[{ label, quality?, codec?, url?, videoUrl?, audioUrl?, headers?, userAgent?, relay?: "auto"|"always"|"off", ttlSec?, expiresAt? }]` (use `videoUrl` + `audioUrl` for DASH; return `renewable: true` at result root for expirable cloud/signed links)
+  - `subtitles`: `[{ label, lang?, format?: "srt"|"ass"|"vtt", url?, body?, headers? }]`
+  - `audioTracks`: `[{ label, lang?, url, headers? }]`
+  - `skip`: `{ intro?: [startSec, endSec], outro?: [startSec, endSec], segments?: [{ start, end, kind }] }`
+  - `danmakuTracks`: `[{ label, format?: "auto"|"bilibili_xml"|"dandanplay_json"|"dplayer_json", url?, headers?, comments? }]`
+- **`proxy()` (`SdkProxyResponse`)**: `{ status?, contentType?, headers?, body?, bodyBase64?, bodyBytes?, upstreamUrl?, stripImageHeader?: boolean }`
+- **Errors**: `throw Host.makeError(code, msg, context?)` or `Host.raise(code, msg, context?)` (see full 12-code `VodErrorCode` table in [debugging-and-packaging.md](debugging-and-packaging.md) and exact types in [assets/livedeck-sdk.d.ts](../assets/livedeck-sdk.d.ts))
