@@ -16,6 +16,10 @@ Traditional cross-platform media apps suffer from WebView/browser rasterization 
 - **Sandboxed QuickJS Engine**: Static ES2023 runtime (`rquickjs`) with a strict `32 MB` heap cap, `512 KB` stack limit, SSRF guard, and native Rust bridges for HTTP, CSS/XPath/drpy scraping, cryptography, codecs, and storage.
 - **Deterministic Local HTTP Relay**: Injects upstream `Referer`/`User-Agent`/`Cookie` headers, strips fake PNG headers from MPEG-TS segments, and filters HLS M3U8 ad breaks cleanly.
 
+## Why a Unified Enhanced JS Source Model
+
+LiveDeck centers on a **unified, enhanced QuickJS source model** (alongside declarative `cms`, `t4`, `playlist`, and `http_api`) instead of layering fragmented legacy TVBox formats. Because clients implement `.jar`, Python, and custom rule dialects inconsistently, importing legacy configs often leads to confusing failures; with consistent native `Host.*` bridges, existing Python, `.jar`, and `drpy` sources can be ported cleanly to run reliably across every platform.
+
 ## Orthogonal Protocol: `driver` × `capabilities`
 
 `livedeck.manifest/v1` separates **how items execute (`driver`)** from **what features they expose (`capabilities`)**:

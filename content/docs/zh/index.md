@@ -16,6 +16,10 @@ LiveDeck 是一个面向 **Windows、macOS、Linux 与 Android** 的高性能开
 - **插件沙盒运行时**：内置通过 `rquickjs` 静态编译的 QuickJS ES2023 引擎，每个插件拥有独立的 `32 MB` 堆上限与 `512 KB` 栈上限，并通过 Rust 原生桥接完成 HTTP、CSS/XPath 解析、加密解密与编码转换。
 - **确定性本地中继（Relay）**：内置本地 HTTP 代理中继服务，负责注入受限制流的 `Referer`/`User-Agent`/`Cookie`、剥离伪装图片头部的 TS 切片，以及按规则净化 HLS M3U8 中的广告插播切片。
 
+## 为什么以统一增强 JS 源为核心
+
+LiveDeck 以**统一的增强 QuickJS 源**为核心（配合声明式 `cms` / `t4` / `playlist` / `http_api`），避免直接叠加传统 TVBox 的多套兼容格式。不同软件对 `.jar`、Python 及非标规则的支持程度不一，导入后容易因实现差异让用户困惑；基于统一的增强 `Host.*` 能力，现有 Python / `.jar` / `drpy` 源可快速移植，做到一份规范全端一致运行。
+
 ## 核心正交模型：`driver` × `capabilities`
 
 LiveDeck 的统一扩展协议 **`livedeck.manifest/v1`** 将「如何执行代码（`driver`）」与「向应用提供哪些能力（`capabilities`）」彻底正交解耦：
