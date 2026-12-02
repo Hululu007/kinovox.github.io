@@ -3,11 +3,11 @@ title: Cloud-Drive Sources (Personal Drive & Pan VOD Sites)
 description: Author Quark/UC personal-drive browsers and multi-provider cloud VOD share-link plugins using standard script_js, Host.cloud, and automatic chunked Range relay.
 ---
 
-KinoDeck **personal cloud-drive browsers** and **cloud VOD share-link sites** use the exact same `driver: "script_js"` and `KinoDeckVod` plugin contract — no new driver or `apiVersion` bump (`apiVersion` remains `1`).
+Kinovox **personal cloud-drive browsers** and **cloud VOD share-link sites** use the exact same `driver: "script_js"` and `KinovoxVod` plugin contract — no new driver or `apiVersion` bump (`apiVersion` remains `1`).
 
 The built-in **[`Host.cloud`](/docs/js-sdk/)** SDK (also exposed via `Host.runtime.loadBuiltinScript("cloud")`) provides high-level Quark & UC helpers, and declaring any `cloud:*` slot in `manifest.json` automatically enables two host-side optimizations:
 1. **Relaxed 20s Default Timeout**: Items with `cloud:*` in `auth.slots` automatically get **20,000 ms** default execution timeout on `home`, `detail`, and `play` (configurable up to `30,000 ms` via `network.timeoutMs`).
-2. **Automatic Bounded Parallel Range Relay**: Non-HLS streams from `cloud:*` sources automatically route through KinoDeck's local `VodRelayServer` unless `relay: "off"` is set, splitting open-ended `Range: bytes=X-` requests into a 1 MiB first chunk + 4 concurrent 2 MiB prefetch workers to bypass CDN single-stream throttling.
+2. **Automatic Bounded Parallel Range Relay**: Non-HLS streams from `cloud:*` sources automatically route through Kinovox's local `VodRelayServer` unless `relay: "off"` is set, splitting open-ended `Range: bytes=X-` requests into a 1 MiB first chunk + 4 concurrent 2 MiB prefetch workers to bypass CDN single-stream throttling.
 
 ---
 
@@ -19,8 +19,8 @@ Configure users' cloud credentials in **Settings → Accounts → Cloud Drives**
 
 ```json
 {
-  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
-  "schema": "kinodeck.manifest/v1",
+  "$schema": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json",
+  "schema": "kinovox.manifest/v1",
   "id": "cloud-sources-starter",
   "name": "Cloud VOD Examples",
   "items": [
@@ -57,12 +57,12 @@ Configure users' cloud credentials in **Settings → Accounts → Cloud Drives**
 Supports browsing multi-level folder hierarchies, keyword search via `quark.searchFiles()`, matching `.srt/.ass` subtitles via `cloud.matchSubtitles()`, and returning direct + transcoded streams (`renewable: true`):
 
 ```js
-/// <reference path="../sdk/kinodeck-sdk.d.ts" />
+/// <reference path="../sdk/kinovox-sdk.d.ts" />
 
 (function () {
   const cloud = Host.cloud;
   const quark = cloud.quark;
-  const IGNORED_FOLDERS = { _KinoDeck_Temp: true };
+  const IGNORED_FOLDERS = { _Kinovox_Temp: true };
 
   function isIgnoredFolder(file) {
     if (!file || file.file) return false;
@@ -95,7 +95,7 @@ Supports browsing multi-level folder hierarchies, keyword search via `quark.sear
     });
   }
 
-  globalThis.KinoDeckVod = {
+  globalThis.KinovoxVod = {
     async home() {
       const { list } = await quark.listFolder("0", 1, 100);
       const rootDirs = [];
@@ -201,7 +201,7 @@ Scrape site listings/search and hand the detail HTML or share URLs straight to `
 
 ```js
 // Example 2: HTML Pan VOD site (e.g. duoduo_pan.js, ouge_pan.js, huban_pan.js)
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   async home() { /* fetch site "/" -> { categories, featured } */ },
   async category({ categoryId, page }) { /* parse cards -> { items, page, hasMore } */ },
   async search({ keyword, page }) { /* parse search cards -> { items, page, hasMore } */ },
@@ -221,7 +221,7 @@ globalThis.KinoDeckVod = {
 };
 
 // Example 3: JSON API Pan VOD site (e.g. quark4k_pan.js, aipan_pan.js)
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   async home() { /* fetch JSON discussions -> { categories, featured } */ },
   async category({ categoryId, page }) { /* fetch paginated JSON */ },
   async search({ keyword, page }) { /* fetch search JSON */ },

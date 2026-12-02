@@ -1,12 +1,12 @@
 ---
 title: 点播源与网盘源开发实战（9 大完整范式）
-description: 手把手编写 kinodeck.manifest/v1 与 QuickJS script_js 点播/网盘插件：CMS/T4、HTML 筛选、AES/HMAC 签名、DASH+字幕+弹幕、多模块 ZIP 代理、并发探测+Next.js、RSA+GB18030+简繁、配置项与流链接续签、夸克个人目录与网盘影视站。
+description: 手把手编写 kinovox.manifest/v1 与 QuickJS script_js 点播/网盘插件：CMS/T4、HTML 筛选、AES/HMAC 签名、DASH+字幕+弹幕、多模块 ZIP 代理、并发探测+Next.js、RSA+GB18030+简繁、配置项与流链接续签、夸克个人目录与网盘影视站。
 ---
 
-本章从最简单的声明式配置到复杂加密逆向与网盘解析，覆盖 **9 种最实战的 KinoDeck 点播/网盘源写法**，全部代码均可直接复制改造使用。
+本章从最简单的声明式配置到复杂加密逆向与网盘解析，覆盖 **9 种最实战的 Kinovox 点播/网盘源写法**，全部代码均可直接复制改造使用。
 
 > [!TIP]
-> 在 `.js` 顶部添加 `/// <reference path="../sdk/kinodeck-sdk.d.ts" />`（[下载类型文件](/sdk/kinodeck-sdk.d.ts)），即可在 VS Code 等编辑器里获得 `Host.*` 全部参数、返回值和 `KinoDeckVod` 接口的完整智能提示。如果你使用 Claude Code / Codex / Antigravity 等 AI 助手，也可以直接安装 [官方 AI Skill](/docs/ai-skill/) 辅助编写。
+> 在 `.js` 顶部添加 `/// <reference path="../sdk/kinovox-sdk.d.ts" />`（[下载类型文件](/sdk/kinovox-sdk.d.ts)），即可在 VS Code 等编辑器里获得 `Host.*` 全部参数、返回值和 `KinovoxVod` 接口的完整智能提示。如果你使用 Claude Code / Codex / Antigravity 等 AI 助手，也可以直接安装 [官方 AI Skill](/docs/ai-skill/) 辅助编写。
 
 ---
 
@@ -16,8 +16,8 @@ description: 手把手编写 kinodeck.manifest/v1 与 QuickJS script_js 点播/�
 
 ```json
 {
-  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
-  "schema": "kinodeck.manifest/v1",
+  "$schema": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json",
+  "schema": "kinovox.manifest/v1",
   "id": "cms-t4-starter",
   "name": "免代码影视订阅",
   "adRules": [
@@ -68,7 +68,7 @@ description: 手把手编写 kinodeck.manifest/v1 与 QuickJS script_js 点播/�
 使用 `Host.html.pdfa` / `pdfh` / `pd`、`Host.text.extractJson` 与 `Host.text.parseDelimitedSources`，几十行即可完成全功能影视网站抓取：
 
 ```js
-/// <reference path="../sdk/kinodeck-sdk.d.ts" />
+/// <reference path="../sdk/kinovox-sdk.d.ts" />
 (function () {
   const BASE = "https://vod.example.com";
 
@@ -93,7 +93,7 @@ description: 手把手编写 kinodeck.manifest/v1 与 QuickJS script_js 点播/�
     }));
   }
 
-  globalThis.KinoDeckVod = {
+  globalThis.KinovoxVod = {
     async home({ config }) {
       const html = await fetchHtml("/");
       const yearFilter = {
@@ -218,7 +218,7 @@ async function play({ playData }) {
         codec: "hevc",
         videoUrl: "https://cdn.example.com/video_4k.m4s",
         audioUrl: "https://cdn.example.com/audio_flac.m4s",
-        headers: { Referer: "https://www.example.com/", "User-Agent": "KinoDeck/1.0" }
+        headers: { Referer: "https://www.example.com/", "User-Agent": "Kinovox/1.0" }
       },
       {
         label: "1080P MP4 备用",
@@ -247,13 +247,13 @@ async function play({ playData }) {
 
 ---
 
-## 范式 5：多模块 `.zip` 与 `kinodeck-proxy://` 剥离伪装图片切片头
+## 范式 5：多模块 `.zip` 与 `kinovox-proxy://` 剥离伪装图片切片头
 
-当脚本较复杂需要拆分多个文件与 JSON 码表时，打包成 `.zip` 并在包内使用相对 `require("./...")`；如果遇到把 TS 切片伪装在 `.png`/`.jpg` 头部之后的防盗链流，可让 `play()` 返回 **`kinodeck-proxy://`** URL 并在 `proxy()` 中设置 `stripImageHeader: true`：
+当脚本较复杂需要拆分多个文件与 JSON 码表时，打包成 `.zip` 并在包内使用相对 `require("./...")`；如果遇到把 TS 切片伪装在 `.png`/`.jpg` 头部之后的防盗链流，可让 `play()` 返回 **`kinovox-proxy://`** URL 并在 `proxy()` 中设置 `stripImageHeader: true`：
 
 ```text
 multi-mod.zip
-├── index.js        # 入口（globalThis.KinoDeckVod）
+├── index.js        # 入口（globalThis.KinovoxVod）
 ├── meta.json       # 静态配置文件
 └── lib/
     └── sign.js     # module.exports = { ... }
@@ -263,11 +263,11 @@ multi-mod.zip
 // index.js
 const meta = require("./meta.json");
 
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   // home / category / search / detail...
   async play({ playData }) {
     return {
-      streams: [{ label: "代理净化线", url: "kinodeck-proxy://hls.m3u8?id=" + playData }]
+      streams: [{ label: "代理净化线", url: "kinovox-proxy://hls.m3u8?id=" + playData }]
     };
   },
 
@@ -276,7 +276,7 @@ globalThis.KinoDeckVod = {
       return {
         status: 200,
         contentType: "application/vnd.apple.mpegurl",
-        body: `#EXTM3U\n#EXTINF:5.0,\nkinodeck-proxy://seg.ts?id=${params.id}\n`
+        body: `#EXTM3U\n#EXTINF:5.0,\nkinovox-proxy://seg.ts?id=${params.id}\n`
       };
     }
     return {
@@ -386,7 +386,7 @@ async function searchAndDecode({ keyword }) {
 需要用户填写自建域名/Token，或者遇到需要原生 WebView 嗅探的加密播放页，以及播放直链带有短时效签名的场景：
 
 ```js
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   async home({ config }) {
     // 优先读取清单 configSchema 中用户保存的镜像站，其次读取持久化 Host.storage
     const customHost = (config && config.customHost) || Host.storage.get("last_mirror") || "https://vod.example.com";
@@ -423,7 +423,7 @@ globalThis.KinoDeckVod = {
 
 ## 范式 9：网盘个人目录与网盘影视站（内置 `Host.cloud` + `auth.slots` + `relay: "always"`）
 
-网盘源复用**完全相同**的 `driver: "script_js"` 与 `KinoDeckVod` 接口，宿主已经内置了 **`Host.cloud`**（也可通过 `Host.runtime.loadBuiltinScript("cloud")` 获取），封装了夸克 / UC 的认证注入、`__puus` 自动续签、`Host.http.batch` 目录扫描、`_KinoDeck_Temp` 转存清理、原画直连 + 转码回退和字幕关联；同时对声明了 `cloud:*` 槽位的源，`home` / `detail` / `play` 默认超时自动放宽到 **20 秒**（最高可配到 30 秒）。
+网盘源复用**完全相同**的 `driver: "script_js"` 与 `KinovoxVod` 接口，宿主已经内置了 **`Host.cloud`**（也可通过 `Host.runtime.loadBuiltinScript("cloud")` 获取），封装了夸克 / UC 的认证注入、`__puus` 自动续签、`Host.http.batch` 目录扫描、`_Kinovox_Temp` 转存清理、原画直连 + 转码回退和字幕关联；同时对声明了 `cloud:*` 槽位的源，`home` / `detail` / `play` 默认超时自动放宽到 **20 秒**（最高可配到 30 秒）。
 
 `manifest.json` 只需补齐 4 个关键字段：
 1. `"auth": { "mode": "cookie", "methods": ["cookie"], "slots": ["cloud:quark", "cloud:uc"] }`（个人目录按需填对应槽位；网盘影视站可同时挂多网盘槽位）；
@@ -448,12 +448,12 @@ globalThis.KinoDeckVod = {
 ### 示例 9A：夸克网盘个人目录（`Host.cloud.quark`）
 
 ```js
-/// <reference path="../sdk/kinodeck-sdk.d.ts" />
+/// <reference path="../sdk/kinovox-sdk.d.ts" />
 (function () {
   const cloud = Host.cloud;
   const quark = cloud.quark;
 
-  globalThis.KinoDeckVod = {
+  globalThis.KinovoxVod = {
     async home() {
       const { list } = await quark.listFolder("0", 1, 100);
       const dirs = list.filter((f) => !f.file && f.file_name !== cloud.TEMP_DIR_NAME);
@@ -513,7 +513,7 @@ globalThis.KinoDeckVod = {
 
 ```js
 // 9B. HTML 网页网盘站示例（如 多多网盘、欧歌网盘、虎斑网盘）
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   async home() { /* fetchSite("/") + parseCards(...) */ },
   async category({ categoryId, page }) { /* fetchSite(...) */ },
   async search({ keyword, page }) { /* fetchSite(...) */ },
@@ -524,12 +524,12 @@ globalThis.KinoDeckVod = {
     return { vodId, title, sources };
   },
   async play({ playData }) {
-    return await Host.cloud.playShare(playData); // 自动转存到 _KinoDeck_Temp 并返回直连+转码流
+    return await Host.cloud.playShare(playData); // 自动转存到 _Kinovox_Temp 并返回直连+转码流
   },
 };
 
 // 9C. JSON API 网盘站示例（如 夸克4K、爱盼网盘）
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   async home() {
     const payload = (await Host.http.get("https://quark4k.com/api/discussions?filter[tag]=yingshiziyuan&include=firstPost")).json();
     const featured = (payload.data || []).map((d) => ({ vodId: "disc:" + d.id, title: d.attributes.title, remark: "4K夸克" }));
@@ -549,7 +549,7 @@ globalThis.KinoDeckVod = {
 };
 ```
 
-> 完整可直接运行的 7 个社区网盘脚本（`quark_drive.js`、`duoduo_pan.js`、`ouge_pan.js`、`huban_pan.js`、`pan_4kzn.js`、`quark4k_pan.js`、`aipan_pan.js`）见 [`unifangg/kinodeck-sources`](https://github.com/unifangg/kinodeck-sources/tree/main/scripts)。
+> 完整可直接运行的 7 个社区网盘脚本（`quark_drive.js`、`duoduo_pan.js`、`ouge_pan.js`、`huban_pan.js`、`pan_4kzn.js`、`quark4k_pan.js`、`aipan_pan.js`）见 [`unifangg/kinovox-sources`](https://github.com/unifangg/kinovox-sources/tree/main/scripts)。
 
 ---
 
@@ -557,9 +557,9 @@ globalThis.KinoDeckVod = {
 
 开发或排查插件问题时，无需开启额外开关：插件脚本里的 `console.log / info / warn / error / debug`、未捕获的异常与调用栈，以及 `Host.http` 超时或 `>= 400` 错误，都会统一写入单文件日志 `<data_dir>/cache/diagnostic.log`。
 
-- 每次启动 KinoDeck 会**自动覆写**该文件，单次运行硬上限 **10 MiB**；
+- 每次启动 Kinovox 会**自动覆写**该文件，单次运行硬上限 **10 MiB**；
 - 在客户端 **设置 → 通用 → 缓存与存储** 中可一键 **打开 / 复制** 日志路径，执行 **清理缓存** 时也会一并清除；
 - 各平台默认路径（`<data_dir>/cache/diagnostic.log`）：
-  - **Windows**：`%LOCALAPPDATA%\KinoDeck\cache\diagnostic.log`
-  - **macOS / Linux**：`$XDG_DATA_HOME/kinodeck/cache/diagnostic.log`（未设置 `XDG_DATA_HOME` 时为 `~/.kinodeck/cache/diagnostic.log`）
-  - **Android**：`<App filesDir>/kinodeck/cache/diagnostic.log`（通常为 `/data/user/0/<包名>/files/kinodeck/cache/diagnostic.log`）
+  - **Windows**：`%LOCALAPPDATA%\Kinovox\cache\diagnostic.log`
+  - **macOS / Linux**：`$XDG_DATA_HOME/kinovox/cache/diagnostic.log`（未设置 `XDG_DATA_HOME` 时为 `~/.kinovox/cache/diagnostic.log`）
+  - **Android**：`<App filesDir>/kinovox/cache/diagnostic.log`（通常为 `/data/user/0/<包名>/files/kinovox/cache/diagnostic.log`）

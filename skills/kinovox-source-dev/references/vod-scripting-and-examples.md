@@ -1,8 +1,8 @@
 # VOD Scripting (`script_js`, `cms`, `t4`) & Complete Runnable Examples
 
-KinoDeck VOD supports zero-code drivers (`cms`, `t4`) and full QuickJS programmable plugins (`script_js`). Attach exports to `globalThis.KinoDeckVod` (or `module.exports`). Both **synchronous and `async`/Promise** exports run inside the **8s VOD budget** (**5s** per-source during aggregated multi-source search). See [assets/kinodeck-sdk.d.ts](../assets/kinodeck-sdk.d.ts) for exact TypeScript interfaces.
+Kinovox VOD supports zero-code drivers (`cms`, `t4`) and full QuickJS programmable plugins (`script_js`). Attach exports to `globalThis.KinovoxVod` (or `module.exports`). Both **synchronous and `async`/Promise** exports run inside the **8s VOD budget** (**5s** per-source during aggregated multi-source search). See [assets/kinovox-sdk.d.ts](../assets/kinovox-sdk.d.ts) for exact TypeScript interfaces.
 
-## 1. `KinoDeckVod` Contract (Single Payload Argument)
+## 1. `KinovoxVod` Contract (Single Payload Argument)
 
 Every method receives a single payload object (including `config`, merged from `configSchema` defaults + user overrides + `item.config`):
 
@@ -13,7 +13,7 @@ Every method receives a single payload object (including `config`, merged from `
 | `search` | Recommended | `{ keyword, page, config }` | `{ items: SdkVodItem[], page, totalPages?, hasMore }` |
 | `detail` | **Required** | `{ vodId, config }` | `SdkVodDetail` (with `sources: SdkVodPlaySource[]`, or legacy `vod_play_from`/`vod_play_url`) |
 | `play` | **Required** | `{ vodId, sourceId, episodeId, playData, config }` | `SdkMediaPlayResult` (with `streams[]`, or flat `{ url, headers?, parse? }`) |
-| `proxy` | If using `kinodeck-proxy://` | `{ path, query, params, headers, config }` | `SdkProxyResponse` (`status`, `contentType`, `body` \| `bodyBase64` \| `bodyBytes` \| `upstreamUrl`, `stripImageHeader`) |
+| `proxy` | If using `kinovox-proxy://` | `{ path, query, params, headers, config }` | `SdkProxyResponse` (`status`, `contentType`, `body` \| `bodyBase64` \| `bodyBytes` \| `upstreamUrl`, `stripImageHeader`) |
 | `searchDanmaku` | Optional | `{ keyword, year?, season?, episode?, config }` | `{ matches: SdkDanmakuSearchMatch[] }` |
 | `getDanmaku` | Optional | `{ episodeId?, title?, episode?, playUrl?, config }` | `{ comments?, url?, format? }` |
 
@@ -40,8 +40,8 @@ Every method receives a single payload object (including `config`, merged from `
 
 ```json
 {
-  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
-  "schema": "kinodeck.manifest/v1",
+  "$schema": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json",
+  "schema": "kinovox.manifest/v1",
   "id": "vod.zero.code.bundle",
   "name": "Zero-Code CMS & T4 Bundle",
   "requiredPermissions": ["network:public"],
@@ -84,7 +84,7 @@ Every method receives a single payload object (including `config`, merged from `
 ## 3. Example B: HTML VOD Site + Multi-Filter + `extractJson` + `parseDelimitedSources`
 
 ```javascript
-/// <reference path="../assets/kinodeck-sdk.d.ts" />
+/// <reference path="../assets/kinovox-sdk.d.ts" />
 (function (global) {
   "use strict";
 
@@ -119,7 +119,7 @@ Every method receives a single payload object (including `config`, merged from `
     }).filter(function (x) { return x.vodId && x.title; });
   }
 
-  global.KinoDeckVod = {
+  global.KinovoxVod = {
     async home({ config }) {
       const base = baseUrl(config);
       const html = await fetchHtml(config, "/");
@@ -260,7 +260,7 @@ Every method receives a single payload object (including `config`, merged from `
     return JSON.parse(plain);
   }
 
-  global.KinoDeckVod = {
+  global.KinovoxVod = {
     async home({ config }) { return await signedCall(config, "/v1/home", {}); },
     async category({ categoryId, page, filters, config }) { return await signedCall(config, "/v1/list", { categoryId, page, filters }); },
     async search({ keyword, page, config }) { return await signedCall(config, "/v1/search", { keyword, page }); },
@@ -311,18 +311,18 @@ async play({ playData, config }) {
 
 ---
 
-## 6. Example E: Multi-File ZIP + `kinodeck-proxy://` + Fake PNG Image Header Stripping
+## 6. Example E: Multi-File ZIP + `kinovox-proxy://` + Fake PNG Image Header Stripping
 
 Bundle modules with `zip -r myvod.zip index.js meta.json lib/`, set `item.source` (`"format": "zip"`, `"entry": "index.js"`, `"apiVersion": 1` optional default `1`), and declare `"local_proxy"` + `"network:public"` in `item.requiredPermissions`:
 
 ```javascript
 const meta = require("./meta.json");
 
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   // home / category / search / detail...
   async play({ playData }) {
     return {
-      streams: [{ label: "代理净化线", url: "kinodeck-proxy://hls.m3u8?id=" + encodeURIComponent(playData) }]
+      streams: [{ label: "代理净化线", url: "kinovox-proxy://hls.m3u8?id=" + encodeURIComponent(playData) }]
     };
   },
 
@@ -331,7 +331,7 @@ globalThis.KinoDeckVod = {
       return {
         status: 200,
         contentType: "application/vnd.apple.mpegurl",
-        body: "#EXTM3U\n#EXTINF:5.0,\nkinodeck-proxy://seg.ts?id=" + encodeURIComponent(params.id) + "\n"
+        body: "#EXTM3U\n#EXTINF:5.0,\nkinovox-proxy://seg.ts?id=" + encodeURIComponent(params.id) + "\n"
       };
     }
     // Or set `upstreamUrl` + `stripImageHeader: true` for direct pass-through stripping!
@@ -410,7 +410,7 @@ async function searchLegacySite({ keyword }) {
 ## 9. Example H: User `configSchema` + `Host.storage`, Resolver Fallback (`parse: 1`) & `ttlSec` Renewal
 
 ```javascript
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   async home({ config }) {
     const customHost = (config && config.customHost) || Host.storage.get("last_mirror") || "https://vod.example.com";
     Host.storage.set("last_mirror", customHost);
@@ -434,14 +434,14 @@ globalThis.KinoDeckVod = {
 
 ## 10. Example I: Cloud-Drive Sources (`Host.cloud` for Personal Drives & Pan VOD Sites)
 
-Cloud-drive sources reuse the exact same `driver: "script_js"` and `KinoDeckVod` contract, backed by built-in **`Host.cloud`** (`Host.runtime.loadBuiltinScript("cloud")`).
+Cloud-drive sources reuse the exact same `driver: "script_js"` and `KinovoxVod` contract, backed by built-in **`Host.cloud`** (`Host.runtime.loadBuiltinScript("cloud")`).
 - Manifest requirements: `"auth": { "mode": "cookie", "methods": ["cookie"], "slots": ["cloud:quark", "cloud:uc"] }`, `"requiredPermissions": ["network:public", "auth:session", "local_proxy", "storage"]`, `"playback": { "relay": "always" }`.
 - Host automatically grants `cloud:*` items a **20s** default timeout (`home`/`detail`/`play`) and **automatic 4-worker bounded Range relay** for non-HLS streams unless `relay: "off"`.
 
 ### I-1. Personal Drive (`quark_drive.js` pattern)
 
 ```js
-/// <reference path="../sdk/kinodeck-sdk.d.ts" />
+/// <reference path="../sdk/kinovox-sdk.d.ts" />
 (function () {
   const cloud = Host.cloud;
   const quark = cloud.quark;
@@ -453,7 +453,7 @@ Cloud-drive sources reuse the exact same `driver: "script_js"` and `KinoDeckVod`
       playData: JSON.stringify({ fid: v.fid, subs: cloud.matchSubtitles(v.file_name, subs) }),
     }));
 
-  globalThis.KinoDeckVod = {
+  globalThis.KinovoxVod = {
     async home() {
       const { list } = await quark.listFolder("0", 1, 100);
       const dirs = list.filter((f) => !f.file && f.file_name !== cloud.TEMP_DIR_NAME);
@@ -537,7 +537,7 @@ Cloud-drive sources reuse the exact same `driver: "script_js"` and `KinoDeckVod`
 
 ```js
 // HTML Pan VOD site (duoduo_pan.js / ouge_pan.js / huban_pan.js)
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   async home() { /* fetchSite("/") -> { categories, featured } */ },
   async category({ categoryId, page }) { /* fetchSite(`/index.php/vod/show/id/${categoryId}/page/${page}.html`) */ },
   async search({ keyword, page }) { /* fetchSite(`/index.php/vod/search.html?wd=${encodeURIComponent(keyword)}&page=${page}`) */ },

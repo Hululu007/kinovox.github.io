@@ -1,16 +1,16 @@
 ---
-title: 认识 KinoDeck
+title: 认识 Kinovox
 description: 全平台原生直播与影视聚合客户端架构、正交扩展协议与文档路线图。
 ---
 
-KinoDeck 是一个面向 **Windows、macOS、Linux 与 Android** 的高性能开源媒体聚合客户端，基于 **Rust + [`nsh`](https://github.com/longbridge/nsh)** 原生 UI 框架构建，**不内置 Electron、CEF 或 WebView2 渲染常驻进程**。
+Kinovox 是一个面向 **Windows、macOS、Linux 与 Android** 的高性能开源媒体聚合客户端，基于 **Rust + [`nsh`](https://github.com/longbridge/nsh)** 原生 UI 框架构建，**不内置 Electron、CEF 或 WebView2 渲染常驻进程**。
 
 > [!IMPORTANT]
-> **无内置源原则**：KinoDeck 本体不预装、不分发任何直播流地址、点播站点或第三方脚本插件。所有数据源（`kinodeck.manifest/v1` 清单、AngelLive 插件仓库、M3U / M3U8 播放列表）均由用户自主导入。
+> **无内置源原则**：Kinovox 本体不预装、不分发任何直播流地址、点播站点或第三方脚本插件。所有数据源（`kinovox.manifest/v1` 清单、AngelLive 插件仓库、M3U / M3U8 播放列表）均由用户自主导入。
 
 ## 为什么选择原生 Rust + `nsh` 架构
 
-传统跨端媒体客户端通常受限于浏览器的 DOM 光栅重绘或 Flutter 引擎的线程开销。KinoDeck 将所有重负载管线完全下沉至 Rust 层：
+传统跨端媒体客户端通常受限于浏览器的 DOM 光栅重绘或 Flutter 引擎的线程开销。Kinovox 将所有重负载管线完全下沉至 Rust 层：
 
 - **图形与渲染管道**：Windows 采用 **Direct3D 11 + DirectComposition** 独立合成图层（零拷贝 `d3d11va`）；Android 常规直播直走 **NDK `AMediaCodec` 异步硬解 + `AAudio POWER_SAVING` + 独立 `SurfaceView (BLAST)`**，无需拉起 `libmpv`；macOS 与 Linux 直接接入系统原生视图管道。
 - **插件沙盒运行时**：内置通过 `rquickjs` 静态编译的 QuickJS ES2023 引擎，每个插件拥有独立的 `64 MB` 堆上限与 `512 KB` 栈上限，并通过 Rust 原生桥接完成 HTTP、CSS/XPath 解析、加密解密与编码转换。
@@ -18,11 +18,11 @@ KinoDeck 是一个面向 **Windows、macOS、Linux 与 Android** 的高性能开
 
 ## 为什么以统一增强 JS 源为核心
 
-KinoDeck 以**统一的增强 QuickJS 源**为核心（配合声明式 `cms` / `t4` / `playlist` / `http_api`），避免直接叠加传统 TVBox 的多套兼容格式。不同软件对 `.jar`、Python 及非标规则的支持程度不一，导入后容易因实现差异让用户困惑；基于统一的增强 `Host.*` 能力，现有 Python / `.jar` / `drpy` 源可快速移植，做到一份规范全端一致运行。
+Kinovox 以**统一的增强 QuickJS 源**为核心（配合声明式 `cms` / `t4` / `playlist` / `http_api`），避免直接叠加传统 TVBox 的多套兼容格式。不同软件对 `.jar`、Python 及非标规则的支持程度不一，导入后容易因实现差异让用户困惑；基于统一的增强 `Host.*` 能力，现有 Python / `.jar` / `drpy` 源可快速移植，做到一份规范全端一致运行。
 
 ## 核心正交模型：`driver` × `capabilities`
 
-KinoDeck 的统一扩展协议 **`kinodeck.manifest/v1`** 将「如何执行代码（`driver`）」与「向应用提供哪些能力（`capabilities`）」彻底正交解耦：
+Kinovox 的统一扩展协议 **`kinovox.manifest/v1`** 将「如何执行代码（`driver`）」与「向应用提供哪些能力（`capabilities`）」彻底正交解耦：
 
 | `driver` | `vod`（点播） | `live`（直播） | `danmaku`（弹幕） | 适用场景 |
 | :--- | :---: | :---: | :---: | :--- |
@@ -30,7 +30,7 @@ KinoDeck 的统一扩展协议 **`kinodeck.manifest/v1`** 将「如何执行代�
 | **`t4`** | ✓ | — | — | 服务端标准 T4 分页 / 筛选 / 播放接口 |
 | **`script_js`** | ✓ | ✓ | ✓ | QuickJS 单文件 `.js` 或多模块 `.zip` 插件（支持点播爬虫、本地代理与自定义弹幕） |
 | **`http_api`** | — | — | ✓ | 声明式标准弹幕 API（如弹弹Play / 自建 `danmu_api`），无需写一行脚本 |
-| **`playlist`** | — | ✓ | — | M3U / M3U8 电视直播播放列表（可独立导入，也可在 `kinodeck.manifest/v1` 中分发） |
+| **`playlist`** | — | ✓ | — | M3U / M3U8 电视直播播放列表（可独立导入，也可在 `kinovox.manifest/v1` 中分发） |
 | **`angellive_zip`** | — | ✓ | ✓ | AngelLive 兼容 `.zip` 直播扩展与 `plugin_js_v1` 实时弹幕 |
 
 > [!TIP]
@@ -40,8 +40,8 @@ KinoDeck 的统一扩展协议 **`kinodeck.manifest/v1`** 将「如何执行代�
 
 | 文件 / 章节 | 用途说明 | 链接 |
 | :--- | :--- | :--- |
-| **`kinodeck-sdk.d.ts`** | QuickJS `Host.*` 完整 TypeScript 类型定义 | [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.ts) |
-| **`manifest.v1.schema.json`** | `manifest.json` IDE 自动补全与校验 Schema | [`kinodeck.manifest.v1.schema.json`](/schemas/kinodeck.manifest.v1.schema.json) |
+| **`kinovox-sdk.d.ts`** | QuickJS `Host.*` 完整 TypeScript 类型定义 | [`kinovox-sdk.d.ts`](/sdk/kinovox-sdk.d.ts) |
+| **`manifest.v1.schema.json`** | `manifest.json` IDE 自动补全与校验 Schema | [`kinovox.manifest.v1.schema.json`](/schemas/kinovox.manifest.v1.schema.json) |
 | **用户与快速上手** | 导入订阅、点播手势、DLNA 投屏、WebDAV 同步、5 连击解锁 NSFW | [快速上手](/docs/quickstart/) |
-| **官方 AI Skill** | 一行命令安装 `kinodeck-source-dev`，让 AI 辅助生成或迁移源 | [AI Skill 指南](/docs/ai-skill/) |
+| **官方 AI Skill** | 一行命令安装 `kinovox-source-dev`，让 AI 辅助生成或迁移源 | [AI Skill 指南](/docs/ai-skill/) |
 | **协议与实战** | `manifest.json` 规范、点播 JS 实战、迁移教程与 `Host.*` 详册 | [Manifest v1](/docs/manifest-v1/) · [JS SDK](/docs/js-sdk/) |

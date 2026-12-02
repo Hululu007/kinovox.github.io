@@ -33,7 +33,7 @@ export const DOCS_NAV_GROUPS: DocNavGroup[] = [
       {
         slug: "index",
         href: "/docs/",
-        titleZh: "认识 KinoDeck",
+        titleZh: "认识 Kinovox",
         titleEn: "Introduction",
         descZh: "整体分层架构、driver × capabilities 正交模型与文档导览",
         descEn: "Layered architecture, orthogonal model & reading map",
@@ -57,8 +57,8 @@ export const DOCS_NAV_GROUPS: DocNavGroup[] = [
         href: "/docs/ai-skill/",
         titleZh: "官方 AI Skill",
         titleEn: "Official AI Skill",
-        descZh: "安装 kinodeck-source-dev Skill，让 AI 自动编写与迁移源脚本",
-        descEn: "Install kinodeck-source-dev skill to author & migrate sources with AI",
+        descZh: "安装 kinovox-source-dev Skill，让 AI 自动编写与迁移源脚本",
+        descEn: "Install kinovox-source-dev skill to author & migrate sources with AI",
         badge: "Skill",
       },
     ],
@@ -143,7 +143,7 @@ export const DOCS_NAV_GROUPS: DocNavGroup[] = [
         href: "/docs/types-and-errors/",
         titleZh: "返回类型与错误码",
         titleEn: "Types & Error Codes",
-        descZh: "KinoDeckVod 接口、SdkMediaPlayResult、SdkProxyResponse 与 VodErrorCode",
+        descZh: "KinovoxVod 接口、SdkMediaPlayResult、SdkProxyResponse 与 VodErrorCode",
         descEn: "TypeScript contracts and all 12 VodErrorCode explanations",
       },
     ],
@@ -158,12 +158,12 @@ export function findNavGroupForSlug(slug: string): DocNavGroup | undefined {
 
 export const SEARCH_ENTRIES: SearchEntry[] = [
   {
-    titleZh: "认识 KinoDeck 与正交架构",
+    titleZh: "认识 Kinovox 与正交架构",
     titleEn: "Introduction & Orthogonal Architecture",
     sectionZh: "开始使用",
     sectionEn: "Start",
     href: "/docs/",
-    keywords: "architecture nsh kinodeck.manifest/v1 driver capabilities orthogonal must-ignore",
+    keywords: "architecture nsh kinovox.manifest/v1 driver capabilities orthogonal must-ignore",
   },
   {
     titleZh: "快速上手、投屏、WebDAV 与连点 5 次版本号 NSFW 开关",
@@ -174,15 +174,15 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: "import double tap seek dlna airplay webdav tombstones nsfw 18+ allowNsfw",
   },
   {
-    titleZh: "官方 AI Skill 安装与实战教程 (kinodeck-source-dev)",
+    titleZh: "官方 AI Skill 安装与实战教程 (kinovox-source-dev)",
     titleEn: "Official AI Skill Installation & Prompts",
     sectionZh: "AI 辅助工作流",
     sectionEn: "AI Workflow",
     href: "/docs/ai-skill/",
-    keywords: "skill skills npx skills add claude code codex antigravity cursor kinodeck-source-dev",
+    keywords: "skill skills npx skills add claude code codex antigravity cursor kinovox-source-dev",
   },
   {
-    titleZh: "kinodeck.manifest/v1 完整协议规范",
+    titleZh: "kinovox.manifest/v1 完整协议规范",
     titleEn: "Manifest v1 Complete Specification",
     sectionZh: "协议与扩展规范",
     sectionEn: "Protocols",
@@ -211,7 +211,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     sectionZh: "源开发与迁移",
     sectionEn: "Guides",
     href: "/docs/vod-scripting/",
-    keywords: "cms t4 script_js zip require kinodeck-proxy stripImageHeader dash subtitles skip",
+    keywords: "cms t4 script_js zip require kinovox-proxy stripImageHeader dash subtitles skip",
   },
   {
     titleZh: "网盘源开发指南（夸克/UC 个人目录与网盘影视站）",
@@ -238,7 +238,7 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: "Host.http Host.html Host.xml Host.crypto Host.codec Host.text Host.cache Host.storage Host.session Host.ws",
   },
   {
-    titleZh: "KinoDeckVod 返回结构、SdkMediaPlayResult 与 VodErrorCode",
+    titleZh: "KinovoxVod 返回结构、SdkMediaPlayResult 与 VodErrorCode",
     titleEn: "Return Types & VodErrorCode Reference",
     sectionZh: "SDK API 参考",
     sectionEn: "Reference",
@@ -246,8 +246,8 @@ export const SEARCH_ENTRIES: SearchEntry[] = [
     keywords: "SdkVodItem SdkVodDetail SdkMediaPlayResult SdkProxyResponse VodErrorCode",
   },
   {
-    titleZh: "下载 KinoDeck（Windows / macOS / Linux / Android）",
-    titleEn: "Download KinoDeck",
+    titleZh: "下载 Kinovox（Windows / macOS / Linux / Android）",
+    titleEn: "Download Kinovox",
     sectionZh: "下载",
     sectionEn: "Download",
     href: "/download/",

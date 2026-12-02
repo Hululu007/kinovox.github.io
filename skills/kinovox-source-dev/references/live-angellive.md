@@ -1,8 +1,8 @@
 # Live Extensions (`angellive_zip` & `plugin_repo`) Complete Guide
 
-KinoDeck natively runs both **AngelLive JS bundles (`.zip`)** and **`plugin_repo` (`plugins.json`)** catalogs. QuickJS executes Live plugin calls with a **30s timeout**, **64 MB heap**, and **512 KB stack**, supporting both synchronous and `async`/Promise exports.
+Kinovox natively runs both **AngelLive JS bundles (`.zip`)** and **`plugin_repo` (`plugins.json`)** catalogs. QuickJS executes Live plugin calls with a **30s timeout**, **64 MB heap**, and **512 KB stack**, supporting both synchronous and `async`/Promise exports.
 
-> **Compatibility boundary**: KinoDeck is **downward-compatible (superset)** with upstream AngelLive. Existing AngelLive bundles run unmodified in KinoDeck, but plugins targeting upstream AngelLive compatibility must stick to the AngelLive baseline (`Host.http.request` auth envelope, `Host.session.getCookieHeader` / `seedTransactionCookies`, `Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`, `Host.makeError` / `Host.raise`) or guard KinoDeck extensions via `Host.capabilities` (see [host-sdk.md](./host-sdk.md)).
+> **Compatibility boundary**: Kinovox is **downward-compatible (superset)** with upstream AngelLive. Existing AngelLive bundles run unmodified in Kinovox, but plugins targeting upstream AngelLive compatibility must stick to the AngelLive baseline (`Host.http.request` auth envelope, `Host.session.getCookieHeader` / `seedTransactionCookies`, `Host.runtime.inflateZlib` / `inflateGzip` / `decompressGzip`, `Host.makeError` / `Host.raise`) or guard Kinovox extensions via `Host.capabilities` (see [host-sdk.md](./host-sdk.md)).
 
 ## 1. Distribution Formats
 
@@ -78,7 +78,7 @@ example-live-1.0.5.zip
 }
 ```
 
-### C. Inside `kinodeck.manifest/v1` (`angellive_zip` & Live `script_js`)
+### C. Inside `kinovox.manifest/v1` (`angellive_zip` & Live `script_js`)
 You can distribute both `.zip` live bundles (`driver: "angellive_zip"`) and lightweight single-file JS live plugins (`driver: "script_js"`, `capabilities: ["live"]`) directly in a unified manifest (with `mirrors[]` `{url}` failover, `sha256` verification, `network`, and `rateLimit`):
 ```json
 [
@@ -147,7 +147,7 @@ const res = await Host.http.request({
 
 **`index.js`**:
 ```javascript
-/// <reference path="../assets/kinodeck-sdk.d.ts" />
+/// <reference path="../assets/kinovox-sdk.d.ts" />
 (function (global) {
   "use strict";
 

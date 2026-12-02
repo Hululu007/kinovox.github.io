@@ -14,10 +14,10 @@ export function Footer() {
           <div className="flex items-center gap-2 text-[var(--ink)]">
             <img
               src="/icon.png"
-              alt="KinoDeck"
+              alt="Kinovox"
               className="h-4.5 w-4.5 rounded-sm border border-[var(--border)] object-cover"
             />
-            <span className="font-semibold">KinoDeck</span>
+            <span className="font-semibold">Kinovox</span>
             <span className="text-[var(--ink-muted)]">· GPL-3.0</span>
           </div>
           <p className="max-w-lg text-[var(--ink-muted)]">

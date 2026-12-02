@@ -17,7 +17,7 @@ export default function DownloadPage() {
       Icon: Monitor,
       reqZh: "Windows 10 (1903+) / Windows 11（64 位）",
       reqEn: "Windows 10 (1903+) / Windows 11 (x64)",
-      artifacts: ["KinoDeck-<ver>-windows-x64-setup.exe", "KinoDeck-<ver>-windows-x86_64.zip"],
+      artifacts: ["Kinovox-<ver>-windows-x64-setup.exe", "Kinovox-<ver>-windows-x86_64.zip"],
       noteZh: "内置 libmpv-2.dll，安装版与绿色便携版开箱即用；默认 D3D11 + DirectComposition 零拷贝渲染。",
       noteEn: "Bundles libmpv-2.dll out of the box with D3D11 + DirectComposition zero-copy presentation.",
     },
@@ -26,7 +26,7 @@ export default function DownloadPage() {
       Icon: Laptop,
       reqZh: "macOS 15.0 (Sequoia)+ · Apple Silicon (arm64)",
       reqEn: "macOS 15.0 (Sequoia)+ · Apple Silicon (arm64)",
-      artifacts: ["KinoDeck-<ver>-macos-arm64.dmg", "KinoDeck-<ver>-macos-arm64.app.tar.gz"],
+      artifacts: ["Kinovox-<ver>-macos-arm64.dmg", "Kinovox-<ver>-macos-arm64.app.tar.gz"],
       noteZh: "内置 libmpv，支持原生 AirPlay 投屏与多窗口播放。",
       noteEn: "Bundles libmpv with native AirPlay casting and multi-window support.",
     },
@@ -35,7 +35,7 @@ export default function DownloadPage() {
       Icon: Terminal,
       reqZh: "Ubuntu 24.04+ 或同等现代 64 位发行版",
       reqEn: "Ubuntu 24.04+ or modern x86_64 Linux (glibc 2.39+)",
-      artifacts: ["KinoDeck-<ver>-linux-x86_64.tar.gz"],
+      artifacts: ["Kinovox-<ver>-linux-x86_64.tar.gz"],
       noteZh: "需系统预装 GTK 4、WebKitGTK 6.0 与 libmpv2。",
       noteEn: "Requires system GTK 4, WebKitGTK 6.0, and libmpv2.",
     },
@@ -44,7 +44,7 @@ export default function DownloadPage() {
       Icon: Smartphone,
       reqZh: "Android 8.0 (API 26)+ · 16 KB 页对齐",
       reqEn: "Android 8.0 (API 26)+ · 16 KB page-size aligned",
-      artifacts: ["KinoDeck-<ver>-android-arm64-v8a.apk", "KinoDeck-<ver>-android-armeabi-v7a.apk"],
+      artifacts: ["Kinovox-<ver>-android-arm64-v8a.apk", "Kinovox-<ver>-android-armeabi-v7a.apk"],
       noteZh: "常规直播直走 NDK AMediaCodec + AAudio 硬解，冷门编码自动回退 libmpv。",
       noteEn: "Direct NDK AMediaCodec + AAudio pipeline for live streams with libmpv fallback.",
     },
@@ -57,7 +57,7 @@ export default function DownloadPage() {
           {lang === "zh" ? "下载" : "Downloads"}
         </div>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
-          {lang === "zh" ? "获取全平台客户端" : "Download KinoDeck"}
+          {lang === "zh" ? "获取全平台客户端" : "Download Kinovox"}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-base">
           {lang === "zh"
@@ -66,7 +66,7 @@ export default function DownloadPage() {
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <a href="https://github.com/kinodeck/kinodeck/releases" target="_blank" rel="noreferrer">
+          <a href="https://github.com/kinovox/kinovox/releases" target="_blank" rel="noreferrer">
             <Button>
               <Download className="h-4 w-4" />
               <span>{lang === "zh" ? "前往 GitHub Releases" : "GitHub Releases"}</span>
@@ -84,8 +84,8 @@ export default function DownloadPage() {
 
       <Callout variant="info" title={lang === "zh" ? "无内置源声明" : "Zero Built-in Sources"}>
         {lang === "zh"
-          ? "KinoDeck 安装包内不预装任何直播或点播源。启动后请在「扩展与源 → 添加订阅」导入你自己的 manifest.json、插件仓库或播放列表。"
-          : "KinoDeck ships without pre-configured streams or plugins. Import your manifest, plugin repo, or playlist after launch."}
+          ? "Kinovox 安装包内不预装任何直播或点播源。启动后请在「扩展与源 → 添加订阅」导入你自己的 manifest.json、插件仓库或播放列表。"
+          : "Kinovox ships without pre-configured streams or plugins. Import your manifest, plugin repo, or playlist after launch."}
       </Callout>
 
       <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">

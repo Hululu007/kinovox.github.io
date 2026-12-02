@@ -1,12 +1,12 @@
 ---
-title: kinodeck.manifest/v1 Schema Specification
+title: kinovox.manifest/v1 Schema Specification
 description: Complete schema for top-level and item fields, mirror failover, modular includes, network merge rules, configSchema, resolvers, adRules, and permissions.
 ---
 
-`kinodeck.manifest/v1` is KinoDeck's declarative JSON subscription format separating execution `driver` from domain `capabilities`.
+`kinovox.manifest/v1` is Kinovox's declarative JSON subscription format separating execution `driver` from domain `capabilities`.
 
 > [!NOTE]
-> Add `"$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json"` to enable IDE IntelliSense and schema validation. See [Section 4](#4-full-capabilities-reference-example) for a full 8-item reference covering all 6 drivers and all active fields.
+> Add `"$schema": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json"` to enable IDE IntelliSense and schema validation. See [Section 4](#4-full-capabilities-reference-example) for a full 8-item reference covering all 6 drivers and all active fields.
 
 ## 1. Top-Level Fields (`RawManifest`)
 
@@ -14,7 +14,7 @@ Manifest files must be UTF-8 JSON objects up to **`4 MB`**.
 
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
-| `schema` | `string` | Yes | Must be `"kinodeck.manifest/v1"` |
+| `schema` | `string` | Yes | Must be `"kinovox.manifest/v1"` |
 | `id` | `string` | Recommended | `[a-zA-Z0-9._-]+` (1–128 chars); auto-derived via SHA-256 if omitted |
 | `name` | `string` | Yes | Display name in UI |
 | `author` / `homepage` | `string` | No | Maintainer metadata |
@@ -56,16 +56,16 @@ Manifest files must be UTF-8 JSON objects up to **`4 MB`**.
 
 ## 4. Full Capabilities Reference Example
 
-A single valid `kinodeck.manifest/v1` reference covering every root field, all 6 drivers (`playlist`, `angellive_zip`, live/VOD/cloud `script_js`, `cms`, `t4`, `http_api`), all 3 capabilities (`live`, `vod`, `danmaku`), `configSchema`, `resolvers`, `adRules`, `cachePolicy`, `defaultSkip`, `playerHints`, and `cloud:quark` slots:
+A single valid `kinovox.manifest/v1` reference covering every root field, all 6 drivers (`playlist`, `angellive_zip`, live/VOD/cloud `script_js`, `cms`, `t4`, `http_api`), all 3 capabilities (`live`, `vod`, `danmaku`), `configSchema`, `resolvers`, `adRules`, `cachePolicy`, `defaultSkip`, `playerHints`, and `cloud:quark` slots:
 
 ```json
 {
-  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
-  "schema": "kinodeck.manifest/v1",
+  "$schema": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json",
+  "schema": "kinovox.manifest/v1",
   "id": "demo-full-capabilities",
-  "name": "KinoDeck Full Capabilities Reference",
-  "author": "KinoDeck Community",
-  "homepage": "https://kinodeck.github.io/docs/manifest-v1/",
+  "name": "Kinovox Full Capabilities Reference",
+  "author": "Kinovox Community",
+  "homepage": "https://kinovox.github.io/docs/manifest-v1/",
   "updatedAt": "2026-11-28T12:00:00Z",
   "ttlSec": 21600,
   "minAppVersion": "0.0.1",
@@ -77,7 +77,7 @@ A single valid `kinodeck.manifest/v1` reference covering every root field, all 6
     "https://mirror.example.com/proxy/{url}"
   ],
   "network": {
-    "userAgent": "KinoDeck/1.0",
+    "userAgent": "Kinovox/1.0",
     "headers": {
       "Accept-Language": "en-US,en;q=0.9"
     },
@@ -102,7 +102,7 @@ A single valid `kinodeck.manifest/v1` reference covering every root field, all 6
       },
       "match": ["\\.m3u8(\\?|$)", "\\.mp4(\\?|$)"],
       "blockUrlRegex": ["ad\\.example", "/promo/"],
-      "userAgent": "KinoDeck/1.0",
+      "userAgent": "Kinovox/1.0",
       "timeoutMs": 12000
     }
   ],
@@ -208,7 +208,7 @@ A single valid `kinodeck.manifest/v1` reference covering every root field, all 6
         "url": "https://t4.example.com/vod/json"
       },
       "network": {
-        "query": { "from": "kinodeck" }
+        "query": { "from": "kinovox" }
       },
       "vod": {
         "searchable": true,

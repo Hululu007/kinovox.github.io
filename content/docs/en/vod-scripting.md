@@ -1,16 +1,16 @@
 ---
 title: VOD Source Authoring Cookbook (8 Complete Recipes)
-description: Eight practical recipes for KinoDeck VOD sources — CMS/T4, HTML filters, AES/HMAC APIs, DASH+subtitles+danmaku, multi-module ZIP proxy, domain failover+Next.js, RSA+GB18030+S2T/T2S, and user config+resolver+stream renewal.
+description: Eight practical recipes for Kinovox VOD sources — CMS/T4, HTML filters, AES/HMAC APIs, DASH+subtitles+danmaku, multi-module ZIP proxy, domain failover+Next.js, RSA+GB18030+S2T/T2S, and user config+resolver+stream renewal.
 ---
 
-Reference [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.ts) at the top of your `.js` file (`/// <reference path="../sdk/kinodeck-sdk.d.ts" />`) for full IntelliSense, or install the [Official AI Skill](/docs/ai-skill/).
+Reference [`kinovox-sdk.d.ts`](/sdk/kinovox-sdk.d.ts) at the top of your `.js` file (`/// <reference path="../sdk/kinovox-sdk.d.ts" />`) for full IntelliSense, or install the [Official AI Skill](/docs/ai-skill/).
 
 ## 1. Zero-Code MacCMS V10 / T4 + `adRules`
 
 ```json
 {
-  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
-  "schema": "kinodeck.manifest/v1",
+  "$schema": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json",
+  "schema": "kinovox.manifest/v1",
   "id": "cms-t4-starter",
   "name": "Zero-Code VOD Pack",
   "adRules": [
@@ -39,7 +39,7 @@ Reference [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.ts) at the top of your `.js`
 ## 2. HTML Scraping + Multi-Filter + `extractJson`
 
 ```js
-/// <reference path="../sdk/kinodeck-sdk.d.ts" />
+/// <reference path="../sdk/kinovox-sdk.d.ts" />
 (function () {
   const BASE = "https://vod.example.com";
 
@@ -52,7 +52,7 @@ Reference [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.ts) at the top of your `.js`
     return res.bodyText;
   }
 
-  globalThis.KinoDeckVod = {
+  globalThis.KinovoxVod = {
     async home() {
       const html = await fetchHtml("/");
       return {
@@ -165,7 +165,7 @@ async function play({ playData }) {
         codec: "hevc",
         videoUrl: "https://cdn.example.com/video_4k.m4s",
         audioUrl: "https://cdn.example.com/audio_flac.m4s",
-        headers: { Referer: "https://www.example.com/", "User-Agent": "KinoDeck/1.0" }
+        headers: { Referer: "https://www.example.com/", "User-Agent": "Kinovox/1.0" }
       },
       {
         label: "1080P MP4 Backup",
@@ -188,18 +188,18 @@ async function play({ playData }) {
 }
 ```
 
-## 5. Multi-Module `.zip` + `kinodeck-proxy://` Image-Header Stripping
+## 5. Multi-Module `.zip` + `kinovox-proxy://` Image-Header Stripping
 
-When a site disguises `.ts` segments with a fake `.png`/`.jpg` header before the MPEG-TS `0x47` sync byte, bundle modules in a `.zip` and route through `kinodeck-proxy://` with `stripImageHeader: true`:
+When a site disguises `.ts` segments with a fake `.png`/`.jpg` header before the MPEG-TS `0x47` sync byte, bundle modules in a `.zip` and route through `kinovox-proxy://` with `stripImageHeader: true`:
 
 ```js
 const meta = require("./meta.json");
 
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   // home / category / search / detail...
   async play({ playData }) {
     return {
-      streams: [{ label: "Relay Stream", url: "kinodeck-proxy://hls.m3u8?id=" + playData }]
+      streams: [{ label: "Relay Stream", url: "kinovox-proxy://hls.m3u8?id=" + playData }]
     };
   },
 
@@ -208,7 +208,7 @@ globalThis.KinoDeckVod = {
       return {
         status: 200,
         contentType: "application/vnd.apple.mpegurl",
-        body: `#EXTM3U\n#EXTINF:5.0,\nkinodeck-proxy://seg.ts?id=${params.id}\n`
+        body: `#EXTM3U\n#EXTINF:5.0,\nkinovox-proxy://seg.ts?id=${params.id}\n`
       };
     }
     return {
@@ -292,7 +292,7 @@ async function searchLegacySite({ keyword }) {
 ## 8. User `configSchema` + `Host.storage`, Resolver Fallback (`parse: 1`) & Signed URL Renewal
 
 ```js
-globalThis.KinoDeckVod = {
+globalThis.KinovoxVod = {
   async home({ config }) {
     const host = (config && config.customHost) || Host.storage.get("last_mirror") || "https://vod.example.com";
     Host.storage.set("last_mirror", host);
@@ -313,15 +313,15 @@ globalThis.KinoDeckVod = {
 
 ## 9. Cloud-Drive Sources (`Host.cloud` + `auth.slots` + `relay: "always"`)
 
-Cloud-drive plugins run on the exact same `driver: "script_js"` + `KinoDeckVod` runtime, backed by the built-in **`Host.cloud`** SDK (also loadable via `Host.runtime.loadBuiltinScript("cloud")`). Declare `"auth": { "mode": "cookie", "methods": ["cookie"], "slots": ["cloud:quark", "cloud:uc"] }`, `"playback": { "relay": "always" }`, request `"auth:session"` + `"storage"` + `"local_proxy"` + `"network:public"`, and return `renewable: true` from `play()`. Items declaring `cloud:*` slots also automatically receive a **20s** default `home` / `detail` / `play` timeout.
+Cloud-drive plugins run on the exact same `driver: "script_js"` + `KinovoxVod` runtime, backed by the built-in **`Host.cloud`** SDK (also loadable via `Host.runtime.loadBuiltinScript("cloud")`). Declare `"auth": { "mode": "cookie", "methods": ["cookie"], "slots": ["cloud:quark", "cloud:uc"] }`, `"playback": { "relay": "always" }`, request `"auth:session"` + `"storage"` + `"local_proxy"` + `"network:public"`, and return `renewable: true` from `play()`. Items declaring `cloud:*` slots also automatically receive a **20s** default `home` / `detail` / `play` timeout.
 
 - **Personal Drive (`quark_drive.js`)**: Call `Host.cloud.quark.listFolder`, `Host.cloud.quark.listFoldersBatch`, and `Host.cloud.quark.playFile(fid, subs)` (which handles `__puus` refresh, raw + transcode streams, and `renewable: true`).
-- **Cloud VOD Sites (HTML or JSON API)**: Scrape cards via `Host.html.*` (`duoduo_pan.js`) or JSON APIs (`quark4k_pan.js`, `aipan_pan.js`), then pass the detail HTML or share refs straight to `await Host.cloud.resolveShareSources(html)` in `detail()` and `await Host.cloud.playShare(playData)` in `play()` — automatically supporting both Quark and UC Pan! Full runnable files live in [`unifangg/kinodeck-sources`](https://github.com/unifangg/kinodeck-sources/tree/main/scripts).
+- **Cloud VOD Sites (HTML or JSON API)**: Scrape cards via `Host.html.*` (`duoduo_pan.js`) or JSON APIs (`quark4k_pan.js`, `aipan_pan.js`), then pass the detail HTML or share refs straight to `await Host.cloud.resolveShareSources(html)` in `detail()` and `await Host.cloud.playShare(playData)` in `play()` — automatically supporting both Quark and UC Pan! Full runnable files live in [`unifangg/kinovox-sources`](https://github.com/unifangg/kinovox-sources/tree/main/scripts).
 
 ## 10. Debugging with Diagnostic Log
 
 `console.log / warn / error`, unhandled JS stack traces, and HTTP errors (`>= 400` or timeouts) are written automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MiB** cap, overwritten on every launch, openable or clearable under **Settings → General → Cache & Storage**):
 
-- **Windows**: `%LOCALAPPDATA%\KinoDeck\cache\diagnostic.log`
-- **macOS / Linux**: `$XDG_DATA_HOME/kinodeck/cache/diagnostic.log` (or `~/.kinodeck/cache/diagnostic.log` when `XDG_DATA_HOME` is unset)
-- **Android**: `<app filesDir>/kinodeck/cache/diagnostic.log` (typically `/data/user/0/<package>/files/kinodeck/cache/diagnostic.log`)
+- **Windows**: `%LOCALAPPDATA%\Kinovox\cache\diagnostic.log`
+- **macOS / Linux**: `$XDG_DATA_HOME/kinovox/cache/diagnostic.log` (or `~/.kinovox/cache/diagnostic.log` when `XDG_DATA_HOME` is unset)
+- **Android**: `<app filesDir>/kinovox/cache/diagnostic.log` (typically `/data/user/0/<package>/files/kinovox/cache/diagnostic.log`)

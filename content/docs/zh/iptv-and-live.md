@@ -1,14 +1,14 @@
 ---
 title: 直播插件（AngelLive / Manifest）与 IPTV 播放列表
-description: 完整规范：AngelLive 插件仓库、kinodeck.manifest/v1 直播条目（angellive_zip / script_js / playlist）、LiveParsePlugin 9 个导出方法，以及 M3U / M3U8 直播列表。
+description: 完整规范：AngelLive 插件仓库、kinovox.manifest/v1 直播条目（angellive_zip / script_js / playlist）、LiveParsePlugin 9 个导出方法，以及 M3U / M3U8 直播列表。
 ---
 
-KinoDeck 在直播领域同时支持 **AngelLive JS 插件规范（`plugin_repo` + `.zip` 插件包）**、**统一清单 `kinodeck.manifest/v1` 中的直播与 IPTV 条目（`angellive_zip` / 直播 `script_js` / `playlist`）** 以及 **独立 M3U / M3U8 播放列表**，并在扩展页与直播平台页统一调度。
+Kinovox 在直播领域同时支持 **AngelLive JS 插件规范（`plugin_repo` + `.zip` 插件包）**、**统一清单 `kinovox.manifest/v1` 中的直播与 IPTV 条目（`angellive_zip` / 直播 `script_js` / `playlist`）** 以及 **独立 M3U / M3U8 播放列表**，并在扩展页与直播平台页统一调度。
 
 ## 一、AngelLive 兼容直播插件开发
 
 > [!IMPORTANT]
-> **向下兼容说明**：KinoDeck 对原版 AngelLive 直播插件采用**超集兼容**——原版 AngelLive `.zip` / `plugins.json` 插件可直接运行，无需修改。若你的直播插件还希望回跑在原版 AngelLive 上，请勿无降级直接调用 `Host.crypto`、`Host.html`、`Host.storage`、`Host.cloud` 等 KinoDeck 独有扩展，具体边界见 [`/docs/js-sdk/`](/docs/js-sdk/)。
+> **向下兼容说明**：Kinovox 对原版 AngelLive 直播插件采用**超集兼容**——原版 AngelLive `.zip` / `plugins.json` 插件可直接运行，无需修改。若你的直播插件还希望回跑在原版 AngelLive 上，请勿无降级直接调用 `Host.crypto`、`Host.html`、`Host.storage`、`Host.cloud` 等 Kinovox 独有扩展，具体边界见 [`/docs/js-sdk/`](/docs/js-sdk/)。
 
 ### 1. 插件仓库订阅索引（`plugins.json`）
 
@@ -50,7 +50,7 @@ KinoDeck 在直播领域同时支持 **AngelLive JS 插件规范（`plugin_repo`
 }
 ```
 
-KinoDeck 特性：
+Kinovox 特性：
 
 - 优先尝试 `zipURL`，失败自动故障转移 `zipURLs[]`，强校验 `sha256` 与 Zip-Slip 防护；
 - 跨源选取最高 SemVer 版本，启动与扩展页打开（60 秒节流）时自动更新已安装扩展（绝不强制回装已卸载插件）；
@@ -131,7 +131,7 @@ const res = await Host.http.request({
 #### `index.js`
 
 ```js
-/// <reference path="../sdk/kinodeck-sdk.d.ts" />
+/// <reference path="../sdk/kinovox-sdk.d.ts" />
 (function (global) {
   "use strict";
 
@@ -353,7 +353,7 @@ sha256sum ../example-live-1.0.5.zip
 # Get-FileHash ../example-live-1.0.5.zip -Algorithm SHA256
 ```
 
-- **调试排障**：脚本里的 `console.log / warn / error`、未捕获异常堆栈以及 `Host.http` >= 400 失败都会实时写入 `<data_dir>/cache/diagnostic.log`（单文件上限 **10 MiB**，每次重启自动覆盖，可在 **设置 → 通用 → 缓存与存储** 一键打开或清理；默认路径为 Windows `%LOCALAPPDATA%\KinoDeck\cache\diagnostic.log`、macOS/Linux `~/.kinodeck/cache/diagnostic.log` 或 `$XDG_DATA_HOME/kinodeck/cache/diagnostic.log`、Android `<filesDir>/kinodeck/cache/diagnostic.log`）。
+- **调试排障**：脚本里的 `console.log / warn / error`、未捕获异常堆栈以及 `Host.http` >= 400 失败都会实时写入 `<data_dir>/cache/diagnostic.log`（单文件上限 **10 MiB**，每次重启自动覆盖，可在 **设置 → 通用 → 缓存与存储** 一键打开或清理；默认路径为 Windows `%LOCALAPPDATA%\Kinovox\cache\diagnostic.log`、macOS/Linux `~/.kinovox/cache/diagnostic.log` 或 `$XDG_DATA_HOME/kinovox/cache/diagnostic.log`、Android `<filesDir>/kinovox/cache/diagnostic.log`）。
 
 ---
 
@@ -362,7 +362,7 @@ sha256sum ../example-live-1.0.5.zip
 无需编写插件包即可导入 M3U / M3U8 电视直播源：
 
 - **独立导入**：直接添加 `.m3u` / `.m3u8` 链接或本地文件，映射为 `playlist:<uuid>`；
-- **清单聚合导入**：在 `kinodeck.manifest/v1` 中配置 `"driver": "playlist"`、`capabilities: ["live"]`，宿主演绎为 `playlist:m:<manifestId>:<itemId>`，统一享受镜像故障转移与配置同步；
+- **清单聚合导入**：在 `kinovox.manifest/v1` 中配置 `"driver": "playlist"`、`capabilities: ["live"]`，宿主演绎为 `playlist:m:<manifestId>:<itemId>`，统一享受镜像故障转移与配置同步；
 - 均完整缓存于 `playlist_cache/`（10 分钟后台增量保鲜）。
 
 ### 1. M3U / M3U8 兼容特性
@@ -383,11 +383,11 @@ sha256sum ../example-live-1.0.5.zip
 https://cdn1.example.com/cctv1.m3u8#https://cdn2.example.com/cctv1.m3u8
 ```
 
-### 2. 在 `kinodeck.manifest/v1` 中同时分发直播扩展与 M3U 列表
+### 2. 在 `kinovox.manifest/v1` 中同时分发直播扩展与 M3U 列表
 
 ```json
 {
-  "schema": "kinodeck.manifest/v1",
+  "schema": "kinovox.manifest/v1",
   "id": "demo-live-suite",
   "name": "直播聚合清单",
   "items": [
@@ -413,4 +413,4 @@ https://cdn1.example.com/cctv1.m3u8#https://cdn2.example.com/cctv1.m3u8
 ```
 
 > [!NOTE]
-> KinoDeck 会自动为 IPTV 频道探测 `#EXT-X-STREAM-INF` Master M3U8 中的多分辨率子流以及 HTTP 30x 重定向，进入纯播放模式（`getDanmaku` 自动标记为不支持）。
+> Kinovox 会自动为 IPTV 频道探测 `#EXT-X-STREAM-INF` Master M3U8 中的多分辨率子流以及 HTTP 30x 重定向，进入纯播放模式（`getDanmaku` 自动标记为不支持）。

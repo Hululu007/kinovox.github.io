@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
-  "title": "KinoDeck Manifest v1",
-  "description": "Canonical schema for kinodeck.manifest/v1 unified live & VOD subscription manifests.",
+  "$id": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json",
+  "title": "Kinovox Manifest v1",
+  "description": "Canonical schema for kinovox.manifest/v1 unified live & VOD subscription manifests.",
   "type": "object",
   "additionalProperties": true,
   "required": ["schema", "name", "items"],
   "properties": {
     "schema": {
-      "const": "kinodeck.manifest/v1"
+      "const": "kinovox.manifest/v1"
     },
     "id": {
       "type": ["string", "null"],

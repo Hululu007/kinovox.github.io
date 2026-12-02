@@ -138,14 +138,14 @@ export function DocsShell({
                 {lang === "zh" ? "规范与定义" : "Resources"}
               </div>
               <a
-                href="/sdk/kinodeck-sdk.d.ts"
+                href="/sdk/kinovox-sdk.d.ts"
                 download
                 className="block font-mono text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
               >
-                kinodeck-sdk.d.ts ↓
+                kinovox-sdk.d.ts ↓
               </a>
               <a
-                href="/schemas/kinodeck.manifest.v1.schema.json"
+                href="/schemas/kinovox.manifest.v1.schema.json"
                 download
                 className="block font-mono text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
               >

@@ -1,11 +1,11 @@
 ---
 title: Return Types & Error Codes Reference
-description: Complete TypeScript contracts for KinoDeckVod, SdkVodDetail, SdkMediaPlayResult, SdkProxyResponse, and all 12 VodErrorCode values.
+description: Complete TypeScript contracts for KinovoxVod, SdkVodDetail, SdkMediaPlayResult, SdkProxyResponse, and all 12 VodErrorCode values.
 ---
 
-Full TypeScript definitions are published in [`kinodeck-sdk.d.ts`](/sdk/kinodeck-sdk.d.ts).
+Full TypeScript definitions are published in [`kinovox-sdk.d.ts`](/sdk/kinovox-sdk.d.ts).
 
-## 1. `KinoDeckVodPlugin` Interface
+## 1. `KinovoxVodPlugin` Interface
 
 - `home({ config })` -> `{ categories: SdkVodCategory[], featured: SdkVodItem[] }`
 - `category({ categoryId, page, filters, config })` -> `{ items: SdkVodItem[], page, totalPages?, hasMore }`

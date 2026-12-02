@@ -1,4 +1,4 @@
-name: Deploy KinoDeck Website to GitHub Pages
+name: Deploy Kinovox Website to GitHub Pages
 
 on:
   push:

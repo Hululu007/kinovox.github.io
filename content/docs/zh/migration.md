@@ -1,29 +1,29 @@
 ---
-title: 从其他生态迁移到 KinoDeck 实战指南
-description: 详尽对照表与前后代码实例：将 Python Spider (CatVod/TVBox/FongMi)、drpy/drpy2、苹果 CMS、T4、AngelLive、SimpleLive 与 danmu_api 迁移至 KinoDeck。
+title: 从其他生态迁移到 Kinovox 实战指南
+description: 详尽对照表与前后代码实例：将 Python Spider (CatVod/TVBox/FongMi)、drpy/drpy2、苹果 CMS、T4、AngelLive、SimpleLive 与 danmu_api 迁移至 Kinovox。
 ---
 
-KinoDeck 对主流开源播放器扩展生态做了系统化兼容和抽象映射，大多数站点与爬虫都能在数分钟内平滑迁移。
+Kinovox 对主流开源播放器扩展生态做了系统化兼容和抽象映射，大多数站点与爬虫都能在数分钟内平滑迁移。
 
 ## 一、Python Spider（CatVod / TVBox / FongMi）→ `script_js`
 
 ### 1.1 方法与返回字段对照表
 
-| TVBox / Python Spider | KinoDeck `KinoDeckVod` | 细节差异说明 |
+| TVBox / Python Spider | Kinovox `KinovoxVod` | 细节差异说明 |
 | :--- | :--- | :--- |
 | `homeContent(filter)` | `home({ config })` | 返回 `{ categories, featured }`；各分类筛选项放在 `category.filters` |
 | `categoryContent(tid, pg, filter, extend)` | `category({ categoryId, page, filters, config })` | 返回 `{ items, page, totalPages?, hasMore }`；`filters` 即 `extend` 字典 |
 | `searchContent(key, quick, pg)` | `search({ keyword, page, config })` | 单源搜索预算 **5 秒**；第 1 页搜索为空时宿主自动转繁体再试 |
 | `detailContent(ids)` | `detail({ vodId, config })` | 直接返回单个详情对象（而非 `[item]` 数组） |
 | `playerContent(flag, id, vipFlags)` | `play({ vodId, sourceId, episodeId, playData, config })` | 返回 `{ streams, subtitles?, audioTracks?, skip?, danmakuTracks? }` |
-| `localProxy(params)` | `proxy({ path, query, params, headers, config })` | 当 `play()` 返回 **`kinodeck-proxy://`** URL 时触发 |
+| `localProxy(params)` | `proxy({ path, query, params, headers, config })` | 当 `play()` 返回 **`kinovox-proxy://`** URL 时触发 |
 | `vod_id / vod_name / vod_pic / vod_remarks` | `vodId / title / poster / remark` | 统一采用小驼峰；剧集推荐准确填写 `episodeNumber` 以便对齐弹幕 |
 | `vod_content / vod_actor / vod_director` | `synopsis / actors[] / directors[]` | 演员与导演拆分为字符串数组 |
 | `vod_play_from` + `vod_play_url` | `Host.text.parseDelimitedSources(from, url)` | 一行转为标准 `sources[]`（`js_driver` 也容错兼容直接返回这两个字段） |
 
 ### 1.2 常见依赖库替换表
 
-| Python / Node 旧库 | KinoDeck QuickJS 原生桥接 |
+| Python / Node 旧库 | Kinovox QuickJS 原生桥接 |
 | :--- | :--- |
 | `requests` / `aiohttp` / `urllib` | `await Host.http.get / post / head / request / batch` |
 | `BeautifulSoup` / `lxml` / `pyquery` / `xpath` | `Host.html.selectAll / selectTexts / xpath / pdfa / pdfh / pd` |
@@ -60,14 +60,14 @@ class Spider(BaseSpider):
         return {"list": [{"vod_name": self.pdfh(html, "h1&&Text"), "vod_play_from": play_from, "vod_play_url": plain_urls}]}
 ```
 
-**迁移后（KinoDeck `script_js`）**：
+**迁移后（Kinovox `script_js`）**：
 
 ```js
-/// <reference path="../sdk/kinodeck-sdk.d.ts" />
+/// <reference path="../sdk/kinovox-sdk.d.ts" />
 (function () {
   const HOST = "https://site.example.com";
 
-  globalThis.KinoDeckVod = {
+  globalThis.KinovoxVod = {
     async home() {
       const r = await Host.http.get(HOST + "/");
       const cards = Host.html.pdfa(r.bodyText, ".module-items .module-item");
@@ -138,10 +138,10 @@ class Spider(BaseSpider):
 
 ### 1.4 Java / `.jar` 爬虫（TVBox `csp_*`）迁移指引
 
-KinoDeck 仅运行内置 **QuickJS** 沙盒，**不会**加载 JVM 字节码或 Android `.jar` 文件：
+Kinovox 仅运行内置 **QuickJS** 沙盒，**不会**加载 JVM 字节码或 Android `.jar` 文件：
 
 1. **先确认能否零代码替代**：若该 `.jar` 只是对标准苹果 CMS（`/api.php/provide/vod`）或 T4 接口的薄封装，直接丢弃 `.jar`，在清单中改用声明式 `"driver": "cms"` 或 `"driver": "t4"`。
-2. **自定义站点的迁移路径**：使用 **JADX** / **CFR** 反编译 `com.github.catvod.spider.<类名>`，提取请求接口、固定 Header、选择器和加解密密钥，按上表映射到 `KinoDeckVod` 5 个核心方法（含可选 `proxy`）：
+2. **自定义站点的迁移路径**：使用 **JADX** / **CFR** 反编译 `com.github.catvod.spider.<类名>`，提取请求接口、固定 Header、选择器和加解密密钥，按上表映射到 `KinovoxVod` 5 个核心方法（含可选 `proxy`）：
    - `OkHttp` / `HttpURLConnection` → `await Host.http.get / post / request`
    - `Jsoup` → `Host.html.selectAll / selectText / selectAttr`（或 `pdfa / pdfh / pd`）
    - `javax.crypto.Cipher` / `MessageDigest` → `Host.crypto.aesDecrypt / rsaPublicDecrypt / md5 / hmac`
@@ -150,7 +150,7 @@ KinoDeck 仅运行内置 **QuickJS** 沙盒，**不会**加载 JVM 字节码或 
 
 ## 二、`drpy` / `drpy2` 规则迁移
 
-KinoDeck 的 `Host.html` 原生内置 `pdfa`、`pdfh`、`pd`，支持 `&&` 链式规则以及 `Text` / `Html` / 属性名抽取，直接将原规则映射成显式 JS 函数即可：
+Kinovox 的 `Host.html` 原生内置 `pdfa`、`pdfh`、`pd`，支持 `&&` 链式规则以及 `Text` / `Html` / 属性名抽取，直接将原规则映射成显式 JS 函数即可：
 
 ```js
 // 原 drpy 规则: '.stui-vodlist li;a&&title;a&&data-original;.pic-text&&Text;a&&href'
@@ -176,7 +176,7 @@ async function home() {
 
 ```json
 {
-  "schema": "kinodeck.manifest/v1",
+  "schema": "kinovox.manifest/v1",
   "id": "migrated-sites",
   "name": "Migrated CMS & T4",
   "items": [
@@ -213,7 +213,7 @@ async function home() {
 1. **小驼峰命名**：列表条目必须用 `vodId` / `title` / `poster` / `remark`，剧集凭据字段是 `playData`。
 2. **超时单位差异**：`Host.http.get(..., { timeout: 12 })` 的 `timeout` 单位是 **秒**；清单 JSON 里的 `network.timeoutMs` 单位是 **毫秒**。
 3. **`RelayMode` 合法值**：只能是 `"auto"`、`"always"` 或 `"off"`（不是 `"never"`）。
-4. **`kinodeck-proxy://`**：使用插件内部代理协议名时必须写成 `kinodeck-proxy://`。
+4. **`kinovox-proxy://`**：使用插件内部代理协议名时必须写成 `kinovox-proxy://`。
 5. **搜索 5 秒总预算**：聚合搜索并发请求多源时，单源总超时封顶 5 秒；多页/多接口拉取请优先使用 `Host.http.batch(requests, concurrency)`。
 6. **无需手动转繁体搜索**：页面搜索第一页返回空时，宿主会在剩余时间内自动使用繁体关键词重试一次。
 7. **二进制下载**：获取图片、加密字节流或伪装切片时请显式传 `responseType: "base64"` 或 `"bytes"`。

@@ -4,22 +4,22 @@ Always-on diagnostics, SSRF local mock testing, complete `VodErrorCode` triage, 
 
 ## 1. Always-On `diagnostic.log` & Default OS Paths
 
-KinoDeck writes `console.log / info / warn / error / debug`, uncaught QuickJS stack traces, and failed HTTP requests (`>= 400` or timeouts) automatically to a single bounded file: `<data_dir>/cache/diagnostic.log`.
+Kinovox writes `console.log / info / warn / error / debug`, uncaught QuickJS stack traces, and failed HTTP requests (`>= 400` or timeouts) automatically to a single bounded file: `<data_dir>/cache/diagnostic.log`.
 
 ### Default `<data_dir>/cache/diagnostic.log` Locations
 
 | OS | Resolved Path |
 | :--- | :--- |
-| **Windows** | `%LOCALAPPDATA%\KinoDeck\cache\diagnostic.log` |
-| **macOS / Linux** | `$XDG_DATA_HOME/kinodeck/cache/diagnostic.log` (or `~/.kinodeck/cache/diagnostic.log` if `XDG_DATA_HOME` is unset) |
-| **Android** | `<app filesDir>/kinodeck/cache/diagnostic.log` (typically `/data/user/0/<package>/files/kinodeck/cache/diagnostic.log`) |
+| **Windows** | `%LOCALAPPDATA%\Kinovox\cache\diagnostic.log` |
+| **macOS / Linux** | `$XDG_DATA_HOME/kinovox/cache/diagnostic.log` (or `~/.kinovox/cache/diagnostic.log` if `XDG_DATA_HOME` is unset) |
+| **Android** | `<app filesDir>/kinovox/cache/diagnostic.log` (typically `/data/user/0/<package>/files/kinovox/cache/diagnostic.log`) |
 
 ### Log Behavior & Format
 - **Session cap**: **10 MiB** hard limit per session, **overwritten on every app launch**.
 - **Per-entry cap**: **1024 B** for `INFO`/`DEBUG` (`console.log/info/debug`); **4096 B** for `WARN`/`ERROR` (`console.warn/error`).
 - **Sensitive query redaction**: Tokens/passwords/keys in URLs are automatically redacted before writing.
 - **Line format**: `[YYYY-MM-DD HH:MM:SS.mmmZ] [LEVEL] [scope] message`
-  - Common host scopes: `kinodeck`, `manifest`, `subscription`, `vod`, `danmaku`, `http`, plus plugin IDs (`plugin:<id>`).
+  - Common host scopes: `kinovox`, `manifest`, `subscription`, `vod`, `danmaku`, `http`, plus plugin IDs (`plugin:<id>`).
 - **In-app access**: **Settings -> General -> Cache & Storage** (**设置 -> 通用 -> 缓存与存储**) provides one-click **Open / Copy Path** and **Clear Cache** (which cleanly releases the file handle).
 
 ---
@@ -28,8 +28,8 @@ KinoDeck writes `console.log / info / warn / error / debug`, uncaught QuickJS st
 
 | Error Code | Retryable | Root Cause & Recommended Fix |
 | :--- | :---: | :--- |
-| `INVALID_MANIFEST` | No | Missing required field or invalid JSON/enum in `kinodeck.manifest/v1` or ZIP `manifest.json`; validate against `assets/kinodeck.manifest.v1.schema.json` |
-| `UNSUPPORTED_DRIVER` | No | Unsupported `driver` or `minAppVersion` exceeds running KinoDeck version |
+| `INVALID_MANIFEST` | No | Missing required field or invalid JSON/enum in `kinovox.manifest/v1` or ZIP `manifest.json`; validate against `assets/kinovox.manifest.v1.schema.json` |
+| `UNSUPPORTED_DRIVER` | No | Unsupported `driver` or `minAppVersion` exceeds running Kinovox version |
 | `NETWORK_ERROR` | Yes | DNS failure, TLS error, upstream HTTP >= 500, or all `mirrors[]` failed |
 | `TIMEOUT` | Yes | Upstream HTTP request exceeded `timeout` (or search exceeded the **5s** aggregate search budget); switch `options.timeout` from ms to **seconds** or use `Host.http.batch()` |
 | `CANCELLED` | No | User switched source/page/search query and host cancelled in-flight request |
@@ -38,7 +38,7 @@ KinoDeck writes `console.log / info / warn / error / debug`, uncaught QuickJS st
 | `BLOCKED_BY_SECURITY` | No | SSRF blocked loopback/RFC1918 IP (including 30x redirect target), path traversal `..`, or unknown string in `requiredPermissions` |
 | `PARSE_ERROR` | No | Upstream returned invalid JSON/XML or script returned zero usable streams (`streams: []`) |
 | `NOT_FOUND` | No | VOD/category/episode missing, or item has `meta.nsfw: true` while NSFW display is turned off in Settings |
-| `SCRIPT_ERROR` | No | Uncaught JS exception, out-of-bounds `require()`, missing `KinoDeckVod`/`LiveParsePlugin`, or malformed return shape (check `diagnostic.log`) |
+| `SCRIPT_ERROR` | No | Uncaught JS exception, out-of-bounds `require()`, missing `KinovoxVod`/`LiveParsePlugin`, or malformed return shape (check `diagnostic.log`) |
 | `SCRIPT_TIMEOUT` | Yes | QuickJS call exceeded timeout (**8s** VOD / **20s** `cloud:*` VOD / **30s** Live); never leave unresolved promises |
 
 ---

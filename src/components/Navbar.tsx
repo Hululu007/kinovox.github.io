@@ -54,11 +54,11 @@ export function Navbar() {
             <Link href="/" className="flex items-center gap-2.5">
               <img
                 src="/icon.png"
-                alt="KinoDeck"
+                alt="Kinovox"
                 className="h-6 w-6 rounded-md border border-[var(--border)] object-cover"
               />
               <span className="text-[14.5px] font-semibold tracking-tight text-[var(--ink)]">
-                KinoDeck
+                Kinovox
               </span>
             </Link>
 
@@ -84,7 +84,7 @@ export function Navbar() {
                 {lang === "zh" ? "下载" : "Download"}
               </Link>
               <a
-                href="https://github.com/kinodeck/kinodeck"
+                href="https://github.com/kinovox/kinovox"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-0.5 rounded-md px-2.5 py-1.5 text-[13.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)]"
@@ -206,7 +206,7 @@ export function Navbar() {
                 {lang === "zh" ? "下载" : "Download"}
               </Link>
               <a
-                href="https://github.com/kinodeck/kinodeck"
+                href="https://github.com/kinovox/kinovox"
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"

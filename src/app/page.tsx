@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const WIN_BENCHMARKS = [
   {
-    name: "KinoDeck",
+    name: "Kinovox",
     stack: "Rust nsh (DirectComposition) + libmpv D3D11 + d3d11va",
     cpu: "3.64%",
     cpuVal: 3.64,
@@ -51,7 +51,7 @@ const WIN_BENCHMARKS = [
 
 const ANDROID_BENCHMARKS = [
   {
-    name: "KinoDeck",
+    name: "Kinovox",
     stack: "Rust nsh + NDK AMediaCodec (Async) + AAudio",
     cpu: "4.17%",
     cpuVal: 4.17,
@@ -89,8 +89,8 @@ const ANDROID_BENCHMARKS = [
   },
 ];
 
-const SAMPLE_SCRIPT_JS = `/// <reference path="./kinodeck-sdk.d.ts" />
-globalThis.KinoDeckVod = {
+const SAMPLE_SCRIPT_JS = `/// <reference path="./kinovox-sdk.d.ts" />
+globalThis.KinovoxVod = {
   async home() {
     const res = await Host.http.get("https://vod.example.com/");
     const cards = Host.html.pdfa(res.bodyText, ".vod-list .card");
@@ -113,8 +113,8 @@ globalThis.KinoDeckVod = {
 };`;
 
 const SAMPLE_MANIFEST = `{
-  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
-  "schema": "kinodeck.manifest/v1",
+  "$schema": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json",
+  "schema": "kinovox.manifest/v1",
   "id": "demo-pack",
   "name": "Demo Collection",
   "items": [
@@ -148,7 +148,7 @@ export default function HomePage() {
   const { lang } = usePrefs();
   const [copiedSkill, setCopiedSkill] = useState(false);
 
-  const skillCmd = "npx skills add kinodeck/kinodeck.github.io";
+  const skillCmd = "npx skills add kinovox/kinovox.github.io";
 
   const copySkillCmd = async () => {
     try {
@@ -180,8 +180,8 @@ export default function HomePage() {
 
           <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-[var(--ink-secondary)] sm:text-[17px]">
             {lang === "zh"
-              ? "直接调用各系统原生渲染管线构建，拒绝浏览器套壳。内置 QuickJS 插件沙盒、双轨时间轴/实时弹幕与开放的 kinodeck.manifest/v1 协议。"
-              : "Pure native rendering across Windows, macOS, Linux, and Android — zero WebView overhead. Sandboxed QuickJS plugins, dual danmaku engines & kinodeck.manifest/v1."}
+              ? "直接调用各系统原生渲染管线构建，拒绝浏览器套壳。内置 QuickJS 插件沙盒、双轨时间轴/实时弹幕与开放的 kinovox.manifest/v1 协议。"
+              : "Pure native rendering across Windows, macOS, Linux, and Android — zero WebView overhead. Sandboxed QuickJS plugins, dual danmaku engines & kinovox.manifest/v1."}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -213,7 +213,7 @@ export default function HomePage() {
           <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.16)] dark:shadow-[0_28px_80px_-24px_rgba(0,0,0,0.75)]">
             <img
               src="/images/home.png"
-              alt="KinoDeck Application Preview"
+              alt="Kinovox Application Preview"
               className="w-full rounded-[11px] border border-[var(--border)] object-cover"
             />
           </div>
@@ -506,12 +506,12 @@ export default function HomePage() {
             <p className="mt-1 text-sm text-[var(--ink-secondary)]">
               {lang === "zh"
                 ? "下载对应平台客户端，或者使用官方 AI Skill 开始定制你的源清单。"
-                : "Download KinoDeck for your OS or install the official Skill to craft your own sources."}
+                : "Download Kinovox for your OS or install the official Skill to craft your own sources."}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link href="/download/">
-              <Button>{lang === "zh" ? "下载 KinoDeck" : "Download"}</Button>
+              <Button>{lang === "zh" ? "下载 Kinovox" : "Download"}</Button>
             </Link>
             <Link href="/docs/ai-skill/">
               <Button variant="outline">

@@ -1,12 +1,12 @@
 ---
-title: kinodeck.manifest/v1 完整协议规范
-description: 详尽定义 kinodeck.manifest/v1 清单的顶层与条目字段、mirrors 与 includes、网络合并、resolvers、adRules 及安全权限模型。
+title: kinovox.manifest/v1 完整协议规范
+description: 详尽定义 kinovox.manifest/v1 清单的顶层与条目字段、mirrors 与 includes、网络合并、resolvers、adRules 及安全权限模型。
 ---
 
-`kinodeck.manifest/v1` 是 KinoDeck 的核心统一订阅协议，借鉴 OCI / Web Extension 的声明模型，将执行器（`driver`）与业务能力（`capabilities`）解耦，同时严格限定体积、递归深度与安全边界。
+`kinovox.manifest/v1` 是 Kinovox 的核心统一订阅协议，借鉴 OCI / Web Extension 的声明模型，将执行器（`driver`）与业务能力（`capabilities`）解耦，同时严格限定体积、递归深度与安全边界。
 
 > [!NOTE]
-> 你可以在清单顶部加入 `"$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json"`，即可在 VS Code 等编辑器获得实时字段补全与格式校验。
+> 你可以在清单顶部加入 `"$schema": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json"`，即可在 VS Code 等编辑器获得实时字段补全与格式校验。
 
 ## 1. 顶层结构（RawManifest）
 
@@ -14,14 +14,14 @@ description: 详尽定义 kinodeck.manifest/v1 清单的顶层与条目字段、
 
 | 字段 | 类型 | 必填 | 说明 |
 | :--- | :--- | :---: | :--- |
-| `schema` | `string` | 是 | 固定等于 `"kinodeck.manifest/v1"` |
+| `schema` | `string` | 是 | 固定等于 `"kinovox.manifest/v1"` |
 | `id` | `string` | 推荐 | 仅允许 `[a-zA-Z0-9._-]`（1–128 字符）；若省略则由规范化来源 URL 的 SHA-256 自动派生（`derivedId: true`） |
 | `name` | `string` | 是 | 显示在「扩展与源」与点播源选择器中的清单名称 |
 | `author` | `string` | 否 | 清单作者或维护组织名称 |
 | `homepage` | `string` | 否 | 项目主页 URL |
 | `updatedAt` | `string` | 否 | ISO-8601 更新时间戳，例如 `"2026-11-27T12:00:00Z"` |
 | `ttlSec` | `number` | 否 | 建议的缓存保鲜时间（秒） |
-| `minAppVersion` | `string` | 否 | 最低要求的 KinoDeck SemVer 版本号；若宿主低于此版本将拒绝整份清单并报 `UpgradeRequired` |
+| `minAppVersion` | `string` | 否 | 最低要求的 Kinovox SemVer 版本号；若宿主低于此版本将拒绝整份清单并报 `UpgradeRequired` |
 | `requiredPermissions` | `ManifestPermission[]` | 否 | 清单级权限要求，包含未知权限时阻断加载（不可静默忽略） |
 | `mirrors` | `string[]` | 否 | 全局镜像地址/前缀池，供下载脚本与包含清单时自动故障转移 |
 | `includes` | `string[]` | 否 | 引用的子清单 URL 列表，允许模块化拆分并具备环路与数量上限检测 |
@@ -36,12 +36,12 @@ description: 详尽定义 kinodeck.manifest/v1 清单的顶层与条目字段、
 
 ```json
 {
-  "$schema": "https://kinodeck.github.io/schemas/kinodeck.manifest.v1.schema.json",
-  "schema": "kinodeck.manifest/v1",
+  "$schema": "https://kinovox.github.io/schemas/kinovox.manifest.v1.schema.json",
+  "schema": "kinovox.manifest/v1",
   "id": "demo-full-capabilities",
-  "name": "KinoDeck 全能力示例订阅",
-  "author": "KinoDeck Community",
-  "homepage": "https://kinodeck.github.io/docs/manifest-v1/",
+  "name": "Kinovox 全能力示例订阅",
+  "author": "Kinovox Community",
+  "homepage": "https://kinovox.github.io/docs/manifest-v1/",
   "updatedAt": "2026-11-28T12:00:00Z",
   "ttlSec": 21600,
   "minAppVersion": "0.0.1",
@@ -53,7 +53,7 @@ description: 详尽定义 kinodeck.manifest/v1 清单的顶层与条目字段、
     "https://mirror.example.com/proxy/{url}"
   ],
   "network": {
-    "userAgent": "KinoDeck/1.0",
+    "userAgent": "Kinovox/1.0",
     "headers": {
       "Accept-Language": "zh-CN,zh;q=0.9"
     },
@@ -78,7 +78,7 @@ description: 详尽定义 kinodeck.manifest/v1 清单的顶层与条目字段、
       },
       "match": ["\\.m3u8(\\?|$)", "\\.mp4(\\?|$)"],
       "blockUrlRegex": ["ad\\.example", "/promo/"],
-      "userAgent": "KinoDeck/1.0",
+      "userAgent": "Kinovox/1.0",
       "timeoutMs": 12000
     }
   ],
@@ -184,7 +184,7 @@ description: 详尽定义 kinodeck.manifest/v1 清单的顶层与条目字段、
         "url": "https://t4.example.com/vod/json"
       },
       "network": {
-        "query": { "from": "kinodeck" }
+        "query": { "from": "kinovox" }
       },
       "vod": {
         "searchable": true,
@@ -390,7 +390,7 @@ description: 详尽定义 kinodeck.manifest/v1 清单的顶层与条目字段、
 
 ## 7. 安全权限与 `ItemSupportStatus`（Fail-Closed）
 
-KinoDeck 严格把「Schema 扩展字段（Must-Ignore）」与「权限声明（Fail-Closed）」区分对待。若 `requiredPermissions` 出现宿主不认识的新权限，会强制阻止运行并标记 `BlockedBySecurity`。已支持权限列表如下：
+Kinovox 严格把「Schema 扩展字段（Must-Ignore）」与「权限声明（Fail-Closed）」区分对待。若 `requiredPermissions` 出现宿主不认识的新权限，会强制阻止运行并标记 `BlockedBySecurity`。已支持权限列表如下：
 
 | 权限枚举 | 含义说明 |
 | :--- | :--- |
@@ -398,4 +398,4 @@ KinoDeck 严格把「Schema 扩展字段（Must-Ignore）」与「权限声明�
 | `network:lan` | 需访问局域网或本机内网服务（受用户本机私网开关控制） |
 | `storage` | 允许读写隔离的 `Host.storage` 与 `Host.cache` |
 | `auth:session` | 允许读写凭据保险库里的平台 Cookie 与登录事务 Cookie |
-| `local_proxy` | 允许通过 `kinodeck-proxy://` 启用脚本内置代理中继 |
+| `local_proxy` | 允许通过 `kinovox-proxy://` 启用脚本内置代理中继 |

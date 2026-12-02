@@ -14,7 +14,7 @@ export function DocPageClient({ data }: { data: DocPair }) {
 
   const doc = lang === "zh" ? data.zh : data.en;
   const group = findNavGroupForSlug(data.slug);
-  const githubSourceUrl = `https://github.com/kinodeck/kinodeck.github.io/blob/main/content/docs/${lang}/${data.slug}.md`;
+  const githubSourceUrl = `https://github.com/kinovox/kinovox.github.io/blob/main/content/docs/${lang}/${data.slug}.md`;
 
   const handleCopyMarkdown = async () => {
     try {
