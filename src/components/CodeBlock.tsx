@@ -48,15 +48,15 @@ export function CodeBlock({
   };
 
   return (
-    <div className="my-4 overflow-hidden rounded-xl border border-[var(--code-border)] bg-[var(--code-bg)]">
-      <div className="flex h-9 items-center justify-between border-b border-[var(--code-border)] px-3.5 text-xs">
-        <span className="font-mono text-[11.5px] font-medium text-[var(--ink-muted)]">
+    <div className="my-4 overflow-hidden rounded-2xl border border-[var(--code-border)] bg-[var(--code-bg)]">
+      <div className="flex h-10 items-center justify-between border-b border-[var(--code-border)] bg-[var(--code-header)] px-4 text-xs">
+        <span className="font-mono text-[12px] font-medium text-[var(--ink-muted)]">
           {filename ?? language.toLowerCase()}
         </span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         >
           {copied ? (
             <>
@@ -78,20 +78,30 @@ export function CodeBlock({
             className="m-0 overflow-x-auto px-4 py-3.5 font-mono text-[12.5px] leading-6"
             style={{ ...style, backgroundColor: "transparent" }}
           >
-            {tokens.map((line, i) => (
-              <div key={i} {...getLineProps({ line })} className="table-row">
-                {showLineNumbers ? (
-                  <span className="table-cell select-none pr-4 text-right text-[11px] text-[var(--ink-muted)]/60">
-                    {i + 1}
-                  </span>
-                ) : null}
-                <span className="table-cell">
+            {showLineNumbers ? (
+              <div className="table w-full">
+                {tokens.map((line, i) => (
+                  <div key={i} {...getLineProps({ line })} className="table-row">
+                    <span className="table-cell select-none pr-4 text-right text-[11px] text-[var(--ink-muted)]/60">
+                      {i + 1}
+                    </span>
+                    <span className="table-cell">
+                      {line.map((token, key) => (
+                        <span key={key} {...getTokenProps({ token })} />
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              tokens.map((line, i) => (
+                <div key={i} {...getLineProps({ line })}>
                   {line.map((token, key) => (
                     <span key={key} {...getTokenProps({ token })} />
                   ))}
-                </span>
-              </div>
-            ))}
+                </div>
+              ))
+            )}
           </pre>
         )}
       </Highlight>

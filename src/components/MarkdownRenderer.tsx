@@ -66,7 +66,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
   };
 
   return (
-    <div className="space-y-5 text-[15px] leading-[1.75] text-[var(--ink-secondary)]">
+    <div className="space-y-5 text-[15.5px] leading-[1.75] text-[var(--ink-secondary)]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -123,7 +123,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
               return (
                 <Link
                   href={href}
-                  className="font-medium text-[var(--accent)] underline decoration-[var(--accent)]/30 underline-offset-4 transition-colors hover:decoration-[var(--accent)]"
+                  className="font-medium text-[var(--accent-text)] underline decoration-[var(--accent-text)]/30 underline-offset-4 transition-colors hover:decoration-[var(--accent-text)]"
                 >
                   {children}
                 </Link>
@@ -136,7 +136,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
                 download={isDownload || undefined}
                 target={isDownload ? undefined : "_blank"}
                 rel={isDownload ? undefined : "noreferrer"}
-                className="font-medium text-[var(--accent)] underline decoration-[var(--accent)]/30 underline-offset-4 transition-colors hover:decoration-[var(--accent)]"
+                className="font-medium text-[var(--accent-text)] underline decoration-[var(--accent-text)]/30 underline-offset-4 transition-colors hover:decoration-[var(--accent-text)]"
               >
                 {children}
               </a>

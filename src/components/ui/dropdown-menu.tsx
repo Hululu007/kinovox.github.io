@@ -18,7 +18,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 min-w-[152px] overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface)]/95 p-1 text-[var(--ink)] shadow-lg backdrop-blur-md",
+        "apple-glass-popover z-50 min-w-[164px] overflow-hidden rounded-2xl border border-[var(--border-strong)] p-1.5 text-[var(--ink)] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.22)]",
         className,
       )}
       {...props}
@@ -46,7 +46,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] outline-none transition-colors focus:bg-[var(--surface-subtle)] focus:text-[var(--ink)]",
+      "relative flex cursor-pointer select-none items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-[var(--ink-secondary)] outline-none transition-colors focus:bg-[var(--surface-subtle)] focus:text-[var(--ink)]",
       className,
     )}
     {...props}
@@ -61,14 +61,14 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "relative flex cursor-pointer select-none items-center justify-between gap-2 rounded-lg py-1.5 pl-2.5 pr-2.5 text-xs font-medium text-[var(--ink-secondary)] outline-none transition-colors focus:bg-[var(--surface-subtle)] focus:text-[var(--ink)] data-[state=checked]:text-[var(--ink)]",
+      "relative flex cursor-pointer select-none items-center justify-between gap-2 rounded-xl py-2 pl-3 pr-3 text-[13px] font-medium text-[var(--ink-secondary)] outline-none transition-colors focus:bg-[var(--surface-subtle)] focus:text-[var(--ink)] data-[state=checked]:text-[var(--ink)]",
       className,
     )}
     {...props}
   >
     <span className="flex items-center gap-2">{children}</span>
     <DropdownMenuPrimitive.ItemIndicator>
-      <Check className="h-3.5 w-3.5 text-[var(--accent)]" />
+      <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" />
     </DropdownMenuPrimitive.ItemIndicator>
   </DropdownMenuPrimitive.RadioItem>
 ));

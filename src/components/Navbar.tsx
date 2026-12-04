@@ -47,17 +47,20 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <header className="apple-glass sticky top-0 z-40 w-full border-b border-[var(--border)]">
+        <div className="mx-auto flex h-[52px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Left: Brand + Minimal 3 links */}
           <div className="flex items-center gap-7">
-            <Link href="/" className="flex items-center gap-2.5">
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 rounded-full py-1 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
               <img
                 src="/icon.png"
                 alt="Kinovox"
-                className="h-6 w-6 rounded-md border border-[var(--border)] object-cover"
+                className="h-6 w-6 rounded-[6px] object-cover shadow-2xs"
               />
-              <span className="text-[14.5px] font-semibold tracking-tight text-[var(--ink)]">
+              <span className="text-[15px] font-semibold tracking-tight text-[var(--ink)]">
                 Kinovox
               </span>
             </Link>
@@ -65,7 +68,7 @@ export function Navbar() {
             <nav className="hidden items-center gap-1 md:flex">
               <Link
                 href="/docs/"
-                className={`rounded-md px-2.5 py-1.5 text-[13.5px] font-medium transition-colors ${
+                className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                   docsActive
                     ? "text-[var(--ink)]"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
@@ -75,7 +78,7 @@ export function Navbar() {
               </Link>
               <Link
                 href="/download/"
-                className={`rounded-md px-2.5 py-1.5 text-[13.5px] font-medium transition-colors ${
+                className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                   downloadActive
                     ? "text-[var(--ink)]"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
@@ -87,7 +90,7 @@ export function Navbar() {
                 href="https://github.com/kinovox/kinovox"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-0.5 rounded-md px-2.5 py-1.5 text-[13.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)]"
+                className="inline-flex items-center gap-0.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <span>GitHub</span>
                 <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
@@ -95,19 +98,19 @@ export function Navbar() {
             </nav>
           </div>
 
-          {/* Right: Search + Language Dropdown + Theme Dropdown */}
-          <div className="flex items-center gap-1.5">
+          {/* Right: Borderless Apple utility triggers */}
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              aria-label="Search documentation"
-              className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+              aria-label={lang === "zh" ? "搜索文档" : "Search documentation"}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-[13px] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-well)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:h-9"
             >
-              <Search className="h-3.5 w-3.5" />
+              <Search className="h-4 w-4" />
               <span className="hidden sm:inline">
                 {lang === "zh" ? "搜索" : "Search"}
               </span>
-              <kbd className="hidden rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1 font-mono text-[10px] text-[var(--ink-muted)] md:inline">
+              <kbd className="hidden rounded-md bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-muted)] md:inline">
                 ⌘K
               </kbd>
             </button>
@@ -117,11 +120,13 @@ export function Navbar() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  aria-label="Select language"
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)] focus:outline-none"
+                  aria-label={lang === "zh" ? "选择语言" : "Select language"}
+                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-well)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:h-9"
                 >
-                  <Globe className="h-3.5 w-3.5 opacity-80" />
-                  <span>{lang === "zh" ? "简体中文" : "English"}</span>
+                  <Globe className="h-4 w-4 opacity-80" />
+                  <span className="hidden sm:inline">
+                    {lang === "zh" ? "简体中文" : "English"}
+                  </span>
                   <ChevronDown className="h-3 w-3 opacity-60" />
                 </button>
               </DropdownMenuTrigger>
@@ -141,17 +146,17 @@ export function Navbar() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  aria-label="Select theme"
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)] focus:outline-none"
+                  aria-label={lang === "zh" ? "切换外观" : "Select theme"}
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-well)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:h-9 md:w-9"
                 >
                   {!mounted ? (
-                    <Monitor className="h-3.5 w-3.5" />
+                    <Monitor className="h-4 w-4" />
                   ) : themePref === "dark" ? (
-                    <Moon className="h-3.5 w-3.5" />
+                    <Moon className="h-4 w-4" />
                   ) : themePref === "light" ? (
-                    <Sun className="h-3.5 w-3.5" />
+                    <Sun className="h-4 w-4" />
                   ) : (
-                    <Monitor className="h-3.5 w-3.5" />
+                    <Monitor className="h-4 w-4" />
                   )}
                 </button>
               </DropdownMenuTrigger>
@@ -178,30 +183,30 @@ export function Navbar() {
 
             <button
               type="button"
-              aria-label="Toggle mobile menu"
+              aria-label={lang === "zh" ? "开关菜单" : "Toggle mobile menu"}
               onClick={() => setMobileOpen((v) => !v)}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] md:hidden"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-well)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:hidden"
             >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {mobileOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
             </button>
           </div>
         </div>
 
         {/* Mobile menu */}
         {mobileOpen ? (
-          <div className="border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3 md:hidden">
+          <div className="apple-glass border-t border-[var(--border)] px-4 py-3 md:hidden">
             <div className="flex flex-col gap-1">
               <Link
                 href="/docs/"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+                className="flex h-11 items-center rounded-xl px-3.5 text-[15px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-well)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 {lang === "zh" ? "文档" : "Docs"}
               </Link>
               <Link
                 href="/download/"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+                className="flex h-11 items-center rounded-xl px-3.5 text-[15px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-well)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 {lang === "zh" ? "下载" : "Download"}
               </Link>
@@ -209,10 +214,10 @@ export function Navbar() {
                 href="https://github.com/kinovox/kinovox"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+                className="flex h-11 items-center justify-between rounded-xl px-3.5 text-[15px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-well)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <span>GitHub</span>
-                <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
+                <ArrowUpRight className="h-4 w-4 opacity-60" />
               </a>
             </div>
           </div>

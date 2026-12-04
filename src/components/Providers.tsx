@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { MotionConfig } from "framer-motion";
 
 export type Lang = "zh" | "en";
 export type ThemePreference = "system" | "light" | "dark";
@@ -89,7 +90,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <AppPreferencesContext.Provider
       value={{ lang, setLang, themePref, resolvedTheme, setThemePref, mounted }}
     >
-      {children}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </AppPreferencesContext.Provider>
   );
 }

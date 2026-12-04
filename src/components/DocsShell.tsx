@@ -55,13 +55,13 @@ export function DocsShell({
   }, [toc]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+    <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       {/* Mobile collapsible nav */}
       <div className="mb-6 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileNavOpen((v) => !v)}
-          className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-medium text-[var(--ink)]"
+          className="flex w-full cursor-pointer items-center justify-between rounded-2xl bg-[var(--surface-well)] px-4 py-3 text-[13px] font-medium text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         >
           <span>{lang === "zh" ? "文档目录" : "Documentation Menu"}</span>
           <ChevronDown
@@ -69,10 +69,10 @@ export function DocsShell({
           />
         </button>
         {mobileNavOpen ? (
-          <nav className="mt-2 space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <nav className="mt-2 space-y-4 rounded-2xl bg-[var(--surface-well)] p-4">
             {DOCS_NAV_GROUPS.map((group) => (
               <div key={group.labelEn} className="space-y-1">
-                <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   {lang === "zh" ? group.labelZh : group.labelEn}
                 </div>
                 {group.items.map((item) => {
@@ -82,9 +82,9 @@ export function DocsShell({
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileNavOpen(false)}
-                      className={`block rounded-md px-2.5 py-1.5 text-[13px] ${
+                      className={`block rounded-xl px-3 py-2 text-[13.5px] ${
                         active
-                          ? "bg-[var(--surface-subtle)] font-medium text-[var(--ink)]"
+                          ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-text)]"
                           : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                       }`}
                     >
@@ -98,9 +98,9 @@ export function DocsShell({
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[236px_minmax(0,1fr)] xl:grid-cols-[252px_minmax(0,1fr)_200px] xl:gap-10">
         {/* Left Sidebar */}
-        <aside className="hidden lg:col-span-3 lg:block xl:col-span-2">
+        <aside className="hidden lg:block">
           <div className="sticky top-22 space-y-6 pr-2">
             {DOCS_NAV_GROUPS.map((group) => (
               <div key={group.labelEn} className="space-y-1.5">
@@ -114,15 +114,15 @@ export function DocsShell({
                       <Link
                         key={item.href}
                         href={item.href}
-                        className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
+                        className={`flex items-center justify-between rounded-xl px-3 py-1.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                           active
-                            ? "bg-[var(--surface-subtle)] font-medium text-[var(--ink)]"
-                            : "text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]/50 hover:text-[var(--ink)]"
+                            ? "bg-[var(--accent-soft)] font-medium text-[var(--accent-text)]"
+                            : "text-[var(--ink-secondary)] hover:bg-[var(--surface-well)] hover:text-[var(--ink)]"
                         }`}
                       >
                         <span className="truncate">{lang === "zh" ? item.titleZh : item.titleEn}</span>
                         {item.badge ? (
-                          <span className="ml-1.5 rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">
+                          <span className="ml-2 shrink-0 rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-muted)]">
                             {item.badge}
                           </span>
                         ) : null}
@@ -140,37 +140,39 @@ export function DocsShell({
               <a
                 href="/sdk/kinovox-sdk.d.ts"
                 download
-                className="block font-mono text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                className="flex items-center justify-between whitespace-nowrap font-mono text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
               >
-                kinovox-sdk.d.ts ↓
+                <span>kinovox-sdk.d.ts</span>
+                <span>↓</span>
               </a>
               <a
                 href="/schemas/kinovox.manifest.v1.schema.json"
                 download
-                className="block font-mono text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                className="flex items-center justify-between whitespace-nowrap font-mono text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
               >
-                manifest.v1.schema.json ↓
+                <span>manifest.v1.schema.json</span>
+                <span>↓</span>
               </a>
             </div>
           </div>
         </aside>
 
         {/* Main Content */}
-        <article className="min-w-0 lg:col-span-9 xl:col-span-8">
+        <article className="min-w-0">
           <div className="mx-auto max-w-[760px]">
             {children}
 
-            <div className="mt-14 grid grid-cols-1 gap-3 border-t border-[var(--border)] pt-8 sm:grid-cols-2">
+            <div className="mt-14 grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2">
               {prevPage ? (
                 <Link
                   href={prevPage.href}
-                  className="group rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--border-strong)]"
+                  className="group rounded-2xl bg-[var(--surface-well)] p-5 transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 >
                   <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
                     <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
                     <span>{lang === "zh" ? "上一篇" : "Previous"}</span>
                   </div>
-                  <div className="mt-1 text-sm font-medium text-[var(--ink)]">
+                  <div className="mt-1.5 text-sm font-semibold text-[var(--ink)]">
                     {lang === "zh" ? prevPage.titleZh : prevPage.titleEn}
                   </div>
                 </Link>
@@ -181,13 +183,13 @@ export function DocsShell({
               {nextPage ? (
                 <Link
                   href={nextPage.href}
-                  className="group rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-right transition-colors hover:border-[var(--border-strong)]"
+                  className="group rounded-2xl bg-[var(--surface-well)] p-5 text-right transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 >
                   <div className="flex items-center justify-end gap-1.5 text-xs text-[var(--ink-muted)]">
                     <span>{lang === "zh" ? "下一篇" : "Next"}</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                   </div>
-                  <div className="mt-1 text-sm font-medium text-[var(--ink)]">
+                  <div className="mt-1.5 text-sm font-semibold text-[var(--ink)]">
                     {lang === "zh" ? nextPage.titleZh : nextPage.titleEn}
                   </div>
                 </Link>
@@ -199,7 +201,7 @@ export function DocsShell({
         </article>
 
         {/* Sticky Right TOC with Scroll-Spy */}
-        <aside className="hidden xl:col-span-2 xl:block">
+        <aside className="hidden xl:block">
           {toc.length > 0 ? (
             <div className="sticky top-22 space-y-2.5 pl-3">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
@@ -216,7 +218,7 @@ export function DocsShell({
                           h.level === 3 ? "pl-5" : "pl-3"
                         } ${
                           isActive
-                            ? "border-[var(--accent)] font-medium text-[var(--ink)]"
+                            ? "border-[var(--accent-text)] font-medium text-[var(--ink)]"
                             : "border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]"
                         }`}
                       >

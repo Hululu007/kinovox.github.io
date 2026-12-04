@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, Copy, Terminal } from "lucide-react";
+import { Check, ChevronRight, Copy, Terminal } from "lucide-react";
 import { CodeBlock } from "@/components/CodeBlock";
 import { usePrefs } from "@/components/Providers";
 import { Button } from "@/components/ui/button";
@@ -107,7 +107,13 @@ globalThis.KinovoxVod = {
     return {
       streams: [{ label: "1080P", url: playData }],
       skip: { intro: [0, 88], outro: [2410, 2550] },
-      danmakuTracks: [{ label: "弹幕", format: "bilibili_xml", url: "https://dm.example/1.xml" }]
+      danmakuTracks: [
+        {
+          label: "弹幕",
+          format: "bilibili_xml",
+          url: "https://dm.example/1.xml"
+        }
+      ]
     };
   }
 };`;
@@ -162,183 +168,215 @@ export default function HomePage() {
 
   return (
     <div className="bg-[var(--bg)] text-[var(--ink)]">
-      {/* 1. Calm Studio Hero */}
-      <section className="hero-radial mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24 lg:px-8">
+      {/* 1. Apple Editorial Hero & Cinema Window Stage */}
+      <section className="hero-radial mx-auto max-w-6xl px-4 pb-24 pt-20 sm:px-6 sm:pb-32 sm:pt-28 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto max-w-3xl text-center"
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto max-w-4xl text-center"
         >
-          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--ink-muted)]">
-            RUST · NSH · LIBMPV · QUICKJS
-          </div>
-
-          <h1 className="mt-4 text-4xl font-semibold tracking-[-0.04em] leading-[1.06] text-[var(--ink)] sm:text-5xl lg:text-[62px]">
-            {lang === "zh" ? "轻快原生的直播与影视体验" : "Native live & VOD, without the bloat."}
+          <h1 className="text-balance text-[38px] font-semibold leading-[1.06] tracking-[-0.035em] text-[var(--ink)] sm:text-[56px] lg:text-[68px]">
+            {lang === "zh" ? "轻快原生的直播与影视体验" : "Native live & VOD. Zero bloat."}
           </h1>
 
-          <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-[var(--ink-secondary)] sm:text-[17px]">
+          <p className="mx-auto mt-6 max-w-2xl text-pretty text-[17px] leading-[1.48] text-[var(--ink-secondary)] sm:text-[21px]">
             {lang === "zh"
-              ? "直接调用各系统原生渲染管线构建，拒绝浏览器套壳。内置 QuickJS 插件沙盒、双轨时间轴/实时弹幕与开放的 kinovox.manifest/v1 协议。"
+              ? "直接调用各系统原生渲染管线构建，拒绝浏览器套壳。内置 QuickJS 插件沙盒、双轨弹幕与开放的 kinovox.manifest/v1 协议。"
               : "Pure native rendering across Windows, macOS, Linux, and Android — zero WebView overhead. Sandboxed QuickJS plugins, dual danmaku engines & kinovox.manifest/v1."}
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-6">
             <Link href="/download/">
               <Button size="lg">{lang === "zh" ? "下载客户端" : "Download"}</Button>
             </Link>
-            <Link href="/docs/">
-              <Button variant="outline" size="lg">
-                <span>{lang === "zh" ? "阅读文档" : "Documentation"}</span>
-                <ArrowRight className="h-4 w-4 text-[var(--ink-muted)]" />
-              </Button>
+            <Link
+              href="/docs/"
+              className="group inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[16px] font-medium text-[var(--accent-text)] transition-colors hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              <span>{lang === "zh" ? "阅读文档" : "Documentation"}</span>
+              <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
 
-          <div className="mt-6 text-xs text-[var(--ink-muted)]">
+          <p className="mt-7 text-[13px] text-[var(--ink-muted)]">
             {lang === "zh"
-              ? "Windows · macOS · Linux · Android — GPL-3.0 开源 · 软件本体不内置任何源"
-              : "Windows · macOS · Linux · Android — GPL-3.0 Open Source · Zero built-in sources"}
-          </div>
+              ? "支持 Windows、macOS、Linux 与 Android · GPL-3.0 开源 · 本体不内置任何源"
+              : "Windows, macOS, Linux & Android · GPL-3.0 Open Source · Zero built-in sources"}
+          </p>
         </motion.div>
 
-        {/* Product Window Showcase */}
+        {/* Floating Cinema Window Showcase (single clean frame, no nested borders) */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto mt-14 max-w-5xl"
+          transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto mt-16 max-w-5xl sm:mt-20"
         >
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 shadow-[0_28px_80px_-24px_rgba(0,0,0,0.16)] dark:shadow-[0_28px_80px_-24px_rgba(0,0,0,0.75)]">
+          <div className="overflow-hidden rounded-[20px] shadow-[var(--stage-shadow)]">
             <img
               src="/images/home.png"
-              alt="Kinovox Application Preview"
-              className="w-full rounded-[11px] border border-[var(--border)] object-cover"
+              alt={lang === "zh" ? "Kinovox 桌面端主界面预览" : "Kinovox desktop application preview"}
+              className="block w-full object-cover"
             />
           </div>
         </motion.div>
       </section>
 
-      {/* 2. Asymmetric 2+1 Architectural Showcase Well */}
-      <section className="border-y border-[var(--border)] bg-[var(--surface-well)] py-20">
+      {/* 2. Apple Bento Architecture & Ecosystem Grid */}
+      <section className="py-24 sm:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Left Card: Native Architecture */}
-            <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--card-shadow)] lg:col-span-7">
+          <div className="max-w-2xl">
+            <p className="text-[13px] font-semibold tracking-wide text-[var(--ink-muted)]">
+              {lang === "zh" ? "原生架构与生态" : "Architecture & Ecosystem"}
+            </p>
+            <h2 className="mt-2.5 text-balance text-[32px] font-semibold leading-[1.1] tracking-[-0.028em] text-[var(--ink)] sm:text-[44px]">
+              {lang === "zh" ? "为流畅而生，为扩展而设计。" : "Built for speed. Open by design."}
+            </h2>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Bento 1 (7 cols): Native Hardware Pipeline */}
+            <div className="flex flex-col justify-between rounded-[28px] bg-[var(--surface-well)] p-8 sm:p-10 lg:col-span-7">
               <div>
-                <div className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                  01 / Native Pipeline
-                </div>
-                <h2 className="mt-2 text-xl font-semibold tracking-tight text-[var(--ink)]">
-                  {lang === "zh" ? "硬件管线直出，告别 DOM / Dart 开销" : "Hardware pipeline without WebView bloat"}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                <p className="text-[13px] font-medium text-[var(--ink-muted)]">
+                  {lang === "zh" ? "硬件直通管线" : "Native Pipeline"}
+                </p>
+                <h3 className="mt-2 text-balance text-2xl font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-[28px]">
                   {lang === "zh"
-                    ? "Windows 采用 Direct3D 11 + DirectComposition 独立图层；Android 常规直播直通异步 NDK AMediaCodec + AAudio，稳态下 UI 零帧重绘。"
-                    : "D3D11 + DirectComposition on Windows and async NDK AMediaCodec + AAudio on Android achieve zero UI repaints at steady state."}
+                    ? "原生管线直出，告别 DOM 与 Dart 开销"
+                    : "Direct hardware decoding without WebView bloat"}
+                </h3>
+                <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--ink-secondary)]">
+                  {lang === "zh"
+                    ? "Windows 采用 Direct3D 11 + DirectComposition 独立图层；Android 常规直播直通异步 NDK AMediaCodec + AAudio，稳态播放下 UI 零帧重绘。"
+                    : "D3D11 + DirectComposition on Windows and async NDK AMediaCodec + AAudio on Android achieve zero UI repaints during steady playback."}
                 </p>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="mt-10 grid grid-cols-1 gap-6 border-t border-[var(--border)] pt-7 sm:grid-cols-3">
                 {[
-                  { label: "Windows x64", value: "D3D11 + d3d11va", metric: "3.64% CPU" },
-                  { label: "Android", value: "AMediaCodec + AAudio", metric: "168 MB PSS" },
-                  { label: "UI Render", value: "nsh Native Layer", metric: "0 repaints" },
-                ].map((box) => (
-                  <div
-                    key={box.label}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--surface-well)] p-3.5"
-                  >
-                    <div className="text-[11px] text-[var(--ink-muted)]">{box.label}</div>
-                    <div className="mt-1 font-mono text-xs font-medium text-[var(--ink)]">
-                      {box.value}
+                  {
+                    metric: "3.64%",
+                    label: "Windows CPU",
+                    detail: "D3D11 + d3d11va",
+                  },
+                  {
+                    metric: "168 MB",
+                    label: "Android PSS",
+                    detail: "AMediaCodec + AAudio",
+                  },
+                  {
+                    metric: "0",
+                    label: lang === "zh" ? "稳态 UI 重绘" : "Steady UI repaints",
+                    detail: "Rust nsh Native Layer",
+                  },
+                ].map((stat) => (
+                  <div key={stat.label}>
+                    <div className="tabular-nums text-[30px] font-semibold tracking-[-0.03em] text-[var(--ink)] sm:text-[34px]">
+                      {stat.metric}
                     </div>
-                    <div className="mt-1.5 font-mono text-[11px] text-[var(--accent)]">
-                      {box.metric}
+                    <div className="mt-1 text-[13px] font-medium text-[var(--ink-secondary)]">
+                      {stat.label}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[12px] text-[var(--ink-muted)]">
+                      {stat.detail}
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Right Card: Orthogonal Protocol */}
-            <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--card-shadow)] lg:col-span-5">
+            {/* Bento 2 (5 cols): Orthogonal Protocol */}
+            <div className="flex flex-col justify-between rounded-[28px] bg-[var(--surface-well)] p-8 sm:p-10 lg:col-span-5">
               <div>
-                <div className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                  02 / Orthogonal Schema
-                </div>
-                <h2 className="mt-2 text-xl font-semibold tracking-tight text-[var(--ink)]">
+                <p className="text-[13px] font-medium text-[var(--ink-muted)]">
+                  kinovox.manifest/v1
+                </p>
+                <h3 className="mt-2 font-mono text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-[26px]">
                   driver × capabilities
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                </h3>
+                <p className="mt-3 text-[15px] leading-relaxed text-[var(--ink-secondary)]">
                   {lang === "zh"
-                    ? "一套清单同时协调零代码 CMS/T4/弹幕源与 QuickJS 扩展，支持 Must-Ignore 向前兼容与多镜像容灾。"
+                    ? "一套正交清单同时协调零代码 CMS / T4 / 弹幕源与 QuickJS 扩展，支持向前兼容与多镜像容灾。"
                     : "Unify zero-code CMS/T4/danmaku endpoints alongside sandboxed JS plugins with mirror failover."}
                 </p>
               </div>
 
-              <div className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--surface-well)] p-3.5 font-mono text-[11.5px]">
-                <div className="grid grid-cols-4 border-b border-[var(--border)] pb-2 text-[var(--ink-muted)]">
+              <div className="mt-10 rounded-2xl bg-[var(--surface)] p-5 shadow-[var(--card-shadow)] font-mono text-[12.5px]">
+                <div className="grid grid-cols-4 border-b border-[var(--border)] pb-3 text-[12px] font-medium text-[var(--ink-muted)]">
                   <span>driver</span>
                   <span className="text-center">vod</span>
                   <span className="text-center">live</span>
                   <span className="text-center">danmaku</span>
                 </div>
                 {[
-                  ["cms / t4", "✓", "—", "—"],
-                  ["script_js", "✓", "✓", "✓"],
-                  ["http_api", "—", "—", "✓"],
-                ].map(([d, v, l, dm]) => (
+                  { d: "cms / t4", vod: true, live: false, dm: false },
+                  { d: "script_js", vod: true, live: true, dm: true },
+                  { d: "http_api", vod: false, live: false, dm: true },
+                ].map((row) => (
                   <div
-                    key={d}
-                    className="grid grid-cols-4 border-b border-[var(--border)] py-2 last:border-b-0"
+                    key={row.d}
+                    className="grid grid-cols-4 items-center border-b border-[var(--border)] py-3 last:border-b-0"
                   >
-                    <span className="font-medium text-[var(--ink)]">{d}</span>
-                    <span className="text-center text-[var(--ink-secondary)]">{v}</span>
-                    <span className="text-center text-[var(--ink-muted)]">{l}</span>
-                    <span className="text-center text-[var(--ink-secondary)]">{dm}</span>
+                    <span className="font-medium text-[var(--ink)]">{row.d}</span>
+                    {[row.vod, row.live, row.dm].map((supported, idx) => (
+                      <span key={idx} className="flex justify-center">
+                        {supported ? (
+                          <Check
+                            aria-label="Supported"
+                            className="h-4 w-4 text-[var(--accent-text)]"
+                          />
+                        ) : (
+                          <span aria-label="Not supported" className="text-[var(--ink-muted)]">
+                            —
+                          </span>
+                        )}
+                      </span>
+                    ))}
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Bottom Strip: Official AI Skill */}
-            <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--card-shadow)] md:flex-row md:items-center lg:col-span-12">
+            {/* Bento 3 (12 cols): Official Agent Skill */}
+            <div className="flex flex-col justify-between gap-6 rounded-[28px] bg-[var(--surface-well)] p-8 sm:p-10 md:flex-row md:items-center lg:col-span-12">
               <div className="max-w-xl">
-                <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                  <Terminal className="h-3.5 w-3.5" />
-                  <span>03 / Official Agent Skill</span>
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-muted)]">
+                  <Terminal className="h-4 w-4" />
+                  <span>Official Agent Skill</span>
                 </div>
-                <h3 className="mt-1.5 text-lg font-semibold text-[var(--ink)]">
+                <h3 className="mt-2 text-xl font-semibold tracking-[-0.02em] text-[var(--ink)] sm:text-2xl">
                   {lang === "zh"
                     ? "用官方 Skill 让 AI 助手直接编写和迁移订阅源"
                     : "Author & port sources accurately with the official Agent Skill"}
                 </h3>
-                <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+                <p className="mt-2 text-[15px] leading-relaxed text-[var(--ink-secondary)]">
                   {lang === "zh"
-                    ? "内置完整 Manifest 规范、Host.* 沙盒参考与 Python/drpy 迁移对照，兼容 Claude Code、Codex、Antigravity 与 Cursor。"
+                    ? "内置完整 Manifest 规范、Host.* 沙盒参考与 Python / drpy 迁移对照，兼容 Claude Code、Codex、Antigravity 与 Cursor。"
                     : "Includes Manifest v1 contracts, Host.* signatures, and migration tables for Claude Code, Codex, Antigravity & Cursor."}
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="flex shrink-0 flex-col gap-4 sm:flex-row sm:items-center">
                 <button
                   type="button"
                   onClick={copySkillCmd}
-                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-well)] px-3.5 py-2.5 font-mono text-xs text-[var(--ink)] transition-colors hover:bg-[var(--surface-hover)]"
+                  className="inline-flex h-11 cursor-pointer items-center gap-3 whitespace-nowrap rounded-full bg-[var(--surface)] px-5 font-mono text-[13px] text-[var(--ink)] shadow-[var(--card-shadow)] transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 >
                   <span>{skillCmd}</span>
                   {copiedSkill ? (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <Check className="h-4 w-4 shrink-0 text-emerald-500" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" />
+                    <Copy className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
                   )}
                 </button>
-                <Link href="/docs/ai-skill/">
-                  <Button variant="outline" size="md">
-                    {lang === "zh" ? "Skill 安装教程" : "Install Guide"}
-                  </Button>
+                <Link
+                  href="/docs/ai-skill/"
+                  className="group inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-2 text-[14px] font-medium text-[var(--accent-text)] transition-colors hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                >
+                  <span>{lang === "zh" ? "Skill 安装教程" : "Install Guide"}</span>
+                  <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>
             </div>
@@ -346,78 +384,19 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Developer Code Split */}
-      <section className="py-20">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <div className="space-y-5 lg:col-span-5">
-            <div className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
-              {lang === "zh" ? "开发者文档" : "Developer Platform"}
-            </div>
-            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
-              {lang === "zh"
-                ? "清晰规范与完备沙盒 API"
-                : "Clean schemas, native QuickJS SDK"}
-            </h2>
-            <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
-              {lang === "zh"
-                ? "以统一的增强 QuickJS 源为核心，避免传统 TVBox 多格式兼容不一带来的困惑；可用 JSON 声明 CMS / T4 / 弹幕，也能轻松从 Python / .jar / drpy 移植并调用原生 Host.* 能力。"
-                : "Built around a unified, enhanced QuickJS source model to avoid inconsistent legacy TVBox dialect quirks — declare CMS/T4/danmaku in JSON or port Python/.jar/drpy sources cleanly onto native Host.* APIs."}
-            </p>
-
-            <div className="space-y-1.5 border-t border-[var(--border)] pt-5 text-sm">
-              {[
-                { href: "/docs/manifest-v1/", zh: "Manifest v1 协议规范", en: "Manifest v1 Schema Spec" },
-                { href: "/docs/vod-scripting/", zh: "点播源开发实战（9 大范式）", en: "VOD Authoring Cookbook" },
-                { href: "/docs/cloud-drive/", zh: "网盘源开发指南（夸克 / UC / 网盘站）", en: "Cloud-Drive Sources Guide" },
-                { href: "/docs/migration/", zh: "Python / JAR / drpy / CMS 迁移教程", en: "Migration Playbooks" },
-                { href: "/docs/js-sdk/", zh: "QuickJS Host.* 函数详册", en: "QuickJS Host.* Reference" },
-              ].map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="group flex items-center justify-between rounded-lg py-1.5 text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)]"
-                >
-                  <span>{lang === "zh" ? link.zh : link.en}</span>
-                  <ArrowRight className="h-3.5 w-3.5 text-[var(--ink-muted)] transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <Tabs defaultValue="script_js">
-              <TabsList>
-                <TabsTrigger value="script_js">script_js</TabsTrigger>
-                <TabsTrigger value="manifest">manifest.json</TabsTrigger>
-                <TabsTrigger value="danmaku">http_api danmaku</TabsTrigger>
-              </TabsList>
-              <TabsContent value="script_js">
-                <CodeBlock code={SAMPLE_SCRIPT_JS} language="js" filename="vod-plugin.js" />
-              </TabsContent>
-              <TabsContent value="manifest">
-                <CodeBlock code={SAMPLE_MANIFEST} language="json" filename="manifest.json" />
-              </TabsContent>
-              <TabsContent value="danmaku">
-                <CodeBlock code={SAMPLE_DANMAKU} language="json" filename="danmaku.json" />
-              </TabsContent>
-            </Tabs>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Measured Benchmarks */}
-      <section className="border-t border-[var(--border)] bg-[var(--surface-well)] py-20">
+      {/* 3. Measured Benchmarks on Apple Well Surface */}
+      <section className="bg-[var(--surface-well)] py-24 sm:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <Tabs defaultValue="windows">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
               <div>
-                <div className="font-mono text-xs uppercase tracking-widest text-[var(--ink-muted)]">
+                <p className="text-[13px] font-semibold tracking-wide text-[var(--ink-muted)]">
                   {lang === "zh" ? "实测基准" : "Benchmarks"}
-                </div>
-                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
+                </p>
+                <h2 className="mt-2 text-balance text-[32px] font-semibold leading-[1.1] tracking-[-0.028em] text-[var(--ink)] sm:text-[40px]">
                   {lang === "zh" ? "同机稳态资源占用对比" : "Measured steady-state footprint"}
                 </h2>
-                <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
+                <p className="mt-2.5 text-[14px] text-[var(--ink-muted)]">
                   {lang === "zh"
                     ? "B 站直播间 8178490（1280×720 H.264 + AAC），关闭弹幕连续采样 30 秒均值。"
                     : "Bilibili room 8178490 (1280×720 H.264 + AAC), 30s steady-state average with danmaku off."}
@@ -433,18 +412,22 @@ export default function HomePage() {
               { id: "windows", rows: WIN_BENCHMARKS, maxCpu: 12 },
               { id: "android", rows: ANDROID_BENCHMARKS, maxCpu: 11 },
             ].map((panel) => (
-              <TabsContent key={panel.id} value={panel.id} className="mt-8">
-                <div className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--card-shadow)]">
-                  <table className="w-full border-collapse text-left text-xs sm:text-sm">
+              <TabsContent key={panel.id} value={panel.id} className="mt-10">
+                <div className="overflow-x-auto rounded-[24px] bg-[var(--surface)] shadow-[var(--card-shadow)]">
+                  <table className="w-full min-w-[560px] border-collapse text-left text-[13px] sm:text-[14px]">
                     <thead>
                       <tr className="border-b border-[var(--border)] text-[var(--ink-muted)]">
-                        <th className="px-4 py-3 font-medium">{lang === "zh" ? "客户端" : "Client"}</th>
-                        <th className="px-4 py-3 font-medium">CPU</th>
-                        <th className="px-4 py-3 font-medium">
+                        <th className="px-4 py-4 font-medium sm:px-6">
+                          {lang === "zh" ? "客户端" : "Client"}
+                        </th>
+                        <th className="whitespace-nowrap px-4 py-4 font-medium sm:px-6">CPU</th>
+                        <th className="whitespace-nowrap px-4 py-4 font-medium sm:px-6">
                           {panel.id === "windows" ? "GPU 3D" : lang === "zh" ? "丢帧" : "Dropped"}
                         </th>
-                        <th className="px-4 py-3 font-medium">{lang === "zh" ? "内存" : "Memory"}</th>
-                        <th className="px-4 py-3 text-right font-medium">
+                        <th className="whitespace-nowrap px-4 py-4 font-medium sm:px-6">
+                          {lang === "zh" ? "内存" : "Memory"}
+                        </th>
+                        <th className="whitespace-nowrap px-4 py-4 text-right font-medium sm:px-6">
                           {lang === "zh" ? "上下文切换" : "Ctx Switches"}
                         </th>
                       </tr>
@@ -453,36 +436,42 @@ export default function HomePage() {
                       {panel.rows.map((r) => (
                         <tr
                           key={r.name}
-                          className={r.highlight ? "bg-[var(--surface-well)]/70" : undefined}
+                          className={r.highlight ? "bg-[var(--accent-soft)]" : undefined}
                         >
-                          <td className="px-4 py-3.5">
+                          <td className="px-4 py-4 sm:px-6 sm:py-4.5">
                             <div className="font-semibold text-[var(--ink)]">{r.name}</div>
-                            <div className="font-mono text-[11px] text-[var(--ink-muted)]">
+                            <div className="mt-0.5 font-mono text-[12px] text-[var(--ink-muted)]">
                               {r.stack}
                             </div>
                           </td>
-                          <td className="px-4 py-3.5">
+                          <td className="whitespace-nowrap px-4 py-4 sm:px-6 sm:py-4.5">
                             <div className="flex items-center gap-3">
-                              <span className="w-14 font-mono font-medium text-[var(--ink)]">
+                              <span
+                                className={`w-14 font-mono font-semibold ${
+                                  r.highlight ? "text-[var(--accent-text)]" : "text-[var(--ink)]"
+                                }`}
+                              >
                                 {r.cpu}
                               </span>
                               <div className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-[var(--surface-subtle)] sm:block">
                                 <div
                                   className={`h-full rounded-full ${
-                                    r.highlight ? "bg-[var(--accent)]" : "bg-zinc-300 dark:bg-zinc-700"
+                                    r.highlight
+                                      ? "bg-[var(--accent)]"
+                                      : "bg-[var(--ink-muted)]/35"
                                   }`}
                                   style={{ width: `${Math.min(100, (r.cpuVal / panel.maxCpu) * 100)}%` }}
                                 />
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 font-mono text-[var(--ink-secondary)]">
+                          <td className="whitespace-nowrap px-4 py-4 font-mono text-[var(--ink-secondary)] sm:px-6 sm:py-4.5">
                             {r.gpu}
                           </td>
-                          <td className="px-4 py-3.5 font-mono text-[var(--ink-secondary)]">
+                          <td className="whitespace-nowrap px-4 py-4 font-mono text-[var(--ink-secondary)] sm:px-6 sm:py-4.5">
                             {r.mem}
                           </td>
-                          <td className="px-4 py-3.5 text-right font-mono text-[var(--ink-secondary)]">
+                          <td className="whitespace-nowrap px-4 py-4 text-right font-mono text-[var(--ink-secondary)] sm:px-6 sm:py-4.5">
                             {r.switches}
                           </td>
                         </tr>
@@ -496,27 +485,91 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. Quiet Bottom CTA */}
-      <section className="border-t border-[var(--border)] py-20">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)] sm:text-2xl">
-              {lang === "zh" ? "准备好开始了吗？" : "Ready to get started?"}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-              {lang === "zh"
-                ? "下载对应平台客户端，或者使用官方 AI Skill 开始定制你的源清单。"
-                : "Download Kinovox for your OS or install the official Skill to craft your own sources."}
+      {/* 4. Developer Platform & QuickJS SDK */}
+      <section className="bg-[var(--bg)] py-24 sm:py-28">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+          <div className="space-y-5 lg:col-span-5">
+            <p className="text-[13px] font-semibold tracking-wide text-[var(--ink-muted)]">
+              {lang === "zh" ? "开发者文档" : "Developer Platform"}
             </p>
+            <h2 className="text-balance text-[30px] font-semibold leading-[1.12] tracking-[-0.025em] text-[var(--ink)] sm:text-[36px]">
+              {lang === "zh"
+                ? "清晰规范与完备沙盒 API"
+                : "Clean schemas, native QuickJS SDK"}
+            </h2>
+            <p className="text-[15px] leading-relaxed text-[var(--ink-secondary)]">
+              {lang === "zh"
+                ? "以统一的增强 QuickJS 源为核心，避免传统 TVBox 多格式兼容不一带来的困惑；可用 JSON 声明 CMS / T4 / 弹幕，也能轻松从 Python / .jar / drpy 移植并调用原生 Host.* 能力。"
+                : "Built around a unified, enhanced QuickJS source model to avoid inconsistent legacy TVBox dialect quirks — declare CMS/T4/danmaku in JSON or port Python/.jar/drpy sources cleanly onto native Host.* APIs."}
+            </p>
+
+            <div className="divide-y divide-[var(--border)] border-t border-[var(--border)] pt-2 text-[14.5px]">
+              {[
+                { href: "/docs/manifest-v1/", zh: "Manifest v1 协议规范", en: "Manifest v1 Schema Spec" },
+                { href: "/docs/vod-scripting/", zh: "点播源开发实战（9 大范式）", en: "VOD Authoring Cookbook" },
+                { href: "/docs/cloud-drive/", zh: "网盘源开发指南（夸克 / UC / 网盘站）", en: "Cloud-Drive Sources Guide" },
+                { href: "/docs/migration/", zh: "Python / JAR / drpy / CMS 迁移教程", en: "Migration Playbooks" },
+                { href: "/docs/js-sdk/", zh: "QuickJS Host.* 函数详册", en: "QuickJS Host.* Reference" },
+              ].map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="group flex items-center justify-between py-3.5 font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                >
+                  <span>{lang === "zh" ? link.zh : link.en}</span>
+                  <ChevronRight className="h-4 w-4 text-[var(--ink-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]" />
+                </Link>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
+
+          <div className="min-w-0 lg:col-span-7">
+            <Tabs defaultValue="script_js">
+              <TabsList>
+                <TabsTrigger value="script_js">script_js</TabsTrigger>
+                <TabsTrigger value="manifest">manifest.json</TabsTrigger>
+                <TabsTrigger value="danmaku">http_api danmaku</TabsTrigger>
+              </TabsList>
+              <TabsContent value="script_js" className="mt-4">
+                <CodeBlock code={SAMPLE_SCRIPT_JS} language="js" filename="vod-plugin.js" />
+              </TabsContent>
+              <TabsContent value="manifest" className="mt-4">
+                <CodeBlock code={SAMPLE_MANIFEST} language="json" filename="manifest.json" />
+              </TabsContent>
+              <TabsContent value="danmaku" className="mt-4">
+                <CodeBlock code={SAMPLE_DANMAKU} language="json" filename="danmaku.json" />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Quiet Apple Closing CTA */}
+      <section className="bg-[var(--surface-well)] py-24 sm:py-28">
+        <div className="mx-auto max-w-2xl px-4 text-center sm:px-6 lg:px-8">
+          <img
+            src="/icon.png"
+            alt="Kinovox"
+            className="mx-auto h-14 w-14 rounded-[14px] object-cover shadow-md"
+          />
+          <h2 className="mt-6 text-balance text-[32px] font-semibold leading-[1.1] tracking-[-0.028em] text-[var(--ink)] sm:text-[42px]">
+            {lang === "zh" ? "准备好开始了吗？" : "Ready to get started?"}
+          </h2>
+          <p className="mt-3 text-[16px] leading-relaxed text-[var(--ink-secondary)]">
+            {lang === "zh"
+              ? "下载对应平台客户端，或者使用官方 AI Skill 开始定制你的源清单。"
+              : "Download Kinovox for your OS or install the official Skill to craft your own sources."}
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
             <Link href="/download/">
-              <Button>{lang === "zh" ? "下载 Kinovox" : "Download"}</Button>
+              <Button size="lg">{lang === "zh" ? "下载 Kinovox" : "Download Kinovox"}</Button>
             </Link>
-            <Link href="/docs/ai-skill/">
-              <Button variant="outline">
-                {lang === "zh" ? "安装 AI Skill" : "AI Skill"}
-              </Button>
+            <Link
+              href="/docs/ai-skill/"
+              className="group inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[15px] font-medium text-[var(--accent-text)] transition-colors hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              <span>{lang === "zh" ? "安装 AI Skill" : "Install AI Skill"}</span>
+              <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
         </div>

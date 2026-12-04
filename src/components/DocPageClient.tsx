@@ -30,26 +30,26 @@ export function DocPageClient({ data }: { data: DocPair }) {
     <DocsShell toc={doc.toc}>
       <header className="mb-8 border-b border-[var(--border)] pb-6">
         {group ? (
-          <div className="mb-2 font-mono text-[11px] font-medium uppercase tracking-widest text-[var(--ink-muted)]">
+          <div className="mb-2 text-[12px] font-semibold tracking-wide text-[var(--ink-muted)]">
             {lang === "zh" ? `文档 / ${group.labelZh}` : `Docs / ${group.labelEn}`}
           </div>
         ) : null}
 
-        <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-[34px]">
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--ink)] sm:text-[38px]">
           {doc.title}
         </h1>
 
         {doc.description ? (
-          <p className="mt-2.5 text-[15px] leading-relaxed text-[var(--ink-secondary)]">
+          <p className="mt-3 text-[16px] leading-relaxed text-[var(--ink-secondary)]">
             {doc.description}
           </p>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleCopyMarkdown}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--surface-well)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             {copiedMd ? (
               <>
@@ -68,7 +68,7 @@ export function DocPageClient({ data }: { data: DocPair }) {
             href={githubSourceUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-well)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <span>{lang === "zh" ? "查看源文件" : "View Source"}</span>
             <ExternalLink className="h-3 w-3 opacity-70" />
