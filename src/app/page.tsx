@@ -13,11 +13,11 @@ const WIN_BENCHMARKS = [
   {
     name: "Kinovox",
     stack: "Rust nsh (DirectComposition) + libmpv D3D11 + d3d11va",
-    cpu: "3.64%",
-    cpuVal: 3.64,
+    cpu: "3.95%",
+    cpuVal: 3.95,
     gpu: "0.26%",
-    mem: "176.4 MB",
-    switches: "869.6/s",
+    mem: "187.1 MB",
+    switches: "868.5/s",
     highlight: true,
   },
   {
@@ -53,11 +53,11 @@ const ANDROID_BENCHMARKS = [
   {
     name: "Kinovox",
     stack: "Rust nsh + NDK AMediaCodec (Async) + AAudio",
-    cpu: "4.17%",
-    cpuVal: 4.17,
+    cpu: "4.43%",
+    cpuVal: 4.43,
     gpu: "0 dropped",
-    mem: "168.1 MB PSS",
-    switches: "1,139.4/s",
+    mem: "159.8 MB PSS",
+    switches: "963.0/s",
     highlight: true,
   },
   {
@@ -257,12 +257,12 @@ export default function HomePage() {
               <div className="mt-10 grid grid-cols-1 gap-6 border-t border-[var(--border)] pt-7 sm:grid-cols-3">
                 {[
                   {
-                    metric: "3.64%",
+                    metric: "3.95%",
                     label: "Windows CPU",
                     detail: "D3D11 + d3d11va",
                   },
                   {
-                    metric: "168 MB",
+                    metric: "160 MB",
                     label: "Android PSS",
                     detail: "AMediaCodec + AAudio",
                   },
