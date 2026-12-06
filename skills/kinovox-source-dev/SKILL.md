@@ -47,4 +47,4 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 | Authoring M3U/M3U8 IPTV playlists (`#EXTVLCOPT`, `#KODIPROP`, `$remark`, `GB18030`, manifest `playlist`) | [references/iptv-playlist.md](references/iptv-playlist.md) |
 | Complete QuickJS globals, runtime limits, `Host.*` APIs, return shapes & TypeScript definitions | [references/host-sdk.md](references/host-sdk.md) & [assets/kinovox-sdk.d.ts](assets/kinovox-sdk.d.ts) |
 | Debugging (`diagnostic.log` OS paths), all 12 `VodErrorCode` fixes, local mock SSRF testing & ZIP/SHA-256 packaging | [references/debugging-and-packaging.md](references/debugging-and-packaging.md) |
-| Porting from Python Spider, Java/JAR (`csp_*`), `drpy`/`drpy2`, MacCMS, T4, AngelLive, SimpleLive, or `danmu_api` | [references/migration-cheatsheet.md](references/migration-cheatsheet.md) |
+| Porting from Python Spider (`.py`), CatVodOpen / CatPawOpen JS, XPTV JS, Java/JAR (`csp_*`), `drpy`/`drpy2`, MacCMS, T4, AngelLive, SimpleLive, or `danmu_api` | [references/migration-cheatsheet.md](references/migration-cheatsheet.md) |

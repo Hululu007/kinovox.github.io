@@ -2,13 +2,14 @@
 
 Quick reference for porting existing community media sources into `kinovox.manifest/v1` and QuickJS plugins.
 
-## 1. Python Spider (TVBox / FongMi) -> `script_js`
+## 1. Python Spider (`.py`: TVBox / FongMi) -> `script_js`
 
-| Legacy Python / PySpider | Kinovox QuickJS Replacement |
+| Legacy Python / PySpider (`.py`) | Kinovox QuickJS Replacement |
 | :--- | :--- |
-| `requests.get(url, headers=h, timeout=8)` | `await Host.http.get(url, { headers: h, timeout: 8 })` |
-| `self.fetch(url).json()` | `(await Host.http.get(url)).json()` |
-| `pq(html)` / `BeautifulSoup(html, "lxml")` | `Host.html.selectAll(html, sel)` / `Host.html.text(...)` / `Host.html.attr(...)` |
+| `requests.get(url, headers=h, timeout=8)` / `self.post` | `await Host.http.get/post(url, { headers: h, timeout: 8 })` |
+| `self.fetch(url).json()` / `requests.Session()` | `(await Host.http.get(url)).json()`; store cookies/tokens in `Host.cache` / `Host.storage` |
+| `pq(html)` / `BeautifulSoup(html, "lxml")` / XPath | `Host.html.selectAll` / `text` / `attr` / `xpath` / `pdfa` / `pdfh` / `pd` |
+| `re.search(...)` / `json.loads(...)` | Native JS `RegExp`, `Host.text.between`, `Host.text.extractJson`, `JSON.parse` |
 | `base64.b64decode(s)` | `Host.crypto.base64Decode(s)` (or `base64DecodeBytes`) |
 | `Crypto.Cipher.AES` (CBC/ECB) | `Host.crypto.aesDecrypt({ data, key, iv, mode: "cbc", padding: "pkcs7" })` |
 | `hashlib.md5` / `hmac.new` | `Host.crypto.md5(...)` / `Host.crypto.hmac("sha256", key, data)` |
@@ -17,7 +18,8 @@ Quick reference for porting existing community media sources into `kinovox.manif
 | `detailContent(ids)` (`vod_play_from` + `$$$`) | `KinovoxVod.detail({ vodId, config })` + `Host.text.parseDelimitedSources(from, url)` |
 | `searchContent(key, quick, pg)` | `KinovoxVod.search({ keyword, page, config })` |
 | `playerContent(flag, id, vipFlags)` | `KinovoxVod.play({ vodId, sourceId, episodeId, playData, config })` |
-| `localProxy(params)` (`http://127.0.0.1:.../proxy?...`) | Return `"kinovox-proxy://..."` in `play()` + implement `KinovoxVod.proxy({ path, query, params, headers, config })` |
+| `localProxy(params)` (`self.getProxyUrl()`) | Return `"kinovox-proxy://..."` in `play()` + implement `KinovoxVod.proxy({ path, query, params, headers, config })` |
+| Cloud-drive `.py` spiders (Quark / UC / 115 / Ali) | Use `Host.cloud` + `auth.slots` + `playback.relay: "always"` (see `references/cloud-drive.md`) |
 
 ### Complete Before (Python Spider) -> After (Kinovox QuickJS)
 
@@ -150,7 +152,63 @@ async play({ playData, config }) {
 
 ---
 
-## 2. `drpy` / `drpy2` Rule Object -> `script_js` or `cms`
+## 2. CatVodOpen / CatPawOpen JS & XPTV JS -> `script_js`
+
+If a CatPawOpen source is already deployed as a remote T4 HTTP service, use `"driver": "t4"` directly with zero code. Otherwise port pure JS sources directly (keep JS logic, remove external `cat.js`/`cheerio`/`CryptoJS` imports, and return plain JS objects instead of `JSON.stringify(...)` / `jsonify(...)`):
+
+| CatVodOpen / CatPawOpen JS | Kinovox QuickJS Replacement |
+| :--- | :--- |
+| `__jsEvalReturn()` -> `{ init, home, homeVod, category, detail, play, search }` | `globalThis.KinovoxVod = { home, category, search, detail, play, proxy }` (plain objects returned) |
+| `init(cfg)` (`cfg.ext`) | Read from `p.config` (manifest `item.config`) per call |
+| `home(filter)` + `homeVod()` | Merge into `home({ config })` -> `{ categories, featured }` |
+| `category(tid, pg, filter, extend)` | `category({ categoryId, page, filters, config })` |
+| `detail(id)` / `play(flag, id, flags)` / `search(wd, quick, pg)` | `detail({ vodId, config })` / `play({ playData, config })` / `search({ keyword, page, config })` |
+| `req(url, { method, headers, data, postType, buffer })` | `await Host.http.request / get / post` (`buffer: 2` -> `responseType: "base64"`) |
+| `import 'assets://js/lib/cat.js'` / `load(html)` (cheerio) | Remove import; use `Host.html.selectAll / selectText / selectAttr / xpath / pdfa / pdfh / pd` |
+| `CryptoJS` / `local.get / set` | `Host.crypto.*` / `Host.storage.get/set` (persistent) or `Host.cache.get/set` (TTL) |
+| Cloud-drive CatPawOpen shares | `Host.cloud` + `auth.slots` + `playback.relay: "always"` (`references/cloud-drive.md`) |
+
+```js
+// Before (CatVodOpen / CatPawOpen JS)
+import { load } from 'assets://js/lib/cat.js';
+let siteUrl = 'https://cat.example.com';
+async function homeVod() {
+  const res = await req(siteUrl + '/');
+  const $ = load(res.content);
+  return JSON.stringify({ list: $('.module-item').map((_, el) => ({
+    vod_id: $(el).find('a').attr('href'), vod_name: $(el).find('a').attr('title'), vod_pic: $(el).find('img').attr('data-original'),
+  })).get() });
+}
+export function __jsEvalReturn() { return { homeVod }; }
+```
+
+```js
+// After (Kinovox QuickJS)
+globalThis.KinovoxVod = {
+  async home({ config }) {
+    const host = (config && config.host) || "https://cat.example.com";
+    const html = (await Host.http.get(host + "/")).bodyText;
+    return {
+      categories: [{ id: "1", name: "Movies" }],
+      featured: Host.html.selectAll(html, ".module-item").map((el) => ({
+        vodId: Host.html.selectAttr(el.html, "a", "href"),
+        title: Host.html.selectAttr(el.html, "a", "title"),
+        poster: Host.html.pd(el.html, "img&&data-original", host),
+      })),
+    };
+  },
+};
+```
+
+| XPTV JS API | Kinovox `KinovoxVod` Replacement |
+| :--- | :--- |
+| `getConfig()` | Declare site name in manifest `item.name`; categories in `home()` |
+| `getCards(ext)` / `getTracks(ext)` / `getPlayinfo(ext)` / `search(ext)` | `category({ categoryId, page })` / `detail({ vodId })` / `play({ playData })` / `search({ keyword, page })` |
+| `$fetch.get/post` + `cheerio` + `jsonify(obj)` | `await Host.http.get/post` + `Host.html.*` + return plain `obj` directly |
+
+---
+
+## 3. `drpy` / `drpy2` Rule Object -> `script_js` or `cms`
 
 | `drpy` Field | Kinovox Strategy |
 | :--- | :--- |
@@ -178,7 +236,7 @@ async function home() {
 
 ---
 
-## 3. TVBox Config JSON (`sites`, `lives`, `ads`, `parses`) -> `kinovox.manifest/v1`
+## 4. TVBox Config JSON (`sites`, `lives`, `ads`, `parses`) -> `kinovox.manifest/v1`
 
 | TVBox JSON Key | Kinovox `kinovox.manifest/v1` Field |
 | :--- | :--- |
@@ -229,7 +287,7 @@ async function home() {
 
 ---
 
-## 4. AngelLive / SimpleLive / `danmu_api` -> Kinovox
+## 5. AngelLive / SimpleLive / `danmu_api` -> Kinovox
 
 | Legacy Platform | Migration Path |
 | :--- | :--- |
@@ -239,7 +297,7 @@ async function home() {
 
 ---
 
-## 5. Top 8 Migration Mistakes to Avoid
+## 6. Top 8 Migration Mistakes to Avoid
 
 1. Calling `fetch()` — QuickJS has no `fetch()`; use `await Host.http.get/post/request` and read `res.bodyText` / `res.json()`.
 2. Passing milliseconds to `Host.http.get(..., { timeout: 8000 })` -> hangs 8000s (~2.2h); always pass **seconds** (`timeout: 8`)!
