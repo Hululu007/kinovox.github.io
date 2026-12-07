@@ -307,3 +307,15 @@ async function home() {
 6. Naming an AngelLive plugin `pluginId: "playlist:..."` (reserved exclusively for IPTV).
 7. Importing Node libraries (`crypto-js`, `cheerio`, `axios`) when Rust `Host.crypto` and `Host.html` are built in natively inside 64 MB heap.
 8. Expecting `insecureTls: true` in remote manifests to skip TLS checks silently (blocked without explicit user opt-in).
+
+## 7. Live Migration and Availability Lessons
+
+1. **Rewrite, do not bundle runtimes.** Python, TVBox JAR, CatVod, XPTV, and `drpy` must be rewritten to `Host.*`. A CatVod `index.js.md5` is only a hash; the real bundle can be several MB and cannot be loaded as one Kinovox script.
+2. **Use the real HTML API.** `Host.html.selectAll()` returns node objects. Read `node.html`, then call `Host.html.attr(html, selector, name)` and `Host.html.text(html, selector)`. Calling `.attr()` on the node object yields an empty category.
+3. **Accept both VOD result shapes.** Kinovox scripts normally return `categories` and `featured`. Ported scripts may return `class` and `list`; a checker that reads only one shape creates false failures.
+4. **Do not trust the first 100 bytes.** Read a complete JSON body before deciding a CMS endpoint is empty. `vod_name` can occur after the page metadata. A truncated read also produces false JSON parse errors.
+5. **Verify CMS path variants.** Some sites publish `/api.php/provide/vod/` without `ac=list`, while an older `?ac=list` URL returns HTTP 200 with an empty list. Test the documented primary and backup URLs separately.
+6. **Classify availability in three states.** Test direct access and, only after direct failure, `http://127.0.0.1:7890`. Record `direct`, `proxy-only`, or `dead`. Proxy-only sources belong in a separate subscription, not the direct-connect manifest.
+7. **HTTP 200 is not proof of a usable source.** A parked page, age gate, frontend shell, or Cloudflare challenge can return 200. Require parsed cards or a non-empty CMS `list` containing playable data.
+8. **Do not replace a dead source with a merely similar one.** Search for the same provider's current domain and API. If no endpoint returns a non-empty list, remove it instead of substituting another site with a similar name.
+9. **An empty recommendation is not fixed by switching categories blindly.** `home()` controls `featured`. If the first category endpoint itself times out or returns an empty list, leaving `featured` empty is more honest than inventing a fallback.

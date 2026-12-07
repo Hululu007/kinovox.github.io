@@ -50,6 +50,29 @@ Kinovox writes `console.log / info / warn / error / debug`, uncaught QuickJS sta
 3. **Never test untrusted URLs against personal data**: Override `LOCALAPPDATA` (Windows) or `XDG_DATA_HOME` (macOS/Linux) when scripting automated sandbox GUI runs so your personal config, history, and `cloud:*` sessions stay untouched.
 4. **TLS Testing**: Manifest `network.insecureTls: true` is ignored unless the user explicitly enables insecure TLS per item in Extension Management.
 
+## 3.5 Source Availability Verification
+
+Run this before calling a migrated source usable. HTTP 200 alone is not a pass.
+
+```bash
+# 1. Structural validation.
+python3 tools/check_manifest.py
+
+# 2. Direct home() probe. Install cheerio locally first when HTML parsing is involved.
+npm install --no-save --prefix .tmp/probe-deps cheerio@1.0.0
+NODE_PATH="$PWD/.tmp/probe-deps/node_modules" NODE_TLS_REJECT_UNAUTHORIZED=0 \
+  node tools/check_health.mjs --timeout-ms 15000 \
+  --json-out .tmp/health/direct.json
+
+# 3. Retry only the failed IDs through the operator's existing local proxy.
+# Use the proxy already configured in HTTP(S)_PROXY or the system; never assume port 7890.
+NODE_PATH="$PWD/.tmp/probe-deps/node_modules" NODE_TLS_REJECT_UNAUTHORIZED=0 \
+  node tools/check_health.mjs --timeout-ms 15000 \
+  --json-out .tmp/health/proxy.json
+```
+
+Record every item as `direct`, `proxy-only`, or `dead`: a pass requires parsed cards or a non-empty CMS `list`, not merely a response. For the proxy pass, inherit the operator's current proxy endpoint instead of hardcoding one. Read the full JSON body before judging it empty. Accept both `categories`/`featured` and legacy `class`/`list` result shapes. Keep proxy-only sources in a separate manifest. If the same provider has no current working endpoint, remove it rather than substituting a similarly named site.
+
 ---
 
 ## 4. Packaging & Verifying `.zip` Bundles
