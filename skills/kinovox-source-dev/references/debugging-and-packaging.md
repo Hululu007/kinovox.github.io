@@ -55,8 +55,9 @@ Kinovox writes `console.log / info / warn / error / debug`, uncaught QuickJS sta
 Run this before calling a migrated source usable. HTTP 200 alone is not a pass.
 
 ```bash
-# 1. Structural validation.
+# 1. Structural and static VOD-contract validation.
 python3 tools/check_manifest.py
+python3 skills/kinovox-source-dev/scripts/check_vod_contract.py scripts av/scripts
 
 # 2. Direct home() probe. Install cheerio locally first when HTML parsing is involved.
 npm install --no-save --prefix .tmp/probe-deps cheerio@1.0.0
