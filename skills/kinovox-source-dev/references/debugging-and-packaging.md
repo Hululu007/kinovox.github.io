@@ -71,7 +71,7 @@ NODE_PATH="$PWD/.tmp/probe-deps/node_modules" NODE_TLS_REJECT_UNAUTHORIZED=0 \
   --json-out .tmp/health/proxy.json
 ```
 
-Record every item as `direct`, `proxy-only`, or `dead`: a pass requires parsed cards or a non-empty CMS `list`, not merely a response. For the proxy pass, inherit the operator's current proxy endpoint instead of hardcoding one. Read the full JSON body before judging it empty. Accept both `categories`/`featured` and legacy `class`/`list` result shapes. Keep proxy-only sources in a separate manifest. If the same provider has no current working endpoint, remove it rather than substituting a similarly named site.
+Call scripts the same way Kinovox does: `detail({ vodId, config })` and `play({ vodId, sourceId, episodeId, playData, config })`. Accept `sources[].episodes[].playData`; do not call legacy `detail(ids)` or `play(flag, id)`. Record every item as `direct`, `proxy-only`, or `dead`: a pass requires the first listed item to resolve to a real playback URL, normally `.m3u8` or `.mp4`, not merely cards or an HTTP response. For the proxy pass, inherit the operator's current proxy endpoint instead of hardcoding one. Read the full JSON body before judging it empty. Accept both `categories`/`featured` and legacy `class`/`list` result shapes. Keep proxy-only sources in a separate manifest. If the same provider has no current working endpoint, remove it rather than substituting a similarly named site.
 
 ---
 
