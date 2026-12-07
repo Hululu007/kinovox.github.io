@@ -100,6 +100,16 @@ Automatically widens default `home`/`detail`/`play` timeout to **20s** and enabl
 
 ## 7. Core VOD Return Shapes & Error Handling
 
+Kinovox calls `home({ config })`, `category({ categoryId, page, config })`, `search({ keyword, page, config })`, `detail({ vodId, config })`, and `play({ vodId, sourceId, episodeId, playData, config })`. It does not use the legacy positional `detail(ids)` / `play(flag, id)` convention.
+
+- `home`: `{ categories: [{ id, name }], featured: VodItem[] }`
+- `category` and `search`: `{ items: VodItem[], page, hasMore }`
+- `VodItem`: `{ vodId, title, poster?, remark? }`. Legacy `vod_id`, `vod_name`, or `list` is not the supported item contract.
+- `detail`: `{ vodId, title, sources: [{ sourceId, name, episodes: [{ episodeId, name, index, playData }] }] }`
+- `play`: `{ url }` or `{ streams: [{ url }] }`
+
+A source is not usable until the first `featured` item passes through those exact calls and `playData` resolves to a playable URL.
+
 - **`play()` (`SdkMediaPlayResult`)**:
   - `streams`: `[{ label, quality?, codec?, url?, videoUrl?, audioUrl?, headers?, userAgent?, relay?: "auto"|"always"|"off", ttlSec?, expiresAt? }]` (use `videoUrl` + `audioUrl` for DASH; return `renewable: true` at result root for expirable cloud/signed links)
   - `subtitles`: `[{ label, lang?, format?: "srt"|"ass"|"vtt", url?, body?, headers? }]`
