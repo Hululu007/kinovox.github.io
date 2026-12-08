@@ -102,6 +102,19 @@ declare global {
     platformId?: string;
     authMode?: "platform_cookie" | "login_transaction";
     transactionId?: string;
+    /**
+     * Transport channel override:
+     * - `"auto"` (default): starts on `ureq`, auto-upgrades to the platform-native TLS stack (`libcurl` / `NSURLSession` / `HttpURLConnection`) on 403/429/CF and caches host affinity for 30m.
+     * - `"native"`: starts directly on the platform-native TLS stack.
+     * - `"ureq"`: forces pure Rust `ureq` (disables native upgrade and WebView challenge fallback).
+     */
+    channel?: "auto" | "native" | "ureq";
+    /**
+     * Request header normalization preset:
+     * - `"browser"` (default): fills missing Chrome browser defaults without overwriting explicit headers.
+     * - `"raw"`: sends only caller-supplied headers.
+     */
+    headersPreset?: "browser" | "raw";
   }
 
   interface HostHttpResponse {
@@ -614,8 +627,28 @@ declare global {
       playData: string;
       config: Record<string, unknown>;
     }):
-      | Promise<SdkMediaPlayResult>
-      | SdkMediaPlayResult;
+      | Promise<
+          | SdkMediaPlayResult
+          | {
+              url: string;
+              headers?: Record<string, string>;
+              userAgent?: string | null;
+              relay?: "auto" | "always" | "off";
+              parse?: boolean | number;
+              ttlSec?: number | null;
+              expiresAt?: number | null;
+            }
+        >
+      | SdkMediaPlayResult
+      | {
+          url: string;
+          headers?: Record<string, string>;
+          userAgent?: string | null;
+          relay?: "auto" | "always" | "off";
+          parse?: boolean | number;
+          ttlSec?: number | null;
+          expiresAt?: number | null;
+        };
     proxy?(payload: {
       path: string;
       query: string;

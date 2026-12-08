@@ -26,7 +26,7 @@ Kinovox 对主流开源播放器扩展生态做了系统化兼容和抽象映射
 | Python 常见写法 / 依赖库 | Kinovox QuickJS 原生桥接 |
 | :--- | :--- |
 | `requests` / `aiohttp` / `self.fetch` / `self.post` | `await Host.http.get / post / head / request / batch` |
-| `requests.Session()`（维持 Cookie / Token） | 手动从响应读取 `set-cookie` 并缓存到 `Host.cache` 或 `Host.storage` |
+| `requests.Session()`（维持 Cookie / Token） | 开启 `Host.http` 请求参数 `cookieJar: true`，或从响应读取 `set-cookie` 并缓存到 `Host.cache` / `Host.storage` |
 | `BeautifulSoup` / `lxml` / `pyquery` / `xpath` | `Host.html.selectAll / selectTexts / xpath / pdfa / pdfh / pd` |
 | `re.search` / JSON 提取 / `json.loads` | 原生 `RegExp`、`Host.text.between`、`Host.text.extractJson`、`JSON.parse` |
 | `xml.etree` / `xmltodict` | `Host.xml.selectAll / xpath / toJson` |

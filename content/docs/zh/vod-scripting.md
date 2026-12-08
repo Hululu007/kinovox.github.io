@@ -555,6 +555,9 @@ globalThis.KinovoxVod = {
 
 ## 调试与诊断日志
 
+> [!TIP]
+> **Cloudflare / 反爬站点通常无需改写脚本**：`Host.http` 会自动补齐标准浏览器请求头，并在遇到指纹校验或 5 秒盾时自动升级至平台原生 TLS 通道或弹出一次性 WebView 过盾（同域封面海报与后续播放流也会自动走本地中继并携带 `cf_clearance`）。仅当确定上游必拦 `ureq` 想省去首跳试探时可传 `channel: "native"`；对请求头极其敏感的 API 可传 `headersPreset: "raw"`；只有独立媒体 CDN 单独拦截播放器直连时，才需在 `play()` 流对象（或清单 `playback.relay`）显式开启 `relay: "always"`。
+
 开发或排查插件问题时，无需开启额外开关：插件脚本里的 `console.log / info / warn / error / debug`、未捕获的异常与调用栈，以及 `Host.http` 超时或 `>= 400` 错误，都会统一写入单文件日志 `<data_dir>/cache/diagnostic.log`。
 
 - 每次启动 Kinovox 会**自动覆写**该文件，单次运行硬上限 **10 MiB**；
@@ -563,3 +566,26 @@ globalThis.KinovoxVod = {
   - **Windows**：`%LOCALAPPDATA%\Kinovox\cache\diagnostic.log`
   - **macOS / Linux**：`$XDG_DATA_HOME/kinovox/cache/diagnostic.log`（未设置 `XDG_DATA_HOME` 时为 `~/.kinovox/cache/diagnostic.log`）
   - **Android**：`<App filesDir>/kinovox/cache/diagnostic.log`（通常为 `/data/user/0/<包名>/files/kinovox/cache/diagnostic.log`）
+
+### 使用官方运行时与静态预检工具 `kinovox-verify`
+
+为避免外部 Node / Python 脚本的语法检查或 TLS 指纹与真实宿主不一致，官网文档仓库本身不含任何脚本/Rust 代码；离线静态预检与真实端到端调试统一由主仓库的 **`kinovox-verify`** 完成（源码位于 [`https://github.com/kinovox/kinovox`](https://github.com/kinovox/kinovox) 的 [`src/bin/kinovox-verify.rs`](https://github.com/kinovox/kinovox/blob/main/src/bin/kinovox-verify.rs)，支持 Windows / macOS / Linux）：
+
+```bash
+# 1. 从 GitHub 克隆 Kinovox 主仓库（需本机已安装 Rust 工具链）
+git clone --depth 1 https://github.com/kinovox/kinovox.git
+cd kinovox
+cargo build --release --bin kinovox-verify
+
+# 2. 离线预检（不发网络请求：QuickJS 语法加载、KinovoxVod 签名、plugin_proxy:// / RelayMode / timeout 避坑 + manifest 校验）
+cargo run --release --bin kinovox-verify -- --script /path/to/scripts --lint-only
+cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --lint-only
+
+# 3. 实机全链路校验本地单脚本（含 VodRelayServer HLS 分片与海报中转实测）
+cargo run --release --bin kinovox-verify -- --script /path/to/my-source.js --probe-stream
+
+# 4. 校验 manifest.json 指定源，并在桌面端弹出原生 WebView 处理 CF 5 秒盾
+cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --only my-cf-source --webview --probe-stream
+```
+
+- 退出码 `0` = `ok`；`2` = `needs_webview_challenge`（准确识别到 CF 盾而不会误报死链）；`1` = 解析或播放失败。默认使用临时目录隔离运行，不修改桌面端本地缓存（如需复用客户端已过盾凭证可追加 `--use-local-clearance`）。

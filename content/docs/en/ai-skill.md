@@ -45,15 +45,19 @@ skills/kinovox-source-dev/
 ├── references/
 │   ├── manifest-v1.md                        # Exhaustive kinovox.manifest/v1 spec, adRules & errors
 │   ├── vod-scripting-and-examples.md         # KinovoxVod 8-method contract + 8 runnable examples
+│   ├── cloud-drive.md                        # Cloud-drive sources (Host.cloud & 8 cloud:* slots)
 │   ├── live-angellive.md                     # AngelLive ZIP / plugins.json, 9 hooks & auth sessions
 │   ├── danmaku.md                            # VOD 3-tier danmaku + Live WebSocket plugin_js_v1
 │   ├── iptv-playlist.md                      # M3U / M3U8 directives & failover rules
 │   ├── host-sdk.md                           # QuickJS sandbox quotas & complete Host.* APIs
+│   ├── debugging-and-packaging.md            # diagnostic.log triage, SSRF testing & kinovox-verify
 │   └── migration-cheatsheet.md               # Python / drpy2 / MacCMS / T4 / SimpleLive mapping
 └── assets/
     ├── kinovox-sdk.d.ts                     # Complete TypeScript SDK declarations
     └── kinovox.manifest.v1.schema.json      # kinovox.manifest/v1 JSON Schema
 ```
+
+> **Where to get the verifier**: Both offline preflight (`--lint-only`) and full runtime verification are built into [`src/bin/kinovox-verify.rs`](https://github.com/kinovox/kinovox/blob/main/src/bin/kinovox-verify.rs) in the main repository [`https://github.com/kinovox/kinovox`](https://github.com/kinovox/kinovox). Build once with Rust/Cargo via `git clone --depth 1 https://github.com/kinovox/kinovox.git && cd kinovox && cargo build --release --bin kinovox-verify`.
 
 ## 4. Prompt Recipes
 

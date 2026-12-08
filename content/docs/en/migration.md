@@ -15,7 +15,7 @@ description: Port Python spiders (.py), CatVodOpen / CatPawOpen JS, XPTV JS, Jav
 | `localProxy(params)` / `self.getProxyUrl()` | `proxy({ path, query, params, headers, config })` | Triggered by **`kinovox-proxy://<path>?...`** URLs |
 | `vod_id / vod_name / vod_pic / vod_remarks` | `vodId / title / poster / remark` | CamelCase fields |
 | `requests` / `aiohttp` / `self.fetch` / `self.post` | `await Host.http.get / post / request / batch` | `timeout` option is in **seconds** |
-| `requests.Session()` | Read `set-cookie` + store in `Host.cache` / `Host.storage` | Pass session headers explicitly per request |
+| `requests.Session()` | Pass `cookieJar: true` on `Host.http.request`, or read `set-cookie` into `Host.cache` / `Host.storage` | Pass session headers explicitly when not using `cookieJar` |
 | `BeautifulSoup` / `pyquery` / `lxml` | `Host.html.selectAll / xpath / pdfa / pdfh / pd` | Built-in native scrapers |
 | `re.search` / `json.loads` | `RegExp` / `Host.text.between` / `Host.text.extractJson` | Built-in JSON extraction helpers |
 | `pycryptodome` / `CryptoJS` | `Host.crypto.aesDecrypt / rsaPublicDecrypt / hmac` | Native Rust crypto |

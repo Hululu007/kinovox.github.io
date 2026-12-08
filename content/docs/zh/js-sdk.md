@@ -81,6 +81,11 @@ Host.capabilities // {
 | `insecureTls` | `boolean` | 跳过证书验证（仅在本地授权时有效） |
 | `responseType` | `"text" \| "bytes" \| "base64"` | 响应解码模式 |
 | `cookieJar` / `platformId` / `authMode` / `transactionId` | `boolean \| string` | 启用 Cookie Jar；`authMode` 支持 `"platform_cookie" \| "login_transaction"` |
+| `channel` | `"auto" \| "native" \| "ureq"` | 传输通道覆盖：默认 `"auto"` 先走 `ureq`，遇 `403/429`/CF 自动升级至分平台原生 TLS 栈并缓存域名亲和 30 分钟；`"native"` 直走原生栈；`"ureq"` 强制纯 Rust `ureq` |
+| `headersPreset` | `"browser" \| "raw"` | 默认 `"browser"` 自动补齐缺失的浏览器标准请求头（绝不覆盖脚本显式传入的请求头）；`"raw"` 仅发送脚本原始请求头 |
+
+> [!NOTE]
+> **原生 TLS 与自动 WebView 过盾**：在 `channel: "auto"` 下，`Host.http` 在桌面端自动复用连接池化 `libcurl`、在 macOS/iOS 复用系统 `NSURLSession`、在 Android 复用 `HttpURLConnection`；遇到 Cloudflare 5 秒 JS 盾 / Turnstile 时自动按域名 single-flight 唤醒内置 WebView 验证，并将 `cf_clearance` 与真实 `User-Agent` 隔离缓存在本地 `cache/http_clearance.json`（30 分钟有效且按代理环境隔离，绝不写入 `credentials/cookies.json` 或进入 WebDAV 同步）。调试可通过环境变量 `KINOVOX_HTTP_PROXY`（自动绕过本地回环）与 `KINOVOX_HTTP_BACKEND=auto|native|ureq` 覆盖策略。
 
 ### 响应对象 `HostHttpResponse`
 

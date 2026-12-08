@@ -50,29 +50,38 @@ Kinovox writes `console.log / info / warn / error / debug`, uncaught QuickJS sta
 3. **Never test untrusted URLs against personal data**: Override `LOCALAPPDATA` (Windows) or `XDG_DATA_HOME` (macOS/Linux) when scripting automated sandbox GUI runs so your personal config, history, and `cloud:*` sessions stay untouched.
 4. **TLS Testing**: Manifest `network.insecureTls: true` is ignored unless the user explicitly enables insecure TLS per item in Extension Management.
 
-## 3.5 Source Availability Verification
+## 3.5 Source Availability Verification (`kinovox-verify`)
 
-Run this before calling a migrated source usable. HTTP 200 alone is not a pass.
+Run both offline contract/QuickJS preflight (`--lint-only`) and real end-to-end Kinovox playback verification before calling a source usable. HTTP 200 alone is not a pass.
+
+- **Where to get it**: [`src/bin/kinovox-verify.rs`](https://github.com/kinovox/kinovox/blob/main/src/bin/kinovox-verify.rs) lives in the main Rust repository `https://github.com/kinovox/kinovox`. It runs the exact same Rust `manifest` / `QuickJS` / native TLS (`libcurl` / `NSURLSession`) / `VodRelayServer` / WebView challenge pipeline as Kinovox desktop, plus built-in offline QuickJS syntax, export signature, `plugin_proxy://`, `RelayMode`, and `timeout` unit checks:
 
 ```bash
-# 1. Structural and static VOD-contract validation.
-python3 tools/check_manifest.py
-python3 skills/kinovox-source-dev/scripts/check_vod_contract.py scripts av/scripts
+# 0. Clone the main Kinovox repository and build kinovox-verify once:
+git clone --depth 1 https://github.com/kinovox/kinovox.git
+cd kinovox
+cargo build --release --bin kinovox-verify
 
-# 2. Direct home() probe. Install cheerio locally first when HTML parsing is involved.
-npm install --no-save --prefix .tmp/probe-deps cheerio@1.0.0
-NODE_PATH="$PWD/.tmp/probe-deps/node_modules" NODE_TLS_REJECT_UNAUTHORIZED=0 \
-  node tools/check_health.mjs --timeout-ms 15000 \
-  --json-out .tmp/health/direct.json
+# 1. Fast offline preflight (QuickJS syntax + KinovoxVod contract/signature + manifest schema, no network):
+cargo run --release --bin kinovox-verify -- --script path/to/scripts --lint-only
+cargo run --release --bin kinovox-verify -- --manifest path/to/manifest.json --lint-only
 
-# 3. Retry only the failed IDs through the operator's existing local proxy.
-# Use the proxy already configured in HTTP(S)_PROXY or the system; never assume port 7890.
-NODE_PATH="$PWD/.tmp/probe-deps/node_modules" NODE_TLS_REJECT_UNAUTHORIZED=0 \
-  node tools/check_health.mjs --timeout-ms 15000 \
-  --json-out .tmp/health/proxy.json
+# 2. Verify a single local JS script end-to-end (home -> detail -> play -> VodRelayServer HLS segment & poster probe):
+cargo run --release --bin kinovox-verify -- --script path/to/source.js --probe-stream
+
+# 3. Verify selected manifest items with an explicit proxy and JSON output (inherits operator proxy; never hardcode a port):
+cargo run --release --bin kinovox-verify -- --manifest path/to/manifest.json --only site-js --proxy http://127.0.0.1:<port> --probe-stream --json-out report.json
+
+# 4. Interactive Cloudflare 5s / Turnstile challenge solving on desktop (Windows / macOS / Linux), or reuse Kinovox desktop cache:
+cargo run --release --bin kinovox-verify -- --manifest path/to/manifest.json --only cf-site --webview --probe-stream
+cargo run --release --bin kinovox-verify -- --manifest path/to/manifest.json --only cf-site --use-local-clearance --probe-stream
 ```
 
-Call scripts the same way Kinovox does: `detail({ vodId, config })` and `play({ vodId, sourceId, episodeId, playData, config })`. Accept `sources[].episodes[].playData`; do not call legacy `detail(ids)` or `play(flag, id)`. Record every item as `direct`, `proxy-only`, or `dead`: a pass requires the first listed item to resolve to a real playback URL, normally `.m3u8` or `.mp4`, not merely cards or an HTTP response. For the proxy pass, inherit the operator's current proxy endpoint instead of hardcoding one. Read the full JSON body before judging it empty. Accept both `categories`/`featured` and legacy `class`/`list` result shapes. Keep proxy-only sources in a separate manifest. If the same provider has no current working endpoint, remove it rather than substituting a similarly named site.
+- **Exit codes & status classification**:
+  - `0` (`ok`): `home` → `detail` → `play` (and `--probe-stream` if set) succeeded cleanly.
+  - `2` (`needs_webview_challenge`): Headless run accurately hit a Cloudflare 5s JS / Turnstile wall (`challengedUrls` reported, distinct from dead `403`). Re-run with `--webview` (desktop) or `--use-local-clearance`.
+  - `1` (`failed`): Script syntax/contract error, HTTP/TLS failure, zero streams, or stream/segment probe failure (includes `diagnostic.log` tail).
+- Default CLI runs are **isolated** in a temporary directory and do not read or mutate the desktop app's `cache/http_clearance.json` unless `--use-local-clearance` is explicitly passed. Never call legacy `detail(ids)` or `play(flag, id)`, and classify endpoints strictly as `direct`, `proxy-only`, or `dead`.
 
 ---
 

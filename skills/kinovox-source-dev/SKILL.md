@@ -34,6 +34,7 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 7. **Sync or `async` exports (never hang)**: VOD (`KinovoxVod`), Live (`LiveParsePlugin`), and Danmaku (`plugin_js_v1`) hooks support both synchronous returns and `async`/Promise exports (microtask pump runs up to 20,000 jobs). Never leave unresolved promises or infinite loops.
 8. **Bundle & text limits**: Max manifest size **4 MB**; max single JS **4 MB**; max ZIP **64 MB** extracted (max 512 files); max `Host.cache` **256 keys / 8 MB** total. Never leave unencrypted keys in shared repos without marking secret fields as `type: "secret"` in `configSchema`.
 9. **Diagnostics (`cache/diagnostic.log`)**: `console.log/info/warn/error/debug`, unhandled JS stack traces, and `Host.http` failures (`>= 400` or timeouts) write automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MB** cap, overwritten on app launch).
+10. **Anti-bot / Cloudflare Transport**: Under default `channel: "auto"`, `Host.http` fills missing browser headers (`headersPreset: "browser"`), upgrades `403`/`429`/CF requests to platform-native TLS stacks (`libcurl` / `NSURLSession` / `HttpURLConnection`) with 30m domain affinity, and opens a one-shot embedded WebView challenge for 5s JS / Turnstile walls (`cache/http_clearance.json`). Scripts usually need zero changes; only pass `channel: "native"`, `headersPreset: "raw"`, or stream `relay: "always"` when an upstream CDN demands it.
 
 ## 3. Progressive Routing (Load Only What You Need)
 
@@ -46,5 +47,20 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 | Configuring VOD `danmu_api` / custom JS danmaku & Live WebSocket `plugin_js_v1` danmaku decoders | [references/danmaku.md](references/danmaku.md) |
 | Authoring M3U/M3U8 IPTV playlists (`#EXTVLCOPT`, `#KODIPROP`, `$remark`, `GB18030`, manifest `playlist`) | [references/iptv-playlist.md](references/iptv-playlist.md) |
 | Complete QuickJS globals, runtime limits, `Host.*` APIs, return shapes & TypeScript definitions | [references/host-sdk.md](references/host-sdk.md) & [assets/kinovox-sdk.d.ts](assets/kinovox-sdk.d.ts) |
-| Debugging (`diagnostic.log` OS paths), all 12 `VodErrorCode` fixes, local mock SSRF testing & ZIP/SHA-256 packaging | [references/debugging-and-packaging.md](references/debugging-and-packaging.md) |
+| Debugging (`diagnostic.log` OS paths), all 12 `VodErrorCode` fixes, `kinovox-verify` runtime checks, & ZIP/SHA-256 packaging | [references/debugging-and-packaging.md](references/debugging-and-packaging.md) |
 | Porting from Python Spider (`.py`), CatVodOpen / CatPawOpen JS, XPTV JS, Java/JAR (`csp_*`), `drpy`/`drpy2`, MacCMS, T4, AngelLive, SimpleLive, or `danmu_api` | [references/migration-cheatsheet.md](references/migration-cheatsheet.md) |
+
+## 4. Official Runtime & Contract Verifier (`kinovox-verify`)
+
+All syntax, contract, QuickJS runtime, relay, and Cloudflare WebView checks live in one tool — **`kinovox-verify`** ([`src/bin/kinovox-verify.rs`](https://github.com/kinovox/kinovox/blob/main/src/bin/kinovox-verify.rs) in `https://github.com/kinovox/kinovox`, built once with Rust/Cargo):
+
+```bash
+git clone --depth 1 https://github.com/kinovox/kinovox.git && cd kinovox
+cargo build --release --bin kinovox-verify
+# Fast offline QuickJS syntax + KinovoxVod contract + manifest check (single file or directory):
+cargo run --release --bin kinovox-verify -- --script path/to/scripts --lint-only
+# Full live end-to-end check (home -> detail -> play -> VodRelayServer HLS/poster + optional --webview):
+cargo run --release --bin kinovox-verify -- --script path/to/source.js --probe-stream
+```
+
+See [references/debugging-and-packaging.md](references/debugging-and-packaging.md) Section 3.5 for `--manifest`, `--override-script`, `--webview`, `--use-local-clearance`, and exit codes (`0` / `2` / `1`).

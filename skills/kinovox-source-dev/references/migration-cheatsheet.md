@@ -7,7 +7,7 @@ Quick reference for porting existing community media sources into `kinovox.manif
 | Legacy Python / PySpider (`.py`) | Kinovox QuickJS Replacement |
 | :--- | :--- |
 | `requests.get(url, headers=h, timeout=8)` / `self.post` | `await Host.http.get/post(url, { headers: h, timeout: 8 })` |
-| `self.fetch(url).json()` / `requests.Session()` | `(await Host.http.get(url)).json()`; store cookies/tokens in `Host.cache` / `Host.storage` |
+| `self.fetch(url).json()` / `requests.Session()` | `(await Host.http.get(url, { cookieJar: true })).json()`; or store tokens in `Host.cache` / `Host.storage` |
 | `pq(html)` / `BeautifulSoup(html, "lxml")` / XPath | `Host.html.selectAll` / `text` / `attr` / `xpath` / `pdfa` / `pdfh` / `pd` |
 | `re.search(...)` / `json.loads(...)` | Native JS `RegExp`, `Host.text.between`, `Host.text.extractJson`, `JSON.parse` |
 | `base64.b64decode(s)` | `Host.crypto.base64Decode(s)` (or `base64DecodeBytes`) |
@@ -311,11 +311,11 @@ async function home() {
 ## 7. Live Migration and Availability Lessons
 
 1. **Rewrite, do not bundle runtimes.** Python, TVBox JAR, CatVod, XPTV, and `drpy` must be rewritten to `Host.*`. A CatVod `index.js.md5` is only a hash; the real bundle can be several MB and cannot be loaded as one Kinovox script.
-2. **Use the real HTML API.** `Host.html.selectAll()` returns node objects. Read `node.html`, then call `Host.html.attr(html, selector, name)` and `Host.html.text(html, selector)`. Calling `.attr()` on the node object yields an empty category.
-3. **Accept both VOD result shapes.** Kinovox scripts normally return `categories` and `featured`. Ported scripts may return `class` and `list`; a checker that reads only one shape creates false failures.
+2. **Use the real HTML API.** `Host.html.selectAll()` returns `DomNodeSnapshot` objects (`{ tag, text, html, attrs }`). Read `node.text` or `node.attrs[name]` directly on the matched element, or pass `node.html` to `Host.html.attr(html, childSel, name)` / `Host.html.text(html, childSel)`. Calling DOM methods directly on `node` (e.g. `node.attr()`) fails.
+3. **Return the Kinovox VOD shape.** Kinovox `js_driver` expects `categories` and `featured`/`items` with `vodId` and `title`. Do not emit legacy `class`, `vod_id`, or `vod_name` fields in new scripts.
 4. **Do not trust the first 100 bytes.** Read a complete JSON body before deciding a CMS endpoint is empty. `vod_name` can occur after the page metadata. A truncated read also produces false JSON parse errors.
 5. **Verify CMS path variants.** Some sites publish `/api.php/provide/vod/` without `ac=list`, while an older `?ac=list` URL returns HTTP 200 with an empty list. Test the documented primary and backup URLs separately.
-6. **Classify availability in three states.** Test direct access and, only after direct failure, `http://127.0.0.1:7890`. Record `direct`, `proxy-only`, or `dead`. Proxy-only sources belong in a separate subscription, not the direct-connect manifest.
+6. **Classify availability in three states.** Test direct access first; on failure retry using the operator's configured proxy (`KINOVOX_HTTP_PROXY` / `HTTPS_PROXY` / system proxy, without hardcoding a port). Record `direct`, `proxy-only`, or `dead`. Keep proxy-only sources in a separate subscription manifest.
 7. **HTTP 200 is not proof of a usable source.** A parked page, age gate, frontend shell, or Cloudflare challenge can return 200. Require parsed cards or a non-empty CMS `list` containing playable data.
 8. **Do not replace a dead source with a merely similar one.** Search for the same provider's current domain and API. If no endpoint returns a non-empty list, remove it instead of substituting another site with a similar name.
 9. **An empty recommendation is not fixed by switching categories blindly.** `home()` controls `featured`. If the first category endpoint itself times out or returns an empty list, leaving `featured` empty is more honest than inventing a fallback.

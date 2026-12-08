@@ -320,8 +320,34 @@ Cloud-drive plugins run on the exact same `driver: "script_js"` + `KinovoxVod` r
 
 ## 10. Debugging with Diagnostic Log
 
+> [!TIP]
+> **Anti-bot / Cloudflare sites rarely need script changes**: `Host.http` fills missing Chrome headers automatically, upgrades to OS-native TLS on fingerprint blocks, and opens a one-shot WebView verification prompt for JS/Turnstile challenges (posters and playback on cleared domains are relayed automatically with `cf_clearance`). Use `channel: "native"` only to skip the initial `ureq` probe, `headersPreset: "raw"` when an endpoint rejects browser defaults, and `relay: "always"` on a stream (or `playback.relay: "always"`) only if a separate media CDN blocks `libmpv` directly.
+
 `console.log / warn / error`, unhandled JS stack traces, and HTTP errors (`>= 400` or timeouts) are written automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MiB** cap, overwritten on every launch, openable or clearable under **Settings → General → Cache & Storage**):
 
 - **Windows**: `%LOCALAPPDATA%\Kinovox\cache\diagnostic.log`
 - **macOS / Linux**: `$XDG_DATA_HOME/kinovox/cache/diagnostic.log` (or `~/.kinovox/cache/diagnostic.log` when `XDG_DATA_HOME` is unset)
 - **Android**: `<app filesDir>/kinovox/cache/diagnostic.log` (typically `/data/user/0/<package>/files/kinovox/cache/diagnostic.log`)
+
+### Runtime & Preflight Verification with `kinovox-verify`
+
+Both offline syntax/contract preflight (`--lint-only`) and real end-to-end runtime verification run through a single official CLI — **`kinovox-verify`** at [`src/bin/kinovox-verify.rs`](https://github.com/kinovox/kinovox/blob/main/src/bin/kinovox-verify.rs) in [`https://github.com/kinovox/kinovox`](https://github.com/kinovox/kinovox) (works on Windows, macOS, and Linux — clone and build once with Rust/Cargo):
+
+```bash
+# 1. Clone the main Kinovox repository and build kinovox-verify
+git clone --depth 1 https://github.com/kinovox/kinovox.git
+cd kinovox
+cargo build --release --bin kinovox-verify
+
+# 2. Offline preflight (QuickJS syntax + KinovoxVod signature + common pitfall lint + manifest validation, no network)
+cargo run --release --bin kinovox-verify -- --script /path/to/scripts --lint-only
+cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --lint-only
+
+# 3. Verify a standalone local JS file end-to-end + probe VodRelayServer segments and poster relay
+cargo run --release --bin kinovox-verify -- --script /path/to/my-source.js --probe-stream
+
+# 4. Verify specific manifest items and pop a native WebView window for CF challenges on desktop
+cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --only my-cf-source --webview --probe-stream
+```
+
+- Exit codes: `0` (`ok`), `2` (`needs_webview_challenge` — CF 5s / Turnstile detected rather than misclassified as dead `403`), `1` (`failed`). Runs are isolated in a temp directory by default; pass `--use-local-clearance` to reuse an existing desktop clearance cache.

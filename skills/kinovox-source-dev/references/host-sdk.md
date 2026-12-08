@@ -39,8 +39,9 @@ const hasKinovoxCrypto = !!(Host.capabilities && Host.capabilities.crypto);
 - `Host.http.request(options) -> Promise<HostHttpResponse>`
 - `Host.http.get(url, options?)` / `post(url, body?, options?)` / `put(url, body?, options?)` / `patch(url, body?, options?)` / `delete(url, options?)` / `head(url, options?)`
 - `Host.http.batch(requests, concurrency = 4) -> Promise<Array<{ ok, response?, error? }>>`
-- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, multipart?, timeout?, followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId? }` (`brotli` & `gzip` responses decoded transparently)
+- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, multipart?, timeout?, followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId?, channel?: "auto"|"native"|"ureq", headersPreset?: "browser"|"raw" }` (`brotli` & `gzip` responses decoded transparently)
 - Response (`HostHttpResponse`): `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>(), header(name) }`
+- **Transport & CF Challenge Behavior**: Default `channel: "auto"` fills missing browser headers (`headersPreset: "browser"`), upgrades `403`/`429`/Cloudflare responses to the OS-native TLS stack (`libcurl` / `NSURLSession` / `HttpURLConnection`, 30m host affinity), and solves interactive 5s JS / Turnstile challenges via a single-flight embedded WebView stored in isolated local cache (`cache/http_clearance.json`). Debug overrides: `KINOVOX_HTTP_PROXY` (loopback excluded) and `KINOVOX_HTTP_BACKEND=auto|native|ureq`.
 
 ---
 
@@ -100,13 +101,13 @@ Automatically widens default `home`/`detail`/`play` timeout to **20s** and enabl
 
 ## 7. Core VOD Return Shapes & Error Handling
 
-Kinovox calls `home({ config })`, `category({ categoryId, page, config })`, `search({ keyword, page, config })`, `detail({ vodId, config })`, and `play({ vodId, sourceId, episodeId, playData, config })`. It does not use the legacy positional `detail(ids)` / `play(flag, id)` convention.
+Kinovox calls `home({ config })`, `category({ categoryId, page, filters, config })`, `search({ keyword, page, config })`, `detail({ vodId, config })`, and `play({ vodId, sourceId, episodeId, playData, config })`. It does not use the legacy positional `detail(ids)` / `play(flag, id)` convention.
 
 - `home`: `{ categories: [{ id, name }], featured: VodItem[] }`
 - `category` and `search`: `{ items: VodItem[], page, hasMore }`
 - `VodItem`: `{ vodId, title, poster?, remark? }`. Legacy `vod_id`, `vod_name`, or `list` is not the supported item contract.
 - `detail`: `{ vodId, title, sources: [{ sourceId, name, episodes: [{ episodeId, name, index, playData }] }] }`
-- `play`: `{ url }` or `{ streams: [{ url }] }`
+- `play`: `{ streams: [...] }` or shorthand `{ url, headers?, userAgent?, relay?, parse?, ttlSec?, expiresAt? }`
 
 A source is not usable until the first `featured` item passes through those exact calls and `playData` resolves to a playable URL.
 

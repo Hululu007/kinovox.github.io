@@ -69,15 +69,19 @@ skills/kinovox-source-dev/
 ├── references/
 │   ├── manifest-v1.md                        # kinovox.manifest/v1 全字段、继承、去广告与错误码
 │   ├── vod-scripting-and-examples.md         # KinovoxVod 8 个接口契约 + 8 套可运行完整示例
+│   ├── cloud-drive.md                        # 网盘源（Host.cloud、8 种槽位与续签中继）
 │   ├── live-angellive.md                     # AngelLive ZIP / plugins.json、9 个方法与登录态
 │   ├── danmaku.md                            # VOD 弹幕三层解析 + Live WebSocket plugin_js_v1
 │   ├── iptv-playlist.md                      # M3U / M3U8 指令、请求头透传与容错合并规范
 │   ├── host-sdk.md                           # QuickJS 沙箱配额与 Host.* 全量 API 签名
+│   ├── debugging-and-packaging.md            # diagnostic.log 排障、SSRF 测试与 kinovox-verify 用法
 │   └── migration-cheatsheet.md               # Python / drpy2 / MacCMS / T4 / SimpleLive 迁移对照
 └── assets/
     ├── kinovox-sdk.d.ts                     # TypeScript SDK 完整类型声明
     └── kinovox.manifest.v1.schema.json      # kinovox.manifest/v1 JSON Schema 校验文件
 ```
+
+> **校验工具说明**：静态预检与真实端到端运行时校验统一集成在主仓库 [`https://github.com/kinovox/kinovox`](https://github.com/kinovox/kinovox) 的 [`src/bin/kinovox-verify.rs`](https://github.com/kinovox/kinovox/blob/main/src/bin/kinovox-verify.rs)（支持 `--lint-only` 离线预检与实机调试）；安装 Rust 后执行 `git clone --depth 1 https://github.com/kinovox/kinovox.git && cd kinovox && cargo build --release --bin kinovox-verify` 即可使用。
 
 ## 4. 实战提问词模板
 
