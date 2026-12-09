@@ -44,7 +44,7 @@ skills/kinovox-source-dev/
 ├── SKILL.md                                  # Driver matrix, runtime invariants & routing table
 ├── references/
 │   ├── manifest-v1.md                        # Exhaustive kinovox.manifest/v1 spec, adRules & errors
-│   ├── vod-scripting-and-examples.md         # KinovoxVod 8-method contract + 8 runnable examples
+│   ├── vod-scripting-and-examples.md         # KinovoxVod 8-method contract + 9 runnable examples
 │   ├── cloud-drive.md                        # Cloud-drive sources (Host.cloud & 8 cloud:* slots)
 │   ├── live-angellive.md                     # AngelLive ZIP / plugins.json, 9 hooks & auth sessions
 │   ├── danmaku.md                            # VOD 3-tier danmaku + Live WebSocket plugin_js_v1

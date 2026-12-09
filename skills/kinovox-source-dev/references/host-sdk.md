@@ -9,7 +9,7 @@ Kinovox embeds QuickJS (`rquickjs`, ES2023) with strict resource bounds and nati
 | Heap Memory | **64 MB** per runtime instance |
 | Call Stack | **512 KB** max stack size |
 | Execution Timeout | **8s** VOD (**20s** `cloud:*` VOD · **5s** aggregated search budget) · **30s** Live |
-| Worker Pool | Max **4** workers · **45s** idle GC eviction |
+| Worker Pool | Max **12** workers globally (**3** per plugin) · **45s** idle GC eviction |
 | Bundle Size | Max **4 MB** single `.js` · **64 MB** extracted `.zip` (**512** files) · **4 MB** manifest |
 | Module Loading (`require`) | Synchronous CommonJS `require("./mod.js")`, jailed inside package root (`<= 4 MB` `.js`/`.json` only) |
 | Cache (`Host.cache`) | Max **256** keys · **8 MB** aggregate value budget (process-memory TTL LRU) |
@@ -112,7 +112,7 @@ Kinovox calls `home({ config })`, `category({ categoryId, page, filters, config 
 A source is not usable until the first `featured` item passes through those exact calls and `playData` resolves to a playable URL.
 
 - **`play()` (`SdkMediaPlayResult`)**:
-  - `streams`: `[{ label, quality?, codec?, url?, videoUrl?, audioUrl?, headers?, userAgent?, relay?: "auto"|"always"|"off", ttlSec?, expiresAt? }]` (use `videoUrl` + `audioUrl` for DASH; return `renewable: true` at result root for expirable cloud/signed links)
+  - `streams`: `[{ label, quality? (u32 number, never a string like "1080p"), codec?, url?, videoUrl?, audioUrl?, headers?, userAgent?, relay?: "auto"|"always"|"off", parse?, ttlSec?, expiresAt?, playerHints? }]` (use `videoUrl` + `audioUrl` for DASH; return `renewable: true` at result root for expirable cloud/signed links)
   - `subtitles`: `[{ label, lang?, format?: "srt"|"ass"|"vtt", url?, body?, headers? }]`
   - `audioTracks`: `[{ label, lang?, url, headers? }]`
   - `skip`: `{ intro?: [startSec, endSec], outro?: [startSec, endSec], segments?: [{ start, end, kind }] }`

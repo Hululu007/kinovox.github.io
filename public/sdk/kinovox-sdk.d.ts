@@ -105,10 +105,10 @@ declare global {
     /**
      * Transport channel override:
      * - `"auto"` (default): starts on `ureq`, auto-upgrades to the platform-native TLS stack (`libcurl` / `NSURLSession` / `HttpURLConnection`) on 403/429/CF and caches host affinity for 30m.
-     * - `"native"`: starts directly on the platform-native TLS stack.
-     * - `"ureq"`: forces pure Rust `ureq` (disables native upgrade and WebView challenge fallback).
+     * - `"native"` (or `"curl"` alias): starts directly on the platform-native TLS stack.
+     * - `"ureq"` (or `"rustls"` alias): forces pure Rust `ureq` (disables native upgrade and WebView challenge fallback).
      */
-    channel?: "auto" | "native" | "ureq";
+    channel?: "auto" | "native" | "ureq" | "curl" | "rustls";
     /**
      * Request header normalization preset:
      * - `"browser"` (default): fills missing Chrome browser defaults without overwriting explicit headers.
@@ -253,6 +253,7 @@ declare global {
       ): Promise<HostHttpResponse>;
       delete(url: string, options?: Omit<HostHttpRequestOptions, "url" | "method">): Promise<HostHttpResponse>;
       batch(requests: HostHttpRequestOptions[], concurrency?: number): Promise<HostHttpBatchItemResult[]>;
+      batch(options: { requests: HostHttpRequestOptions[]; concurrency?: number }): Promise<HostHttpBatchItemResult[]>;
     };
     html: {
       select(html: string, selector: string): DomNodeSnapshot | null;
@@ -381,6 +382,9 @@ declare global {
     };
     runtime?: {
       loadBuiltinScript(name: string): unknown;
+      inflateZlib(input: BinaryInput): number[];
+      inflateGzip(input: BinaryInput): number[];
+      decompressGzip(input: BinaryInput): number[];
     };
     makeError(code: string, message: string, context?: Record<string, unknown>): Error;
     raise(code: string, message: string, context?: Record<string, unknown>): never;
@@ -558,10 +562,19 @@ declare global {
     commentCount?: number | null;
   }
 
+  interface SdkPlayerHints {
+    hwdec?: string | null;
+    demuxerFormat?: string | null;
+    preferCodec?: string[];
+    lowLatency?: boolean | null;
+    rangeSeek?: boolean | null;
+  }
+
   interface SdkMediaPlayResult {
     streams: Array<{
       label: string;
-      quality?: number | string | null;
+      /** Integer quality height in pixels (`u32`, e.g. `2160` or `1080`). Passing a string like `"1080p"` fails Rust deserialization with `PARSE_ERROR`. */
+      quality?: number | null;
       codec?: string | null;
       url?: string | null;
       videoUrl?: string | null;
@@ -572,6 +585,7 @@ declare global {
       parse?: boolean;
       ttlSec?: number | null;
       expiresAt?: number | null;
+      playerHints?: SdkPlayerHints | null;
     }>;
     subtitles?: Array<{
       label: string;
@@ -585,7 +599,28 @@ declare global {
       label: string;
       lang?: string | null;
       url: string;
+      headers?: Record<string, string>;
     }>;
+    skip?: SdkSkipInfo | null;
+    danmakuTracks?: SdkDanmakuTrack[];
+    renewable?: boolean;
+  }
+
+  interface SdkVodPlayShorthand {
+    url: string;
+    label?: string;
+    quality?: number | null;
+    codec?: string | null;
+    headers?: Record<string, string>;
+    header?: Record<string, string>;
+    userAgent?: string | null;
+    relay?: "auto" | "always" | "off";
+    parse?: boolean | number;
+    ttlSec?: number | null;
+    expiresAt?: number | null;
+    playerHints?: SdkPlayerHints | null;
+    subtitles?: SdkMediaPlayResult["subtitles"];
+    audioTracks?: SdkMediaPlayResult["audioTracks"];
     skip?: SdkSkipInfo | null;
     danmakuTracks?: SdkDanmakuTrack[];
     renewable?: boolean;
@@ -627,28 +662,9 @@ declare global {
       playData: string;
       config: Record<string, unknown>;
     }):
-      | Promise<
-          | SdkMediaPlayResult
-          | {
-              url: string;
-              headers?: Record<string, string>;
-              userAgent?: string | null;
-              relay?: "auto" | "always" | "off";
-              parse?: boolean | number;
-              ttlSec?: number | null;
-              expiresAt?: number | null;
-            }
-        >
+      | Promise<SdkMediaPlayResult | SdkVodPlayShorthand>
       | SdkMediaPlayResult
-      | {
-          url: string;
-          headers?: Record<string, string>;
-          userAgent?: string | null;
-          relay?: "auto" | "always" | "off";
-          parse?: boolean | number;
-          ttlSec?: number | null;
-          expiresAt?: number | null;
-        };
+      | SdkVodPlayShorthand;
     proxy?(payload: {
       path: string;
       query: string;
@@ -662,7 +678,6 @@ declare global {
       keyword: string;
       year?: number | null;
       season?: number | null;
-      episode?: number | null;
       config: Record<string, unknown>;
     }):
       | Promise<{ matches: SdkDanmakuSearchMatch[] } | SdkDanmakuSearchMatch[]>
@@ -675,9 +690,8 @@ declare global {
       playUrl?: string | null;
       config: Record<string, unknown>;
     }):
-      | Promise<{ comments?: SdkTimedDanmakuComment[]; url?: string; format?: string } | SdkTimedDanmakuComment[]>
-      | { comments?: SdkTimedDanmakuComment[]; url?: string; format?: string }
-      | SdkTimedDanmakuComment[];
+      | Promise<{ comments?: SdkTimedDanmakuComment[]; url?: string; format?: string }>
+      | { comments?: SdkTimedDanmakuComment[]; url?: string; format?: string };
   }
 
   var KinovoxVod: KinovoxVodPlugin | undefined;

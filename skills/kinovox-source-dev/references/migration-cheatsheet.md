@@ -129,7 +129,7 @@ Kinovox does **not** execute JVM bytecode or Android `.jar` spiders:
 1. Check if the JAR only wraps a standard MacCMS JSON/XML or T4 endpoint — if so, drop the JAR and use declarative `driver: "cms"` or `driver: "t4"` directly.
 2. Otherwise decompile `com.github.catvod.spider.<Name>` (e.g. with **JADX** or **CFR**), extract endpoints, headers, CSS/regex selectors, and cipher keys, then port the 5 spider methods (`homeContent`, `categoryContent`, `detailContent`, `searchContent`, `playerContent`, plus optional `localProxy`) to `KinovoxVod`:
    - `OkHttp` / `HttpURLConnection` -> `await Host.http.get/post/request`
-   - `Jsoup` -> `Host.html.selectAll` / `selectText` / `selectAttr` (or `pdfa`/`pdfh`/`pd`)
+   - `Jsoup` -> `Host.html.selectAll` / `text` / `attr` (or `pdfa`/`pdfh`/`pd`)
    - `javax.crypto.Cipher` / `MessageDigest` -> `Host.crypto.aesDecrypt` / `rsaPublicDecrypt` / `md5` / `hmac`
 
 ```js
@@ -164,7 +164,7 @@ If a CatPawOpen source is already deployed as a remote T4 HTTP service, use `"dr
 | `category(tid, pg, filter, extend)` | `category({ categoryId, page, filters, config })` |
 | `detail(id)` / `play(flag, id, flags)` / `search(wd, quick, pg)` | `detail({ vodId, config })` / `play({ playData, config })` / `search({ keyword, page, config })` |
 | `req(url, { method, headers, data, postType, buffer })` | `await Host.http.request / get / post` (`buffer: 2` -> `responseType: "base64"`) |
-| `import 'assets://js/lib/cat.js'` / `load(html)` (cheerio) | Remove import; use `Host.html.selectAll / selectText / selectAttr / xpath / pdfa / pdfh / pd` |
+| `import 'assets://js/lib/cat.js'` / `load(html)` (cheerio) | Remove import; use `Host.html.selectAll / text / attr / xpath / pdfa / pdfh / pd` |
 | `CryptoJS` / `local.get / set` | `Host.crypto.*` / `Host.storage.get/set` (persistent) or `Host.cache.get/set` (TTL) |
 | Cloud-drive CatPawOpen shares | `Host.cloud` + `auth.slots` + `playback.relay: "always"` (`references/cloud-drive.md`) |
 
@@ -191,8 +191,8 @@ globalThis.KinovoxVod = {
     return {
       categories: [{ id: "1", name: "Movies" }],
       featured: Host.html.selectAll(html, ".module-item").map((el) => ({
-        vodId: Host.html.selectAttr(el.html, "a", "href"),
-        title: Host.html.selectAttr(el.html, "a", "title"),
+        vodId: Host.html.attr(el.html, "a", "href"),
+        title: Host.html.attr(el.html, "a", "title"),
         poster: Host.html.pd(el.html, "img&&data-original", host),
       })),
     };
@@ -255,7 +255,7 @@ async function home() {
   "id": "tvbox-migrated-pack",
   "name": "Migrated TVBox Pack",
   "adRules": [
-    { "id": "strip-ads", "hosts": ["ad.example.net"], "stripDiscontinuity": true, "maxSuspectSegmentSec": 6.5 }
+    { "id": "strip-ads", "hosts": ["ad.example.net"], "itemIds": ["cms-1"], "stripDiscontinuity": true, "maxSuspectSegmentSec": 6.5 }
   ],
   "items": [
     {
@@ -264,7 +264,7 @@ async function home() {
       "driver": "cms",
       "capabilities": ["vod"],
       "source": { "url": "https://cms.example.com/api.php/provide/vod/" },
-      "vod": { "searchable": true, "quickSearch": true, "filterable": true, "adRuleIds": ["strip-ads"] }
+      "vod": { "searchable": true, "quickSearch": true, "filterable": true }
     },
     {
       "id": "t4-1",

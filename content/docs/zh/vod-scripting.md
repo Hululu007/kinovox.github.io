@@ -214,7 +214,7 @@ async function play({ playData }) {
     streams: [
       {
         label: "4K HDR (DASH)",
-        quality: "2160p",
+        quality: 2160,
         codec: "hevc",
         videoUrl: "https://cdn.example.com/video_4k.m4s",
         audioUrl: "https://cdn.example.com/audio_flac.m4s",

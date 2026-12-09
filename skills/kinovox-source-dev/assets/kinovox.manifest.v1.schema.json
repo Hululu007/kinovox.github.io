@@ -191,6 +191,55 @@
           }
         },
         "network": { "$ref": "#/$defs/networkConfig" },
+        "meta": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "icon": { "type": ["string", "null"] },
+            "localeNames": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            },
+            "tags": { "type": "array", "items": { "type": "string" } },
+            "geoHint": { "type": ["string", "null"] },
+            "nsfw": { "type": ["boolean", "null"] },
+            "enabledByDefault": { "type": ["boolean", "null"] }
+          }
+        },
+        "rateLimit": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "maxConcurrent": { "type": ["integer", "null"], "minimum": 1 },
+            "minIntervalMs": { "type": ["integer", "null"], "minimum": 0 }
+          }
+        },
+        "playback": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "userAgent": { "type": ["string", "null"] },
+            "headers": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            },
+            "relay": {
+              "type": ["string", "null"],
+              "enum": ["auto", "always", "off", null]
+            },
+            "playerHints": {
+              "type": ["object", "null"],
+              "additionalProperties": true,
+              "properties": {
+                "hwdec": { "type": ["string", "null"] },
+                "demuxerFormat": { "type": ["string", "null"] },
+                "preferCodec": { "type": "array", "items": { "type": "string" } },
+                "lowLatency": { "type": ["boolean", "null"] },
+                "rangeSeek": { "type": ["boolean", "null"] }
+              }
+            }
+          }
+        },
         "configSchema": {
           "type": "array",
           "maxItems": 32,

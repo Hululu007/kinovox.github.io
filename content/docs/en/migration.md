@@ -39,7 +39,7 @@ Kinovox runs a sandboxed **QuickJS** engine and does **not** execute JVM bytecod
 | `init(cfg)` (`cfg.ext`) | `p.config` (manifest `item.config`) | Read config per call |
 | `home(filter)` + `homeVod()` | `home({ config })` -> `{ categories, featured }` | Merged into one hook |
 | `req(url, { method, headers, data, postType, buffer })` | `await Host.http.request / get / post` | `buffer: 2` -> `responseType: "base64"` |
-| `import 'assets://js/lib/cat.js'` / `load(html)` (cheerio) | Remove external imports -> `Host.html.*` | `selectAll / selectText / selectAttr / xpath / pdfa / pdfh / pd` |
+| `import 'assets://js/lib/cat.js'` / `load(html)` (cheerio) | Remove external imports -> `Host.html.*` | `selectAll / text / attr / xpath / pdfa / pdfh / pd` |
 | `CryptoJS` / `jsencrypt` | `Host.crypto.*` | Native Rust AES, DES, RSA, MD5, HMAC |
 | `local.get / set` | `Host.storage.get/set` or `Host.cache.get/set` | Persistent storage requires `"storage"` permission |
 | Cloud-drive share JS | `Host.cloud` + `auth.slots` + `playback.relay: "always"` | See [Cloud-Drive Sources Guide](/docs/cloud-drive/) |
@@ -56,10 +56,10 @@ Kinovox runs a sandboxed **QuickJS** engine and does **not** execute JVM bytecod
       return {
         categories: [{ id: "1", name: "Movies" }],
         featured: Host.html.selectAll(html, ".module-item").map((el) => ({
-          vodId: Host.html.selectAttr(el.html, "a", "href"),
-          title: Host.html.selectAttr(el.html, "a", "title"),
+          vodId: Host.html.attr(el.html, "a", "href"),
+          title: Host.html.attr(el.html, "a", "title"),
           poster: Host.html.pd(el.html, "img&&data-original", host),
-          remark: Host.html.selectText(el.html, ".module-item-note"),
+          remark: Host.html.text(el.html, ".module-item-note"),
         })),
       };
     },
@@ -70,7 +70,7 @@ Kinovox runs a sandboxed **QuickJS** engine and does **not** execute JVM bytecod
         .selectAll(html, ".module-play-list")
         .map((g) => Host.html.selectAll(g.html, "a").map((a) => `${a.text}$${a.attrs.href || ""}`).join("#"))
         .join("$$$");
-      return { vodId, title: Host.html.selectText(html, "h1"), sources: Host.text.parseDelimitedSources(playFrom, playUrl) };
+      return { vodId, title: Host.html.text(html, "h1"), sources: Host.text.parseDelimitedSources(playFrom, playUrl) };
     },
   };
 })();

@@ -11,17 +11,18 @@ Full TypeScript definitions are published in [`kinovox-sdk.d.ts`](/sdk/kinovox-s
 - `category({ categoryId, page, filters, config })` -> `{ items: SdkVodItem[], page, totalPages?, hasMore }`
 - `search({ keyword, page, config })` -> `{ items: SdkVodItem[], page, totalPages?, hasMore }`
 - `detail({ vodId, config })` -> `SdkVodDetail`
-- `play({ vodId, sourceId, episodeId, playData, config })` -> `SdkMediaPlayResult`
+- `play({ vodId, sourceId, episodeId, playData, config })` -> `SdkMediaPlayResult | SdkVodPlayShorthand`
 - Optional `proxy({ path, query, params, headers, config })` -> `SdkProxyResponse`
-- Optional `searchDanmaku(...)` & `getDanmaku(...)`
+- Optional `searchDanmaku({ keyword, year?, season?, config })` & `getDanmaku({ episodeId?, title?, episode?, playUrl?, config })`
 
 ## 2. `SdkMediaPlayResult` & `SdkProxyResponse`
 
-- `streams[]`: `{ label, quality?, codec?, url?, videoUrl?, audioUrl?, userAgent?, headers?, ttlSec?, expiresAt? }`
-- `subtitles[]`: `{ label, lang?, format?, url?, body? }`
-- `audioTracks[]`: `{ label, lang?, url }`
+- `streams[]`: `{ label, quality? (u32 number, never a string like "1080p"), codec?, url?, videoUrl?, audioUrl?, userAgent?, headers?, relay?, parse?, ttlSec?, expiresAt?, playerHints? }`
+- `subtitles[]`: `{ label, lang?, format?, url?, body?, headers? }`
+- `audioTracks[]`: `{ label, lang?, url, headers? }`
 - `skip`: `{ intro?: [number, number], outro?: [number, number], segments?: [{ start, end, kind }] }`
 - `danmakuTracks[]`: `{ label, format?, url?, headers?, comments?: [{ timeSec, mode?, color?, text }] }`
+- Root optional `renewable?: boolean`
 - `SdkProxyResponse`: `{ status?, contentType?, headers?, body?, bodyBase64?, bodyBytes?, upstreamUrl?, stripImageHeader? }`
 
 ## 3. `VodErrorCode` Reference
@@ -39,4 +40,4 @@ Full TypeScript definitions are published in [`kinovox-sdk.d.ts`](/sdk/kinovox-s
 | `PARSE_ERROR` | No | Malformed upstream JSON/XML/URL payload |
 | `NOT_FOUND` | No | Item missing, or marked `meta.nsfw` while disabled locally |
 | `SCRIPT_ERROR` | No | Uncaught QuickJS error, invalid return shape, or jailed `require` violation |
-| `SCRIPT_TIMEOUT` | Yes | Execution exceeded `8s` VOD / `30s` Live timeout |
+| `SCRIPT_TIMEOUT` | Yes | Execution exceeded `8s` VOD (`20s` for `cloud:*` sources) / `30s` Live timeout |

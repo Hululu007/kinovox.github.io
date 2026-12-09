@@ -290,35 +290,40 @@ const res = await Host.http.request({
 #### `danmaku.js`（可选，写入 `manifest.json` 的 `preloadScripts`）
 
 ```js
-(function (global) {
+// 状态由 JS 侧按 payload.connectionId 维护，并挂载在 LiveParsePlugin 上
+(function () {
   "use strict";
+  const sessions = new Map();
+  const plugin = (globalThis.LiveParsePlugin = globalThis.LiveParsePlugin || {});
 
-  global.createDanmakuSession = function (desc) {
-    return {
-      state: { roomId: String(desc.roomId || ""), token: String((desc.args && desc.args.token) || "") }
-    };
+  plugin.createDanmakuSession = function (desc) {
+    sessions.set(desc.connectionId, {
+      roomId: String(desc.roomId || ""),
+      token: String((desc.args && desc.args.token) || "")
+    });
+    return {};
   };
 
-  global.onDanmakuOpen = function (ctx) {
-    const auth = JSON.stringify({ op: "join", roomId: ctx.state.roomId, token: ctx.state.token });
+  plugin.onDanmakuOpen = function (payload) {
+    const s = sessions.get(payload.connectionId);
+    if (!s) return {};
+    const auth = JSON.stringify({ op: "join", roomId: s.roomId, token: s.token });
     return {
-      state: ctx.state,
       writes: [{ kind: "text", text: auth }],
       timer: { mode: "heartbeat", intervalMs: 30000 }
     };
   };
 
-  global.onDanmakuTick = function (ctx) {
+  plugin.onDanmakuTick = function () {
     return {
-      state: ctx.state,
       writes: [{ kind: "text", text: JSON.stringify({ op: "ping" }) }]
     };
   };
 
-  global.onDanmakuFrame = function (ctx, frame) {
-    let raw = frame.text || "";
-    if (frame.kind === "binary" && frame.bytesBase64) {
-      const bytes = Host.runtime.inflateZlib(frame.bytesBase64);
+  plugin.onDanmakuFrame = function (payload) {
+    let raw = payload.text || "";
+    if (payload.frameType === "binary" && payload.bytesBase64) {
+      const bytes = Host.runtime.inflateZlib(payload.bytesBase64);
       raw = Host.codec.decodeText(bytes, "utf-8");
     }
     const messages = [];
@@ -334,11 +339,13 @@ const res = await Host.http.request({
         }
       } catch (_) {}
     }
-    return { state: ctx.state, messages };
+    return { messages };
   };
 
-  global.destroyDanmakuSession = function () {};
-})(globalThis);
+  plugin.destroyDanmakuSession = function (payload) {
+    sessions.delete(payload.connectionId);
+  };
+})();
 ```
 
 ### 6. 打包、校验 SHA-256 与日志调试
@@ -372,7 +379,7 @@ sha256sum ../example-live-1.0.5.zip
 - `#EXTM3U` / `#PLAYLIST` 标题识别；
 - `#EXTINF` 扩展属性：`tvg-name`、`tvg-logo`（自动填充频道台标）、`group-title`；
 - `#EXTGRP:<分组名>` 分组覆盖；
-- 请求头透传：`#EXTVLCOPT:http-user-agent=...`、`#EXTVLCOPT:http-referrer=...`、`#KODIPROP:inputstream.adaptive.stream_headers=...`；
+- 请求头透传：`#EXTVLCOPT:http-user-agent=...`、`#EXTVLCOPT:http-referrer=...`、`#EXTVLCOPT:http-origin=...`、`#KODIPROP:inputstream.adaptive.stream_headers=...` / `manifest_headers=...`；
 - 多线路合并与备注：`$` 备注以及 `#` 分隔的多线路 URL（`http://a.m3u8#http://b.m3u8`）自动合并到同一频道清晰度/线路切换面板。
 
 ```m3u

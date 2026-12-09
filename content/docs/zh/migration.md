@@ -146,7 +146,7 @@ Kinovox 仅运行内置 **QuickJS** 沙盒，**不会**加载 JVM 字节码或 A
 1. **先确认能否零代码替代**：若该 `.jar` 只是对标准苹果 CMS（`/api.php/provide/vod`）或 T4 接口的薄封装，直接丢弃 `.jar`，在清单中改用声明式 `"driver": "cms"` 或 `"driver": "t4"`。
 2. **自定义站点的迁移路径**：使用 **JADX** / **CFR** 反编译 `com.github.catvod.spider.<类名>`，提取请求接口、固定 Header、选择器和加解密密钥，按上表映射到 `KinovoxVod` 5 个核心方法（含可选 `proxy`）：
    - `OkHttp` / `HttpURLConnection` → `await Host.http.get / post / request`
-   - `Jsoup` → `Host.html.selectAll / selectText / selectAttr`（或 `pdfa / pdfh / pd`）
+   - `Jsoup` → `Host.html.selectAll / text / attr`（或 `pdfa / pdfh / pd`）
    - `javax.crypto.Cipher` / `MessageDigest` → `Host.crypto.aesDecrypt / rsaPublicDecrypt / md5 / hmac`
 
 ---
@@ -168,7 +168,7 @@ Kinovox 仅运行内置 **QuickJS** 沙盒，**不会**加载 JVM 字节码或 A
 | `play(flag, id, flags)` | `play({ vodId, sourceId, episodeId, playData, config })` | 返回 `{ streams: [{ label, url, headers? }] }` |
 | `search(wd, quick, pg)` | `search({ keyword, page, config })` | 返回 `{ items, page, hasMore }` |
 | `req(url, { method, headers, data, postType, buffer })` | `await Host.http.request / get / post` | `buffer: 2` 改为 `responseType: "base64"`；响应文本为 `res.bodyText` / `res.json()` |
-| `import 'assets://js/lib/cat.js'` / `load(html)`（cheerio） | 删除外部导入，改用 `Host.html.*` | `Host.html.selectAll / selectText / selectAttr / xpath / pdfa / pdfh / pd` |
+| `import 'assets://js/lib/cat.js'` / `load(html)`（cheerio） | 删除外部导入，改用 `Host.html.*` | `Host.html.selectAll / text / attr / xpath / pdfa / pdfh / pd` |
 | `CryptoJS` / `jsencrypt` | `Host.crypto.*` | `aesDecrypt`、`desDecrypt`、`rsaPublicDecrypt`、`md5`、`hmac` 等均为原生 Rust |
 | `local.get(ns, key)` / `local.set(ns, key, val)` | `Host.storage.get/set` 或 `Host.cache.get/set` | 持久化用 `Host.storage`（需 `storage` 权限）；带 TTL 缓存用 `Host.cache` |
 | 网盘分享解析（夸克 / 阿里 / UC / 115） | `Host.cloud` + `auth.slots` + `playback.relay: "always"` | 见 [网盘源开发指南](/docs/cloud-drive/) |
@@ -230,10 +230,10 @@ export function __jsEvalReturn() {
       const host = hostOf(config);
       const res = await Host.http.get(host + "/", { headers: { "User-Agent": "okhttp/4.12.0" } });
       const featured = Host.html.selectAll(res.bodyText, ".module-item").map((el) => ({
-        vodId: Host.html.selectAttr(el.html, "a", "href"),
-        title: Host.html.selectAttr(el.html, "a", "title"),
+        vodId: Host.html.attr(el.html, "a", "href"),
+        title: Host.html.attr(el.html, "a", "title"),
         poster: Host.html.pd(el.html, "img&&data-original", host),
-        remark: Host.html.selectText(el.html, ".module-item-note"),
+        remark: Host.html.text(el.html, ".module-item-note"),
       }));
       return {
         categories: [{ id: "1", name: "电影" }],
@@ -256,7 +256,7 @@ export function __jsEvalReturn() {
         .join("$$$");
       return {
         vodId,
-        title: Host.html.selectText(html, "h1"),
+        title: Host.html.text(html, "h1"),
         sources: Host.text.parseDelimitedSources(playFrom, playUrl),
       };
     },

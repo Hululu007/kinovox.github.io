@@ -41,12 +41,12 @@ Setting `format: "auto"` enables automatic gzip/deflate decompression and format
 
 ## 3. Live Real-Time Danmaku (`plugin_js_v1`)
 
-When a live plugin's `getDanmaku()` returns `runtime: { driver: "plugin_js_v1" }`, Rust owns the native WebSocket socket & timers and calls five synchronous callbacks:
+When a live plugin's `getDanmaku()` returns `runtime: { driver: "plugin_js_v1" }`, Rust owns the native WebSocket socket & timers and calls five synchronous methods attached to `LiveParsePlugin` (or `module.exports`), where session state is stored in JS keyed by `payload.connectionId`:
 
-- `createDanmakuSession(ctx)` -> `{ state, writes?, timer?, messages? }`
-- `onDanmakuOpen(ctx)` -> emit join packet + `{ timer: { mode: "heartbeat", intervalMs } }`
-- `onDanmakuFrame(ctx)` -> decode `bytesBase64` / `text` (supports `Host.runtime.inflateZlib`)
-- `onDanmakuTick(ctx)` -> emit periodic keepalive packet
-- `destroyDanmakuSession(ctx)` -> cleanup on disconnect
+- `createDanmakuSession({ connectionId, protocolId, protocolVersion, roomId, userId, args, headers, transport })` -> `{ writes?, timer?, poll?, messages? }`
+- `onDanmakuOpen({ connectionId })` -> emit join packet + `{ timer: { mode: "heartbeat", intervalMs } }`
+- `onDanmakuFrame({ connectionId, frameType: "binary" | "text", bytesBase64?, text? })` -> decode binary/text frame (supports `Host.runtime.inflateZlib`)
+- `onDanmakuTick({ connectionId, reason })` -> emit periodic keepalive packet
+- `destroyDanmakuSession({ connectionId, reason })` -> cleanup session map entry on disconnect
 
 Output messages accept `nickname` / `userName`, `text`, hex or RGB numeric `color`, optional `image`, and mixed `segments[]`.

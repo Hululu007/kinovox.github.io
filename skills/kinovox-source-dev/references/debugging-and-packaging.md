@@ -114,7 +114,7 @@ Compress-Archive -Path manifest.json,index.js,danmaku.js,lib,assets -Destination
 ```
 
 ### Pre-Publish Checklist
-- Root `id` and every `item.id` match `[a-zA-Z0-9._-]{1,128}`.
+- Root `id` and every `item.id` match `^[a-z0-9][a-z0-9._-]{1,63}$` (2–64 lowercase ASCII chars).
 - `requiredPermissions` uses only valid enum values (`network:public`, `network:lan`, `storage`, `auth:session`, `local_proxy`).
 - Zero Node/Browser globals (`fetch`, `document`, `crypto-js`, `axios`, `cheerio`).
 - Every `Host.http` `timeout` is in **seconds** (not ms); manifest `timeoutMs` is in **milliseconds**.

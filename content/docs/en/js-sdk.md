@@ -11,7 +11,7 @@ Download the TypeScript definitions: [`kinovox-sdk.d.ts`](/sdk/kinovox-sdk.d.ts)
 
 - **Heap cap**: `64 MB` per worker; **Stack cap**: `512 KB`
 - **Timeouts**: `8s` per VOD call (`20s` for `cloud:*` sources, `5s` per-source search budget), `30s` per Live call
-- **Worker pool**: Max `4` concurrent workers, evicted after `45s` idle
+- **Worker pool**: Max `12` concurrent workers globally (`3` per plugin), evicted after `45s` idle
 - **Package bounds**: `4 MB` max single `.js`, `64 MB` max extracted `.zip` (`512` files), `4 MB` max `require("./...")` file
 - **Globals**: `window = self = globalThis`, `console`, `atob`, `btoa`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, jailed `require(specifier)`, and `Host.capabilities`
 
@@ -34,7 +34,7 @@ const hasKinovoxCrypto = !!(Host.capabilities && Host.capabilities.crypto);
 
 - `Host.http.request(options)`, `get(url, opts?)`, `post(url, body?, opts?)`, `put(url, body?, opts?)`, `patch(url, body?, opts?)`, `delete(url, opts?)`, `head(url, opts?)`
 - `Host.http.batch(requests, concurrency = 4)` -> `Promise<Array<{ ok, response?, error? }>>`
-- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, multipart?, timeout? (seconds), followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId?, channel?: "auto"|"native"|"ureq", headersPreset?: "browser"|"raw" }` (`brotli` & `gzip` responses decoded transparently)
+- Options: `{ url, method?, headers?, params?, body?, bodyBase64?, json?, form?, multipart?, timeout? (seconds), followRedirects?, maxRedirects?, insecureTls?, responseType?: "text"|"bytes"|"base64", cookieJar?, platformId?, authMode?: "platform_cookie"|"login_transaction", transactionId?, channel?: "auto"|"native"|"ureq", headersPreset?: "browser"|"raw" }` (`method` supports `GET|POST|HEAD|PUT|PATCH|DELETE|PROPFIND|OPTIONS|MKCOL`; `brotli` & `gzip` responses decoded transparently)
 - Response: `{ ok, status, statusCode, url, finalUrl, headers, setCookieHeaders, body, bodyText, bodyBase64, bytes?, json<T>(), header(name) }` (`res.header("Content-Type")` is case-insensitive)
 - **Anti-bot Transport & Challenge Handling**: Under the default `channel: "auto"`, requests automatically upgrade from `ureq` to the OS-native TLS stack (`libcurl` on Windows/Linux, `NSURLSession` on macOS/iOS, `HttpURLConnection` on Android) with 30-minute per-host affinity, and automatically trigger a single-flight embedded WebView prompt for Cloudflare 5s JS / Turnstile challenges. Captured `cf_clearance` + `User-Agent` stay isolated in local `cache/http_clearance.json` (30m TTL, proxy-scoped, never synced via WebDAV). Override in debugging via `KINOVOX_HTTP_PROXY` (loopback excluded) and `KINOVOX_HTTP_BACKEND=auto|native|ureq`.
 

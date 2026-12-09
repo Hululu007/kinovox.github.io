@@ -68,7 +68,7 @@ skills/kinovox-source-dev/
 ├── SKILL.md                                  # 触发规则、Driver 矩阵与核心避坑契约
 ├── references/
 │   ├── manifest-v1.md                        # kinovox.manifest/v1 全字段、继承、去广告与错误码
-│   ├── vod-scripting-and-examples.md         # KinovoxVod 8 个接口契约 + 8 套可运行完整示例
+│   ├── vod-scripting-and-examples.md         # KinovoxVod 8 个接口契约 + 9 套可运行完整示例
 │   ├── cloud-drive.md                        # 网盘源（Host.cloud、8 种槽位与续签中继）
 │   ├── live-angellive.md                     # AngelLive ZIP / plugins.json、9 个方法与登录态
 │   ├── danmaku.md                            # VOD 弹幕三层解析 + Live WebSocket plugin_js_v1

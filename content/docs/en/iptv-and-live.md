@@ -269,34 +269,39 @@ Attach exports to `globalThis.LiveParsePlugin` (or `module.exports`). Both synch
 })(globalThis);
 ```
 
-And `danmaku.js` (`plugin_js_v1`, listed in `preloadScripts`):
+And `danmaku.js` (`plugin_js_v1`, listed in `preloadScripts`, attached to `LiveParsePlugin` with JS `Map` keyed by `connectionId`):
 
 ```js
-(function (global) {
+(function () {
   "use strict";
+  const sessions = new Map();
+  const plugin = (globalThis.LiveParsePlugin = globalThis.LiveParsePlugin || {});
 
-  global.createDanmakuSession = function (desc) {
-    return {
-      state: { roomId: String(desc.roomId || ""), token: String((desc.args && desc.args.token) || "") }
-    };
+  plugin.createDanmakuSession = function (desc) {
+    sessions.set(desc.connectionId, {
+      roomId: String(desc.roomId || ""),
+      token: String((desc.args && desc.args.token) || "")
+    });
+    return {};
   };
 
-  global.onDanmakuOpen = function (ctx) {
+  plugin.onDanmakuOpen = function (payload) {
+    const s = sessions.get(payload.connectionId);
+    if (!s) return {};
     return {
-      state: ctx.state,
-      writes: [{ kind: "text", text: JSON.stringify({ op: "join", roomId: ctx.state.roomId, token: ctx.state.token }) }],
+      writes: [{ kind: "text", text: JSON.stringify({ op: "join", roomId: s.roomId, token: s.token }) }],
       timer: { mode: "heartbeat", intervalMs: 30000 }
     };
   };
 
-  global.onDanmakuTick = function (ctx) {
-    return { state: ctx.state, writes: [{ kind: "text", text: JSON.stringify({ op: "ping" }) }] };
+  plugin.onDanmakuTick = function () {
+    return { writes: [{ kind: "text", text: JSON.stringify({ op: "ping" }) }] };
   };
 
-  global.onDanmakuFrame = function (ctx, frame) {
-    let raw = frame.text || "";
-    if (frame.kind === "binary" && frame.bytesBase64) {
-      raw = Host.codec.decodeText(Host.runtime.inflateZlib(frame.bytesBase64), "utf-8");
+  plugin.onDanmakuFrame = function (payload) {
+    let raw = payload.text || "";
+    if (payload.frameType === "binary" && payload.bytesBase64) {
+      raw = Host.codec.decodeText(Host.runtime.inflateZlib(payload.bytesBase64), "utf-8");
     }
     const messages = [];
     if (raw) {
@@ -307,11 +312,13 @@ And `danmaku.js` (`plugin_js_v1`, listed in `preloadScripts`):
         }
       } catch (_) {}
     }
-    return { state: ctx.state, messages };
+    return { messages };
   };
 
-  global.destroyDanmakuSession = function () {};
-})(globalThis);
+  plugin.destroyDanmakuSession = function (payload) {
+    sessions.delete(payload.connectionId);
+  };
+})();
 ```
 
 ### 6. Packaging & Diagnostic Logging

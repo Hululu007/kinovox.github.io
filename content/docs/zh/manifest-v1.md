@@ -15,7 +15,7 @@ description: 详尽定义 kinovox.manifest/v1 清单的顶层与条目字段、m
 | 字段 | 类型 | 必填 | 说明 |
 | :--- | :--- | :---: | :--- |
 | `schema` | `string` | 是 | 固定等于 `"kinovox.manifest/v1"` |
-| `id` | `string` | 推荐 | 仅允许 `[a-zA-Z0-9._-]`（1–128 字符）；若省略则由规范化来源 URL 的 SHA-256 自动派生（`derivedId: true`） |
+| `id` | `string` | 推荐 | 仅允许小写 `^[a-z0-9][a-z0-9._-]{1,63}$`（2–64 字符，须以小写字母或数字开头）；若省略则由规范化来源 URL 的 SHA-256 自动派生（`derivedId: true`） |
 | `name` | `string` | 是 | 显示在「扩展与源」与点播源选择器中的清单名称 |
 | `author` | `string` | 否 | 清单作者或维护组织名称 |
 | `homepage` | `string` | 否 | 项目主页 URL |
@@ -23,7 +23,7 @@ description: 详尽定义 kinovox.manifest/v1 清单的顶层与条目字段、m
 | `ttlSec` | `number` | 否 | 建议的缓存保鲜时间（秒） |
 | `minAppVersion` | `string` | 否 | 最低要求的 Kinovox SemVer 版本号；若宿主低于此版本将拒绝整份清单并报 `UpgradeRequired` |
 | `requiredPermissions` | `ManifestPermission[]` | 否 | 清单级权限要求，包含未知权限时阻断加载（不可静默忽略） |
-| `mirrors` | `string[]` | 否 | 全局镜像地址/前缀池，供下载脚本与包含清单时自动故障转移 |
+| `mirrors` | `string[]` | 否 | 全局镜像 URL 模板池（每项必须包含 `{url}` 占位符），供下载脚本与包含清单时自动故障转移 |
 | `includes` | `string[]` | 否 | 引用的子清单 URL 列表，允许模块化拆分并具备环路与数量上限检测 |
 | `network` | `NetworkConfig` | 否 | 清单级默认网络配置，继承合并到每个 `item.network` |
 | `resolvers` | `ResolverConfig[]` | 否 | 公共解析器定义池，通过 `item.vod.resolverIds` 引用 |
@@ -76,8 +76,7 @@ description: 详尽定义 kinovox.manifest/v1 清单的顶层与条目字段、m
       "headers": {
         "Referer": "https://player.example.com/"
       },
-      "match": ["\\.m3u8(\\?|$)", "\\.mp4(\\?|$)"],
-      "blockUrlRegex": ["ad\\.example", "/promo/"],
+      "match": [".m3u8", ".mp4"],
       "userAgent": "Kinovox/1.0",
       "timeoutMs": 12000
     }
@@ -325,7 +324,7 @@ description: 详尽定义 kinovox.manifest/v1 清单的顶层与条目字段、m
 ## 2. `mirrors` 容灾与 `includes` 拆分
 
 - **故障转移顺序**：下载插件脚本或资源时，依次尝试 `item.source.url` 与 `item.source.urls[]`，全部失败后自动把地址重映射到 `mirrors[]` 中的镜像站点继续尝试，大幅缓解国内直连 Raw 域名超时问题。
-- **`includes` 安全与容错**：解析子清单时自动跟踪访问链防止循环引用（`IncludeLimitExceeded`），限制最大递归深度与条目总数；若个别子清单网络出错，只记录非致命 `ManifestWarning`，不影响主体清单加载。
+- **`includes` 安全与容错**：解析子清单时自动跟踪访问链防止循环引用（`INCLUDE_CYCLE`）、超深度（`maxDepth = 3`）或超数量（`maxIncludes = 16`），遇到异常或子清单网络出错时仅跳过对应分支并记录非致命 `ManifestWarning`，不影响主体清单加载；仅在最终展开后总条目数超过 `500` 时返回 `IncludeLimitExceeded`。
 
 ## 3. 条目全字段（RawManifestItem）
 
@@ -333,20 +332,20 @@ description: 详尽定义 kinovox.manifest/v1 清单的顶层与条目字段、m
 
 | 字段 | 类型 / 合法值 | 说明 |
 | :--- | :--- | :--- |
-| `id` | `string` | 条目唯一 ID（同清单内不可重复） |
+| `id` | `string` | 条目唯一 ID，同清单内不可重复，且必须满足 `^[a-z0-9][a-z0-9._-]{1,63}$`（2–64 位小写字符） |
 | `name` | `string` | 界面展示名称 |
 | `driver` | `"cms" \| "t4" \| "script_js" \| "http_api" \| "playlist" \| "angellive_zip"` | 执行器类型；遇到旧客户端尚不支持的新值会转为 `Unknown` 并标为 `unsupported` |
 | `capabilities` | `("live" \| "vod" \| "danmaku")[]` | 非空能力数组 |
 | `requiredPermissions` | `ManifestPermission[]` | 条目级权限声明，遇见未知权限会阻断该条目（`BlockedBySecurity`） |
 | `source` | `{ url, urls?, format?, entry?, version?, sha256?, minAppVersion?, apiVersion? }` | `format` 为 `"auto" \| "js" \| "zip"`；`apiVersion` 为脚本接口代数（默认 `1`，高于当前客户端支持上限会标为 `upgrade_required`）；若填写 64 位 Hex `sha256` 则下载时强制校验 |
-| `meta` | `{ icon?, localeNames?, tags?, geoHint?, nsfw?, enabledByDefault? }` | `nsfw: true` 受本机 5 连击开关保护；`tags` 支持点播源弹窗分类筛选（如 `电影`/`剧集`/`短剧`/`动漫`）；`enabledByDefault` 默认为 `true` |
+| `meta` | `{ icon?, localeNames?, tags?, geoHint?, nsfw?, enabledByDefault? }` | `nsfw: true` 受本机 5 连击开关保护；点播站源弹窗会自动按 `2 <= 出现次数 < 总数` 的 clean `tags` 生成分组标签（自动剔除 `原生态js`/`cms`/`t4`/`js`/`采集`/`搜索`/`筛选`/`xptv`/`nsfw`/`原画直出` 等噪声标签），推荐直接打 `电影`/`剧集`/`网盘` 等内容标签；`enabledByDefault` 默认为 `true` |
 | `network` | `NetworkConfig` | 条目级网络覆写配置 |
 | `rateLimit` | `{ maxConcurrent?, minIntervalMs? }` | 单源并发上限与最小请求间隔（毫秒），防止触发上游风控 |
 | `cachePolicy` | `{ homeTtlSec?, detailTtlSec? }` | 点播首页与详情内存缓存 TTL（秒，范围 `1..=3600`） |
 | `auth` | `{ mode?, methods?, cookieDomains?, slots? }` | 登录需求声明（如 `methods: ["qr", "webview", "cookie"]`；网盘脚本填 `slots: ["cloud:quark"]` 等，支持全部 8 个内置槽位：`cloud:quark`、`cloud:uc`、`cloud:115`、`cloud:aliyun`、`cloud:tianyi`、`cloud:baidu`、`cloud:123`、`cloud:pikpak`） |
 | `configSchema` | `ConfigFieldSchema[]` | 声明用户可编辑表单字段（见下文） |
 | `config` | `Record<string, any>` | 默认参数字典，与本地覆盖合并后作为 `payload.config` 传入脚本 |
-| `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `danmakuIds` 按顺序赋予对应弹幕提供源 `+10000` 优先级加权；`defaultSkip` 含 `{ introSec, outroSec }`（单源默认跳过片头/片尾） |
+| `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `filterable: true` 且存在异构站点时会在选源弹窗顶部显示“支持筛选”切换按钮；`danmakuIds` 按顺序赋予对应弹幕提供源 `+10000 - idx * 10` 优先级加权；`defaultSkip` 含 `{ introSec, outroSec }`（单源默认跳过片头/片尾） |
 | `live` | `{ danmaku? }` | 直播条目元配置（如是否宣称支持实时弹幕） |
 | `danmaku` | `{ protocol?, format?, priority?, autoMatch? }` | `protocol` 可选 `"dandanplay" \| "danmu_api"`；`format` 可选 `"auto" \| "bilibili_xml" \| "dandanplay_json" \| "dplayer_json"` |
 | `playback` | `{ userAgent?, headers?, relay?, playerHints? }` | `relay` 仅限 `"auto" \| "always" \| "off"`（网盘 CDN 常拒播放器直连 Range，建议设 `"always"`）；`playerHints` 含 `{ hwdec, demuxerFormat, preferCodec, lowLatency, rangeSeek }` |
@@ -382,7 +381,7 @@ description: 详尽定义 kinovox.manifest/v1 清单的顶层与条目字段、m
 
 ## 6. `resolvers` 与 HLS `adRules`
 
-- **`resolvers`**：当 `play()` 返回解析占位（如 `parse: 1`）时，Rust 解析器根据 `vod.resolverIds` 调用解析地址。`url` 与 `headers` 支持 `{url}` 和 `{config.<key>}` 模板替换（严禁包含 `..` 等非法路径段）。`blockUrlRegex` 可用于屏蔽已知广告回传地址。
+- **`resolvers`**：当 `play()` 返回解析占位（如 `parse: true`）或匹配 `match` 子串时，Rust 解析器根据 `vod.resolverIds` 调用 `mode: "json"` 解析接口。当前执行层仅对 `r.url` 进行 `{url}` 和 `{config.<key>}` 模板替换（`r.headers` 为静态字典、`r.match` 为普通子串包含匹配而非正则；`blockUrlRegex` 为 Schema 预留字段，严禁包含 `..` 等非法路径段）。
 - **`adRules`**：当 HLS 播放走本地 HTTP 中继（`relay` 为 `"auto"` 或 `"always"`）且主机或 `itemIds` 命中规则时，自动执行：
   - `stripDiscontinuity: true`：剔除 `#EXT-X-DISCONTINUITY` 隔断的插播片段；
   - `stripOffHostSegments: true`：剔除与主列表域不一致的三方广告切片；

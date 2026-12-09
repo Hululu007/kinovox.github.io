@@ -15,7 +15,7 @@ Kinovox 使用通过 `rquickjs` 静态编译进 Rust 二进制的 **QuickJS (ES2
 | **JS 引擎堆上限** | `64 MB` / Worker |
 | **调用栈上限** | `512 KB` |
 | **单次执行超时** | 点播 `8 秒`（网盘源 `20 秒`，聚合搜索单源预算 `5 秒`）/ 直播插件 `30 秒` |
-| **Worker 池并发** | 最多常驻 `4` 个 Worker；空闲 `45 秒` 后自动回收销毁 |
+| **Worker 池并发** | 全局上限 **`12`** 个 Worker、单插件上限 **`3`** 个；空闲 `45 秒` 后自动回收销毁 |
 | **包体与模块限制** | 单文件 `.js <= 4 MB`；`.zip` 解压后 `<= 64 MB`（`<= 512` 文件）；`require()` 单模块 `<= 4 MB` 且禁止跳出包目录 |
 | **SSRF 防护** | 默认阻止请求 `127.0.0.1`、`::1` 及私网网段（包括 30x 重定向跳），除非清单获本机授权 |
 
@@ -47,7 +47,8 @@ Host.capabilities // {
 //   crypto: true, aesCfb: true, aesOfb: true, des: true, rsa: true,
 //   rsaOaep: true, rsaSign: true, pbkdf2: true, sm4: true,
 //   codec: true, text: true, cache: true, require: true, runtime: true,
-//   danmaku: true, resolvers: true, localProxy: true
+//   danmaku: true, resolvers: true, localProxy: true,
+//   streamingRelay: true, cloudSession: true
 // }
 ```
 
@@ -71,14 +72,14 @@ Host.capabilities // {
 | 字段 | 类型 | 说明 |
 | :--- | :--- | :--- |
 | `url` | `string` | 必填，目标 HTTP/HTTPS URL |
-| `method` | `"GET" \| "POST" \| "HEAD" \| "PUT" \| "PATCH" \| "DELETE"` | 请求方法 |
+| `method` | `"GET" \| "POST" \| "HEAD" \| "PUT" \| "PATCH" \| "DELETE" \| "PROPFIND" \| "OPTIONS" \| "MKCOL"` | 请求方法 |
 | `headers` | `Record<string, string>` | 请求头 |
 | `params` | `Record<string, string>` | 自动 URL 编码追加至查询串 |
 | `body` / `bodyBase64` | `string` | 原始文本体或 Base64 编码二进制请求体 |
 | `json` / `form` / `multipart` | `unknown` / `Record` / `Part[]` | 自动设置 `application/json`、`x-www-form-urlencoded` 或 `multipart/form-data`（支持对象映射与二进制 `valueBase64` 片段）；响应自动透明解压 `gzip` / `brotli (br)` |
 | `timeout` | `number` | **单位：秒** |
 | `followRedirects` / `maxRedirects` | `boolean` / `number` | 重定向跟踪开关与最大跳数 |
-| `insecureTls` | `boolean` | 跳过证书验证（仅在本地授权时有效） |
+| `insecureTls` | `boolean` | 跳过证书验证（在 `Host.http.request` 中传入直接生效；清单声明态 `manifest.network.insecureTls` 仍需本机授权） |
 | `responseType` | `"text" \| "bytes" \| "base64"` | 响应解码模式 |
 | `cookieJar` / `platformId` / `authMode` / `transactionId` | `boolean \| string` | 启用 Cookie Jar；`authMode` 支持 `"platform_cookie" \| "login_transaction"` |
 | `channel` | `"auto" \| "native" \| "ureq"` | 传输通道覆盖：默认 `"auto"` 先走 `ureq`，遇 `403/429`/CF 自动升级至分平台原生 TLS 栈并缓存域名亲和 30 分钟；`"native"` 直走原生栈；`"ureq"` 强制纯 Rust `ureq` |

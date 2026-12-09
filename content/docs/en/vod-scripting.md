@@ -1,6 +1,6 @@
 ---
-title: VOD Source Authoring Cookbook (8 Complete Recipes)
-description: Eight practical recipes for Kinovox VOD sources — CMS/T4, HTML filters, AES/HMAC APIs, DASH+subtitles+danmaku, multi-module ZIP proxy, domain failover+Next.js, RSA+GB18030+S2T/T2S, and user config+resolver+stream renewal.
+title: VOD Source Authoring Cookbook (9 Complete Recipes)
+description: Nine practical recipes for Kinovox VOD sources — CMS/T4, HTML filters, AES/HMAC APIs, DASH+subtitles+danmaku, multi-module ZIP proxy, domain failover+Next.js, RSA+GB18030+S2T/T2S, user config+resolver+stream renewal, and cloud-drive sources.
 ---
 
 Reference [`kinovox-sdk.d.ts`](/sdk/kinovox-sdk.d.ts) at the top of your `.js` file (`/// <reference path="../sdk/kinovox-sdk.d.ts" />`) for full IntelliSense, or install the [Official AI Skill](/docs/ai-skill/).
@@ -161,7 +161,7 @@ async function play({ playData }) {
     streams: [
       {
         label: "4K HDR (DASH)",
-        quality: "2160p",
+        quality: 2160,
         codec: "hevc",
         videoUrl: "https://cdn.example.com/video_4k.m4s",
         audioUrl: "https://cdn.example.com/audio_flac.m4s",

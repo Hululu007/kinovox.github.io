@@ -36,7 +36,7 @@ interface KinovoxVodPlugin {
     episodeId: string;
     playData: string;
     config: Record<string, unknown>;
-  }): Promise<SdkMediaPlayResult> | SdkMediaPlayResult;
+  }): Promise<SdkMediaPlayResult | SdkVodPlayShorthand> | SdkMediaPlayResult | SdkVodPlayShorthand;
 
   // 可选：当 play() 返回 kinovox-proxy:// 链接时触发
   proxy?(payload: {
@@ -52,7 +52,6 @@ interface KinovoxVodPlugin {
     keyword: string;
     year?: number | null;
     season?: number | null;
-    episode?: number | null;
     config: Record<string, unknown>;
   }): ...;
 
@@ -125,15 +124,24 @@ interface SdkVodDetail extends SdkVodItem {
 interface SdkMediaPlayResult {
   streams: Array<{
     label: string;                // 如 "4K HEVC" / "1080P"
-    quality?: string | null;
+    quality?: number | null;      // 整数像素高度（u32，如 2160 / 1080；不可传字符串 "1080p"）
     codec?: string | null;
     url?: string | null;          // 单流 URL（MP4 / HLS .m3u8 / FLV / kinovox-proxy://）
     videoUrl?: string | null;     // DASH 分离视频轨（与 audioUrl 配对使用）
     audioUrl?: string | null;     // DASH 分离音频轨
     userAgent?: string | null;
     headers?: Record<string, string>;
+    relay?: "auto" | "always" | "off";
+    parse?: boolean;
     ttlSec?: number | null;
     expiresAt?: number | null;
+    playerHints?: {
+      hwdec?: string | null;
+      demuxerFormat?: string | null;
+      preferCodec?: string[];
+      lowLatency?: boolean | null;
+      rangeSeek?: boolean | null;
+    } | null;
   }>;
   subtitles?: Array<{
     label: string;
@@ -141,8 +149,14 @@ interface SdkMediaPlayResult {
     format?: string | null;       // "srt" | "ass" | "vtt"
     url?: string | null;
     body?: string | null;         // 支持直接传内联字幕文本
+    headers?: Record<string, string>;
   }>;
-  audioTracks?: Array<{ label: string; lang?: string | null; url: string }>;
+  audioTracks?: Array<{
+    label: string;
+    lang?: string | null;
+    url: string;
+    headers?: Record<string, string>;
+  }>;
   skip?: {
     intro?: [number, number] | null;  // 单位秒，支持小数，如 [5.5, 92.25]
     outro?: [number, number] | null;
@@ -155,6 +169,7 @@ interface SdkMediaPlayResult {
     headers?: Record<string, string>;
     comments?: Array<{ timeSec: number; mode?: number; color?: number; text: string }>;
   }>;
+  renewable?: boolean;
 }
 ```
 
@@ -188,4 +203,4 @@ interface SdkProxyResponse {
 | `PARSE_ERROR` | 否 | 上游返回 JSON/XML 无效或无法提取有效播放链 |
 | `NOT_FOUND` | 否 | 影片/条目不存在，或者该条目含 `meta.nsfw: true` 但本机未开启 NSFW |
 | `SCRIPT_ERROR` | 否 | QuickJS 脚本抛出未捕获异常、越界 `require` 或返回值字段非法 |
-| `SCRIPT_TIMEOUT` | 是 | QuickJS 单次执行超时（VOD 上限 8 秒 / Live 上限 30 秒） |
+| `SCRIPT_TIMEOUT` | 是 | QuickJS 单次执行超时（普通 VOD 上限 8 秒；`cloud:*` 网盘 VOD 默认 20 秒；Live 上限 30 秒） |

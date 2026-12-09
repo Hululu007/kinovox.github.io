@@ -14,7 +14,7 @@ Every method receives a single payload object (including `config`, merged from `
 | `detail` | **Required** | `{ vodId, config }` | `SdkVodDetail` (with `sources: SdkVodPlaySource[]`, or legacy `vod_play_from`/`vod_play_url`) |
 | `play` | **Required** | `{ vodId, sourceId, episodeId, playData, config }` | `SdkMediaPlayResult` (with `streams[]`, or flat `{ url, headers?, parse? }`) |
 | `proxy` | If using `kinovox-proxy://` | `{ path, query, params, headers, config }` | `SdkProxyResponse` (`status`, `contentType`, `body` \| `bodyBase64` \| `bodyBytes` \| `upstreamUrl`, `stripImageHeader`) |
-| `searchDanmaku` | Optional | `{ keyword, year?, season?, episode?, config }` | `{ matches: SdkDanmakuSearchMatch[] }` |
+| `searchDanmaku` | Optional | `{ keyword, year?, season?, config }` | `{ matches: SdkDanmakuSearchMatch[] }` |
 | `getDanmaku` | Optional | `{ episodeId?, title?, episode?, playUrl?, config }` | `{ comments?, url?, format? }` |
 
 ### Core Data Shapes
@@ -25,14 +25,14 @@ Every method receives a single payload object (including `config`, merged from `
 - **`SdkMediaPlayResult`**:
   ```json
   {
-    "streams": [{ "label": "HD", "quality": "1080p", "url": "https://cdn.example.com/v.m3u8", "headers": { "Referer": "https://site.example.com/" } }],
+    "streams": [{ "label": "HD", "quality": 1080, "url": "https://cdn.example.com/v.m3u8", "headers": { "Referer": "https://site.example.com/" } }],
     "subtitles": [{ "label": "简体中文", "lang": "zh-CN", "format": "ass", "url": "https://..." }],
     "audioTracks": [{ "label": "国语", "lang": "zh", "url": "https://..." }],
     "skip": { "intro": [5.5, 92.0], "outro": [2420.0, 2550.0] },
     "danmakuTracks": [{ "label": "弹幕池", "format": "bilibili_xml", "url": "https://..." }]
   }
   ```
-- **Errors & Logging**: Throw `Host.makeError(code, msg)` or `Host.raise(code, msg)`. Standard error codes: `NETWORK_ERROR`, `TIMEOUT`, `INVALID_RESPONSE`, `PARSE_FAILED`, `NOT_FOUND`, `AUTH_FAILED`, `RATE_LIMITED`, `BLOCKED`, `UNSUPPORTED`, `PLUGIN_ERROR`, `PROXY_ERROR`, `INVALID_ARGUMENT`. Use `console.log/warn/error` freely — all logs and JS stack traces write to `<data_dir>/cache/diagnostic.log` (**10 MB** cap).
+- **Errors & Logging**: Throw `Host.makeError(code, msg)` or `Host.raise(code, msg)`. Recognized mapped codes: `NETWORK_ERROR`, `TIMEOUT`, `SCRIPT_TIMEOUT`, `RATE_LIMITED`, `AUTH_REQUIRED`, `BLOCKED_BY_SECURITY`, `PARSE_ERROR`, `NOT_FOUND`, `CANCELLED`, `UNSUPPORTED_METHOD` (arbitrary codes map to `SCRIPT_ERROR`). Use `console.log/warn/error` freely — all logs and JS stack traces write to `<data_dir>/cache/diagnostic.log` (**10 MB** cap).
 
 ---
 
@@ -183,7 +183,7 @@ Every method receives a single payload object (including `config`, merged from `
       const jsonText = Host.text.extractJson(html, "var player_aaaa=");
       const player = JSON.parse(jsonText || "{}");
       if (!player || !player.url) {
-        Host.raise("PARSE_FAILED", "player_aaaa.url not found on " + playData);
+        Host.raise("PARSE_ERROR", "player_aaaa.url not found on " + playData);
       }
       let rawUrl = String(player.url);
       if (player.encrypt === 1) rawUrl = unescape(rawUrl);
@@ -214,7 +214,7 @@ Every method receives a single payload object (including `config`, merged from `
 
     const base = String((config && config.apiBase) || "https://app.example.com");
     const secret = String((config && config.hmacSecret) || "");
-    if (!secret) Host.raise("AUTH_FAILED", "Missing hmacSecret in item settings");
+    if (!secret) Host.raise("AUTH_REQUIRED", "Missing hmacSecret in item settings");
 
     const ts = String(Math.floor(Host.time.nowMillis() / 1000));
     const sig = Host.crypto.hmac("sha256", secret, "nonce:" + ts);
@@ -222,7 +222,7 @@ Every method receives a single payload object (including `config`, merged from `
       json: { ts: ts, sig: sig },
       timeout: 5
     });
-    if (!res.ok) Host.raise("AUTH_FAILED", "Handshake HTTP " + res.status);
+    if (!res.ok) Host.raise("AUTH_REQUIRED", "Handshake HTTP " + res.status);
     const data = res.json();
     Host.cache.set("session_nonce", data, 1800);
     return data;
@@ -285,7 +285,7 @@ async play({ playData, config }) {
     streams: [
       {
         label: "4K HDR (DASH)",
-        quality: "2160p",
+        quality: 2160,
         codec: "hevc",
         videoUrl: info.videoUrl,
         audioUrl: info.audioUrl,

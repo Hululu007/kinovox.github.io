@@ -12,7 +12,7 @@ Required files inside archive root (max **64 MB** extracted, **512** files):
 example-live-1.0.5.zip
 ├── manifest.json         # REQUIRED AngelLive plugin metadata
 ├── index.js              # REQUIRED entry exporting globalThis.LiveParsePlugin (or module.exports)
-├── danmaku.js            # optional preloadScripts + plugin_js_v1 danmaku handler
+├── danmaku.js            # optional preloadScripts + plugin_js_v1 handler attached to LiveParsePlugin
 └── assets/
     └── icon.png          # optional icon referenced by manifest.icon
 ```

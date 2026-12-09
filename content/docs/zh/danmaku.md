@@ -17,11 +17,11 @@ Kinovox 内置两套独立且互不干扰的原生弹幕系统：**面向电影/
 
 ### 片名清洗与手动重绑
 
-自动匹配前，引擎通过 `clean_media_title` 自动清洗剧名中的噪音词（例如 `4K`、`1080P`、`HD`、`国语`、`粤语`、`抢先版`、`全xx集` 等），并从集数标题提取 `episodeNumber`；用户在播放 HUD 中也可以随时使用「**搜索弹幕**」切换匹配条目或微调时间偏移（如 `±0.5s` / `±2s`），绑定结果按剧集持久化记忆。
+自动匹配前，引擎通过 `clean_media_title` 自动清洗剧名中的噪音词（先剥离 `[]`/`【】`/`()` 括号片段与 `第X季`/`Season N`/`SNN`，再移除 `4K`、`1080P`、`720P`、`HDR`、`BD`、`HD`、`国语`、`粤语`、`日语`、`英语`、`双语`、`中字`、`中文字幕`、`完结`、`全集`、`未删减`、`高清`、`修复版` 等标签），并从集数标题提取 `episodeNumber`；用户在播放 HUD 中也可以随时使用「**搜索弹幕**」切换匹配条目或微调时间偏移（如 `±0.5s` / `±2s`），绑定结果按剧集持久化记忆。
 
 ### 原生支持的 3 种时间轴格式
 
-当 `format` 为 `"auto"`（默认）或显式指定以下值时，Rust 解析器会自动完成 Gzip/Deflate 解压和格式嗅探：
+当 `format` 为 `"auto"`（默认）或显式指定以下值时，HTTP 请求层会自动处理 `gzip`/`deflate` 传输压缩，随后 Rust 解析器根据解码后的 UTF-8 内容自动嗅探并解析以下 3 种格式：
 
 #### 1. `bilibili_xml`（B 站标准 XML）
 
@@ -92,7 +92,7 @@ Kinovox 内置两套独立且互不干扰的原生弹幕系统：**面向电影/
 ```js
 /// <reference path="../sdk/kinovox-sdk.d.ts" />
 globalThis.KinovoxVod = {
-  async searchDanmaku({ keyword, year, season, episode, config }) {
+  async searchDanmaku({ keyword, year, season, config }) {
     const res = await Host.http.get("https://dm.example.com/search", {
       params: { q: keyword }
     });
@@ -101,7 +101,7 @@ globalThis.KinovoxVod = {
         episodeId: String(it.epId),
         animeTitle: it.title,
         episodeTitle: it.epName,
-        episodeNumber: it.epNum || episode || 1,
+        episodeNumber: it.epNum || 1,
         commentCount: it.count || 0
       }))
     };
@@ -127,52 +127,62 @@ globalThis.KinovoxVod = {
 
 ## 二、直播实时弹幕状态机（`plugin_js_v1`）
 
-当直播插件（`LiveParsePlugin`）的 `getDanmaku({ roomId, userId })` 返回结构中包含 `runtime: { driver: "plugin_js_v1" }` 时，**Rust 弹幕工作线程负责全部原生 WebSocket I/O 与心跳调度**，并同一沙盒内驱动以下 5 个同步无阻塞状态机回调：
+当直播插件（`LiveParsePlugin`）的 `getDanmaku({ roomId, userId })` 返回结构中包含 `runtime: { driver: "plugin_js_v1" }` 时，**Rust 弹幕工作线程负责全部原生 WebSocket I/O 与心跳调度**，并从 `LiveParsePlugin`（或 `module.exports`）上调用以下 5 个同步无阻塞状态机回调（由 JS 侧自行以 `connectionId` 映射表维护会话状态）：
 
-| 回调函数 | 触发时机 | 返回契约 |
+| 回调函数（`LiveParsePlugin.*`） | 触发时机与入参 | 返回契约 |
 | :--- | :--- | :--- |
-| `createDanmakuSession(ctx)` | 建连之前初始化状态 | `{ state, writes?, timer?, messages? }` |
-| `onDanmakuOpen(ctx)` | WebSocket 握手成功 | 下发认证包 `writes` 与定时器 `{ mode: "heartbeat", intervalMs }` |
-| `onDanmakuFrame(ctx)` | 收到服务端消息帧（`binary` 的 `bytesBase64` 或 `text`） | `{ state, writes?, messages? }` |
-| `onDanmakuTick(ctx)` | 到达 `intervalMs` 心跳间隔 | `{ state, writes?, messages? }` |
-| `destroyDanmakuSession(ctx)` | 离开直播间或断线清理 | `void` |
+| `createDanmakuSession(payload)` | 建连之前初始化：`{ connectionId, protocolId, protocolVersion, roomId, userId, args, headers, transport }` | `{ writes?, timer?, poll?, messages? }` |
+| `onDanmakuOpen(payload)` | WebSocket 握手成功：`{ connectionId }` | 下发认证包 `writes` 与定时器 `{ mode: "heartbeat", intervalMs }` |
+| `onDanmakuFrame(payload)` | 收到服务端消息帧：`{ connectionId, frameType: "binary" \| "text", bytesBase64?, text? }` | `{ writes?, timer?, poll?, messages? }` |
+| `onDanmakuTick(payload)` | 到达 `intervalMs` 心跳间隔：`{ connectionId, reason }` | `{ writes?, timer?, poll?, messages? }` |
+| `destroyDanmakuSession(payload)` | 离开直播间或断线清理：`{ connectionId, reason }` | `void` |
 
 ### 实时弹幕脚本示例（带 zlib 解包与表情混排）
 
 ```js
-// preloadScripts: ["danmaku.js"]
-globalThis.createDanmakuSession = function ({ roomId, args }) {
-  return { state: { roomId: Number(roomId), token: args.token || "" } };
-};
+// preloadScripts: ["danmaku.js"] —— 挂载在 LiveParsePlugin（不可挂在顶层孤立全局函数）
+(function () {
+  const sessions = new Map();
+  const plugin = (globalThis.LiveParsePlugin = globalThis.LiveParsePlugin || {});
 
-globalThis.onDanmakuOpen = function ({ state }) {
-  const authBody = JSON.stringify({ roomid: state.roomId, key: state.token, protover: 2 });
-  return {
-    state,
-    writes: [{ kind: "binary", bytesBase64: buildWsPacket(7, authBody) }],
-    timer: { mode: "heartbeat", intervalMs: 30000 }
+  plugin.createDanmakuSession = function ({ connectionId, roomId, args }) {
+    sessions.set(connectionId, { roomId: Number(roomId), token: (args && args.token) || "" });
+    return {};
   };
-};
 
-globalThis.onDanmakuTick = function ({ state }) {
-  return {
-    state,
-    writes: [{ kind: "binary", bytesBase64: buildWsPacket(2, "[heartbeat]") }]
+  plugin.onDanmakuOpen = function ({ connectionId }) {
+    const s = sessions.get(connectionId);
+    if (!s) return {};
+    const authBody = JSON.stringify({ roomid: s.roomId, key: s.token, protover: 2 });
+    return {
+      writes: [{ kind: "binary", bytesBase64: buildWsPacket(7, authBody) }],
+      timer: { mode: "heartbeat", intervalMs: 30000 }
+    };
   };
-};
 
-globalThis.onDanmakuFrame = function ({ state, kind, bytesBase64, text }) {
-  if (kind !== "binary" || !bytesBase64) return { state, messages: [] };
-  const rawBytes = Host.crypto.base64DecodeBytes(bytesBase64);
-  // 若协议为 zlib 压缩包，直接调用 Rust 原生解压（毫秒级零卡顿）
-  const plainBytes = isZlibBody(rawBytes)
-    ? Host.runtime.inflateZlib(rawBytes.slice(16))
-    : rawBytes;
+  plugin.onDanmakuTick = function () {
+    return {
+      writes: [{ kind: "binary", bytesBase64: buildWsPacket(2, "[heartbeat]") }]
+    };
+  };
 
-  // 支持纯文本 + 内嵌表情图混合 segments：
-  const messages = parsePackets(plainBytes);
-  return { state, messages };
-};
+  plugin.onDanmakuFrame = function ({ frameType, bytesBase64 }) {
+    if (frameType !== "binary" || !bytesBase64) return { messages: [] };
+    const rawBytes = Host.crypto.base64DecodeBytes(bytesBase64);
+    // 若协议为 zlib 压缩包，直接调用 Rust 原生解压（毫秒级零卡顿）
+    const plainBytes = isZlibBody(rawBytes)
+      ? Host.runtime.inflateZlib(rawBytes.slice(16))
+      : rawBytes;
+
+    // 支持纯文本 + 内嵌表情图混合 segments：
+    const messages = parsePackets(plainBytes);
+    return { messages };
+  };
+
+  plugin.destroyDanmakuSession = function ({ connectionId }) {
+    sessions.delete(connectionId);
+  };
+})();
 ```
 
 每条直播 `DanmakuMessage` 兼容字段：`nickname` / `userName`、`text`、`color`（`"#RRGGBB"` 或数字色值）、可选 `image: { url, alt?, width?, height? }` 或图文混排数组 `segments: [{ type: "text" | "image", text?, url?, alt? }]`。

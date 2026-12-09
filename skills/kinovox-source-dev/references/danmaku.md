@@ -9,8 +9,8 @@ Kinovox separates danmaku into two cleanly decoupled protocols:
 ## 1. VOD Danmaku (3-Tier Resolution Order)
 
 1. **`play()` inline `danmakuTracks`**: returned directly on `SdkMediaPlayResult`.
-2. **Plugin hooks `searchDanmaku` / `getDanmaku`**: invoked on the VOD/danmaku JS plugin.
-3. **Linked `http_api` / `script_js` danmaku items**: resolved across `item.vod.danmakuIds` (sorted by `danmaku.priority` desc).
+2. **Enabled Manifest Danmaku Providers (`http_api` / `script_js`)**: providers with `capabilities: ["danmaku"]`; entries listed in `item.vod.danmakuIds` receive a **`+10,000 - idx * 10`** priority boost over remaining providers (`http_api` calls DandanPlay / `danmu_api`, `script_js` calls `searchDanmaku` / `getDanmaku`).
+3. **User Custom API (`vodDanmakuApiUrl`)**: Settings-configured `danmu_api` / DandanPlay URL (`priority: 50`).
 
 ### Supported VOD Formats & Normalized Shape
 | `format` | Expected Payload |
@@ -65,15 +65,15 @@ globalThis.KinovoxVod = {
 
 ## 2. Live WebSocket Danmaku (`plugin_js_v1`)
 
-When `LiveParsePlugin.getDanmaku({ roomId, userId })` returns `runtime: { driver: "plugin_js_v1" }`, Rust owns the native WebSocket I/O + heartbeat timer and invokes 5 callbacks inside the plugin context:
+When `LiveParsePlugin.getDanmaku({ roomId, userId })` returns `runtime: { driver: "plugin_js_v1" }`, Rust owns the native WebSocket I/O + heartbeat timer and invokes 5 callbacks on `globalThis.LiveParsePlugin` (or `module.exports`) — store session state in JS keyed by `payload.connectionId` (Rust does not store/pass `state`):
 
-| Callback | Input Payload | Returned Step Output |
+| Callback (`LiveParsePlugin.*`) | Input Payload | Returned Step Output |
 | :--- | :--- | :--- |
-| `createDanmakuSession` | `{ protocolId, protocolVersion, roomId, userId, args, headers, transport }` | `{ state, writes?, timer?, messages? }` |
-| `onDanmakuOpen` | `{ state, ... }` | `{ state, writes?, timer?, messages? }` (join frame + `{ mode: "heartbeat"\|"off", intervalMs }`) |
-| `onDanmakuFrame` | `{ state, kind: "binary"\|"text", bytesBase64?, text? }` | `{ state, writes?, messages? }` |
-| `onDanmakuTick` | `{ state }` | `{ state, writes?, timer? }` (keepalive heartbeat packet) |
-| `destroyDanmakuSession` | `{ state }` | `void` |
+| `createDanmakuSession` | `{ connectionId, protocolId, protocolVersion, roomId, userId, args, headers, transport }` | `{ writes?, timer?, poll?, messages? }` |
+| `onDanmakuOpen` | `{ connectionId }` | `{ writes?, timer?, poll?, messages? }` (join frame + `{ mode: "heartbeat"\|"off", intervalMs }`) |
+| `onDanmakuFrame` | `{ connectionId, frameType: "binary"\|"text", bytesBase64?, text? }` | `{ writes?, timer?, poll?, messages? }` |
+| `onDanmakuTick` | `{ connectionId, reason }` | `{ writes?, timer?, poll?, messages? }` (keepalive heartbeat packet) |
+| `destroyDanmakuSession` | `{ connectionId, reason }` | `void` |
 
 - **`writes`**: `Array<{ kind: "binary" | "text", bytesBase64?: string, text?: string }>`
 - **`DanmakuMessage`**: `{ nickname?: string, userName?: string, text: string, color?: string | number, image?: { url, alt?, width?, height? }, segments?: Array<{ type: "text"|"image", text?, url?, alt? }> }`
@@ -126,34 +126,43 @@ When `LiveParsePlugin.getDanmaku({ roomId, userId })` returns `runtime: { driver
     }
   }
 
-  global.createDanmakuSession = function (desc) {
-    return { state: { roomId: Number(desc.roomId || 0), token: String((desc.args && desc.args.token) || "") } };
+  const sessions = new Map();
+  const plugin = (global.LiveParsePlugin = global.LiveParsePlugin || {});
+
+  plugin.createDanmakuSession = function (desc) {
+    sessions.set(desc.connectionId, {
+      roomId: Number(desc.roomId || 0),
+      token: String((desc.args && desc.args.token) || "")
+    });
+    return {};
   };
 
-  global.onDanmakuOpen = function (ctx) {
+  plugin.onDanmakuOpen = function (payload) {
+    const s = sessions.get(payload.connectionId);
+    if (!s) return {};
     return {
-      state: ctx.state,
-      writes: [{ kind: "binary", bytesBase64: encodePacket(7, { roomid: ctx.state.roomId, key: ctx.state.token }) }],
+      writes: [{ kind: "binary", bytesBase64: encodePacket(7, { roomid: s.roomId, key: s.token }) }],
       timer: { mode: "heartbeat", intervalMs: 30000 }
     };
   };
 
-  global.onDanmakuTick = function (ctx) {
+  plugin.onDanmakuTick = function () {
     return {
-      state: ctx.state,
       writes: [{ kind: "binary", bytesBase64: encodePacket(2, {}) }]
     };
   };
 
-  global.onDanmakuFrame = function (ctx, frame) {
+  plugin.onDanmakuFrame = function (payload) {
     const messages = [];
-    if (frame.kind === "binary" && frame.bytesBase64) {
-      const bytes = new Uint8Array(Host.crypto.base64DecodeBytes(frame.bytesBase64));
+    if (payload.frameType === "binary" && payload.bytesBase64) {
+      const bytes = new Uint8Array(Host.crypto.base64DecodeBytes(payload.bytesBase64));
       decodePackets(bytes, messages);
     }
-    return { state: ctx.state, messages: messages };
+    return { messages: messages };
   };
 
-  global.destroyDanmakuSession = function () {};
+  plugin.destroyDanmakuSession = function (payload) {
+    sessions.delete(payload.connectionId);
+  };
 })(globalThis);
 ```

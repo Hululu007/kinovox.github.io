@@ -13,12 +13,11 @@ Kinovox treats IPTV / Radio playlists as first-class `driver: "playlist"` source
 ### Per-Channel Attributes (`#EXTINF`)
 ```m3u
 #EXTINF:-1 tvg-id="CCTV1" tvg-name="CCTV-1" tvg-logo="https://img.example.com/cctv1.png" group-title="央视",CCTV-1 综合
-https://cdn1.example.com/cctv1/playlist.m3u8$HD 备用
-https://cdn2.example.com/cctv1/playlist.m3u8$4K 主线
+https://cdn1.example.com/cctv1/playlist.m3u8$HD 备用#https://cdn2.example.com/cctv1/playlist.m3u8$4K 主线
 ```
 - **`group-title`**: category tab name; `#EXTGRP:央视` on its own line is also supported.
 - **`$remark` suffix**: appending `$LineName` to the stream URL creates a selectable quality/line label (`"HD 备用"`, `"4K 主线"`).
-- **Backup lines**: multiple stream URLs under one `#EXTINF` (or identical channel names across `#EXTINF` blocks) automatically merge into multi-line sources for seamless failover.
+- **Backup lines**: chain backup URLs with `#` on the stream line (`url1$Label1#url2$Label2`) OR list separate `#EXTINF` entries sharing the same `(group, channelName)` — bare consecutive URL lines without `#EXTINF` are ignored by the parser.
 
 ### Player & Network Directives (`#EXTVLCOPT` & `#KODIPROP`)
 ```m3u

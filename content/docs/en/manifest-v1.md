@@ -15,13 +15,13 @@ Manifest files must be UTF-8 JSON objects up to **`4 MB`**.
 | Field | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
 | `schema` | `string` | Yes | Must be `"kinovox.manifest/v1"` |
-| `id` | `string` | Recommended | `[a-zA-Z0-9._-]+` (1–128 chars); auto-derived via SHA-256 if omitted |
+| `id` | `string` | Recommended | Lowercase `^[a-z0-9][a-z0-9._-]{1,63}$` (2–64 chars, starting with `[a-z0-9]`); auto-derived via SHA-256 if omitted |
 | `name` | `string` | Yes | Display name in UI |
 | `author` / `homepage` | `string` | No | Maintainer metadata |
 | `updatedAt` / `ttlSec` | `string / number` | No | ISO-8601 timestamp and cache TTL hint in seconds |
 | `minAppVersion` | `string` | No | SemVer floor; older clients reject the manifest with `UpgradeRequired` |
 | `requiredPermissions` | `ManifestPermission[]` | No | Manifest-level permissions (fail-closed on unknown values) |
-| `mirrors` | `string[]` | No | Global CDN mirror prefixes/URLs used for failover |
+| `mirrors` | `string[]` | No | Global CDN mirror URL templates (each entry must contain `{url}`) used for failover |
 | `includes` | `string[]` | No | Modular sub-manifest URLs with cycle detection and partial-failure warnings |
 | `network` | `NetworkConfig` | No | Base HTTP settings merged into every item |
 | `resolvers` | `ResolverConfig[]` | No | Declarative URL resolvers referenced by `vod.resolverIds` |
@@ -37,20 +37,20 @@ Manifest files must be UTF-8 JSON objects up to **`4 MB`**.
 | `capabilities` | `("live" \| "vod" \| "danmaku")[]` | Non-empty capability array |
 | `requiredPermissions` | `ManifestPermission[]` | Item-level permissions |
 | `source` | `{ url, urls?, format?, entry?, version?, sha256?, minAppVersion?, apiVersion? }` | `format`: `"auto" \| "js" \| "zip"`; `apiVersion` (default `1`) marks item `upgrade_required` on older apps; 64-char hex `sha256` verified on download |
-| `meta` | `{ icon?, localeNames?, tags?, geoHint?, nsfw?, enabledByDefault? }` | `nsfw: true` hides the item unless unlocked on the local device |
+| `meta` | `{ icon?, localeNames?, tags?, geoHint?, nsfw?, enabledByDefault? }` | `nsfw: true` hides the item unless unlocked locally; the VOD source picker groups sources dynamically by clean `tags` appearing `2 <= count < total` times (ignoring noise tags like `cms`/`t4`/`js`/`采集`/`搜索`/`筛选`/`xptv`/`nsfw`/`原画直出`/`原生态js`) |
 | `rateLimit` | `{ maxConcurrent?, minIntervalMs? }` | Per-item request concurrency and throttle delay |
 | `cachePolicy` | `{ homeTtlSec?, detailTtlSec? }` | In-memory cache TTL (`1..=3600`s) for `vod` home/detail responses |
 | `auth` | `{ mode?, methods?, cookieDomains?, slots? }` | Auth capabilities (`qr`, `webview`, `cookie`) and cloud slots across all 8 built-in providers (`cloud:quark`, `cloud:uc`, `cloud:115`, `cloud:aliyun`, `cloud:tianyi`, `cloud:baidu`, `cloud:123`, `cloud:pikpak`) |
 | `configSchema` / `config` | `ConfigFieldSchema[]` / `object` | User-editable `text`, `secret`, `bool`, `number`, `select` fields passed via `payload.config` |
 | `live` | `{ danmaku? }` | Live metadata flag indicating real-time `plugin_js_v1` danmaku support |
-| `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `danmakuIds` boosts matching providers by `+10,000` priority; `defaultSkip` (`{ introSec?, outroSec? }`) sets per-source intro/outro skip defaults |
+| `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `filterable: true` enables a "Filterable" header toggle when heterogeneous sources exist; `danmakuIds` boosts matching providers by `+10,000 - idx * 10` priority; `defaultSkip` (`{ introSec?, outroSec? }`) sets per-source intro/outro skip defaults |
 | `danmaku` | `{ protocol?, format?, priority?, autoMatch? }` | `protocol`: `"dandanplay" \| "danmu_api"` |
 | `playback` | `{ userAgent?, headers?, relay?, playerHints? }` | `relay`: `"auto" \| "always" \| "off"` (use `"always"` for cloud CDNs needing Cookie/Referer/Range relay) |
 
 ## 3. Network Merge, `resolvers`, `adRules` & Permissions
 
 - **Network Inheritance**: Scalar options (`userAgent`, `timeoutMs`, `retry` with `maxAttempts`/`backoffMs` for `5xx`/timeout retries, etc.) in `item.network` override `manifest.network`; map fields (`headers`, `query`, `cookies`) merge by key. Remote `insecureTls: true` is treated strictly as a hint requiring explicit local user consent.
-- **`resolvers`**: Expand `{url}` and `{config.<key>}` templates safely when `play()` returns `parse: 1`.
+- **`resolvers`**: Evaluates `mode: "json"` resolvers when `play()` returns `parse: true` or a URL matching `match` (plain substring match, not regex). Template placeholders `{url}` and `{config.<key>}` are expanded in `r.url` (`r.headers` are static; `blockUrlRegex` is reserved in schema).
 - **`adRules`**: Automatically strip `#EXT-X-DISCONTINUITY` ad breaks, off-host TS segments, and `segmentUrlRegex` matches in the local HTTP relay.
 - **Permissions (Fail-Closed)**: Supported permissions are `"network:public"`, `"network:lan"`, `"storage"`, `"auth:session"`, and `"local_proxy"`. Unknown permissions mark items `BlockedBySecurity`.
 
@@ -100,8 +100,7 @@ A single valid `kinovox.manifest/v1` reference covering every root field, all 6 
       "headers": {
         "Referer": "https://player.example.com/"
       },
-      "match": ["\\.m3u8(\\?|$)", "\\.mp4(\\?|$)"],
-      "blockUrlRegex": ["ad\\.example", "/promo/"],
+      "match": [".m3u8", ".mp4"],
       "userAgent": "Kinovox/1.0",
       "timeoutMs": 12000
     }

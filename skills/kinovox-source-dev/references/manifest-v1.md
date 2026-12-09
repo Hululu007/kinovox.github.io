@@ -9,7 +9,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
 ```jsonc
 {
   "schema": "kinovox.manifest/v1",       // REQUIRED exact string
-  "id": "org.example.media-bundle",       // REQUIRED [a-zA-Z0-9._-], 1..128 chars
+  "id": "org.example.media-bundle",       // recommended ^[a-z0-9][a-z0-9._-]{1,63}$ (derived if omitted)
   "name": "Example Media Subscription",   // REQUIRED non-empty display name
   "author": "maintainer",                 // optional
   "homepage": "https://example.com",      // optional HTTP/HTTPS URL
@@ -28,16 +28,16 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
 
 ### Root Field Rules
 - `schema`: must equal `"kinovox.manifest/v1"`.
-- `id`: 1–128 chars `[a-zA-Z0-9._-]`.
-- `includes`: sub-manifests merged recursively; circular or excessive includes fail with `IncludeLimitExceeded`.
-- `mirrors`: fallback `{url}` templates used when downloading scripts, playlists, or sub-manifests fails on primary URLs.
-- `minAppVersion`: semver comparison (`0.9.0`, `1.2.3-beta.1`); if the app is older, affected items get `supportStatus: "upgrade_required"`.
+- `id`: optional if imported from a URL or `local://manifests/` (derived via SHA-256 `url-<16hex>` if omitted); when provided, must match `^[a-z0-9][a-z0-9._-]{1,63}$` (2–64 lowercase chars).
+- `includes`: sub-manifests merged recursively; circular/depth/count limits (`maxDepth=3`, `maxIncludes=16`) skip offending branches and emit non-fatal `ManifestWarning` (`IncludeLimitExceeded` only triggers when total resolved items exceed `500`).
+- `mirrors`: fallback `{url}` templates (every entry must contain `{url}`) used when downloading scripts, playlists, or sub-manifests fails on primary URLs.
+- `minAppVersion`: semver comparison (`0.9.0`, `1.2.3-beta.1`); if the running app is older, the **entire manifest is rejected** with `ManifestErrorCode::UpgradeRequired` (`UPGRADE_REQUIRED`). Per-item `source.minAppVersion` / `source.apiVersion` instead marks individual items `status: "upgrade_required"`.
 
 ## 2. Subscription Item (`RawManifestItem`)
 
 ```jsonc
 {
-  "id": "vod.example.main",               // REQUIRED [a-zA-Z0-9._-], never "playlist:*"
+  "id": "vod.example.main",               // REQUIRED ^[a-z0-9][a-z0-9._-]{1,63}$
   "name": "Example VOD",                  // REQUIRED
   "driver": "script_js",                  // angellive_zip | playlist | cms | t4 | script_js | http_api
   "capabilities": ["vod"],                // live | vod | danmaku
@@ -55,7 +55,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
   "meta": {
     "icon": "https://cdn.example.com/icons/example.png",
     "localeNames": { "zh-CN": "示例影视", "en": "Example VOD" },
-    "tags": ["4k", "anime", "direct"],
+    "tags": ["4k", "anime", "direct"],     // picker dynamically groups tags with 2 <= count < total (ignores cms/t4/js/采集/搜索/筛选/xptv/nsfw/原画直出/原生态js)
     "geoHint": "CN",
     "nsfw": false,                        // hidden unless user enables NSFW toggle in Settings
     "enabledByDefault": true
@@ -100,7 +100,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
   "vod": {
     "searchable": true,
     "quickSearch": true,
-    "filterable": true,
+    "filterable": true,                   // enables picker "Filterable" header toggle when heterogeneous sources exist
     "categories": ["movie", "series", "anime"],
     "resolverIds": ["sniff.default"],
     "danmakuIds": ["danmu.official"],
@@ -142,9 +142,9 @@ Every permission string must be recognized; any unknown value produces `ItemSupp
 | `local_proxy` | Local HTTP relay (`kinovox-proxy://`, HLS rewriting, header injection) |
 
 ### `ItemSupportStatus` Outcomes
-- `supported`: valid driver, known permissions, `minAppVersion` satisfied.
-- `unsupported`: unknown driver (still parsed cleanly, skipped at runtime).
-- `upgrade_required`: `item.minAppVersion` or root `minAppVersion` newer than running Kinovox version.
+- `supported`: valid driver, known permissions, `source.minAppVersion` and `source.apiVersion` satisfied.
+- `unsupported`: unknown driver or unknown `source.format` (still parsed cleanly, skipped at runtime).
+- `upgrade_required`: `item.source.minAppVersion` or `item.source.apiVersion` newer than running Kinovox host.
 - `blocked_by_security`: unknown permission or unsafe TLS/policy violation without local approval.
 
 ## 4. `network`, `resolvers`, and `adRules`
@@ -154,7 +154,7 @@ Every permission string must be recognized; any unknown value produces `ItemSupp
 - `headers`: `Record<string, string>` (merged by header name, item overrides root)
 - `method`: HTTP verb hint (`"GET"` / `"POST"`)
 - `query`: `Record<string, string>` appended query parameters
-- `body`: raw string request body hint
+- `body`: optional JSON value (`serde_json::Value`) request body hint
 - `cookies`: `Record<string, string>` cookie map (merged and forwarded as `Cookie` header)
 - `insecureTls`: boolean — **hint only**! Kinovox ignores remote `insecureTls: true` unless the local user explicitly toggles unsafe TLS trust for that item.
 - `followRedirects`: boolean
@@ -162,16 +162,15 @@ Every permission string must be recognized; any unknown value produces `ItemSupp
 - `retry`: `{ "maxAttempts": 3, "backoffMs": 500 }`
 
 ### `ResolverConfig` (`root.resolvers[]`)
-Used when VOD `play()` returns `{ url, parse: 1 }` or a shared resolver ID is referenced by `vod.resolverIds`:
+Evaluates `mode: "json"` resolvers when VOD `play()` returns `{ url, parse: true }` (when `match` is empty) or a URL matching `match` (plain substring match `.contains()`, not regex). Only `r.url` undergoes `{url}` / `{config.<key>}` template expansion (`r.headers` are static; `blockUrlRegex` is reserved in schema):
 ```json
 {
-  "id": "sniff.default",
-  "mode": "webview",
+  "id": "jx.default",
+  "mode": "json",
   "url": "https://jx.example.com/?url={url}",
   "method": "GET",
   "headers": { "Referer": "https://example.com/" },
-  "match": ["\\.m3u8(\\?|$)", "\\.mp4(\\?|$)"],
-  "blockUrlRegex": ["googleads", "/ad/"],
+  "match": [".m3u8", ".mp4"],
   "userAgent": "Mozilla/5.0",
   "timeoutMs": 12000
 }
@@ -203,11 +202,11 @@ Applies automatic HLS playlist filtering before playback:
 | `MANIFEST_TOO_LARGE` | File exceeds 4 MB cap |
 | `INVALID_SCHEMA` | `schema` !== `"kinovox.manifest/v1"` |
 | `MISSING_REQUIRED_FIELD` | Missing `schema`, `name`, `items`, or item fields |
-| `INVALID_IDENTIFIER` | ID fails `[a-zA-Z0-9._-]`, length 1–128, or reserved `playlist:` |
+| `INVALID_IDENTIFIER` | ID fails `^[a-z0-9][a-z0-9._-]{1,63}$` (2–64 lowercase ASCII chars) |
 | `INVALID_URL` | Non-HTTP(S) URL or malformed URI |
 | `BLOCKED_BY_SECURITY` | Unrecognized permission or forbidden operation |
-| `UPGRADE_REQUIRED` | App version or `apiVersion` exceeds running host |
-| `INCLUDE_LIMIT_EXCEEDED` | Cyclic or too-deep `includes` chain |
+| `UPGRADE_REQUIRED` | Root `minAppVersion` exceeds running host (`item.source.minAppVersion` / `apiVersion` sets item `status: "upgrade_required"`) |
+| `INCLUDE_LIMIT_EXCEEDED` | Total resolved `items` after `includes` expansion exceeds `500` |
 | `NETWORK_ERROR` / `TIMEOUT` | Remote fetch failed or timed out |
 | `HASH_MISMATCH` | Downloaded `source.url` SHA-256 differs from `source.sha256` |
 | `STORAGE_ERROR` | Failed persisting subscription state |
@@ -256,8 +255,7 @@ Applies automatic HLS playlist filtering before playback:
       "headers": {
         "Referer": "https://player.example.com/"
       },
-      "match": ["\\.m3u8(\\?|$)", "\\.mp4(\\?|$)"],
-      "blockUrlRegex": ["ad\\.example", "/promo/"],
+      "match": [".m3u8", ".mp4"],
       "userAgent": "Kinovox/1.0",
       "timeoutMs": 12000
     }
