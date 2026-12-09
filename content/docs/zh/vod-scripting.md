@@ -581,11 +581,23 @@ cargo build --release --bin kinovox-verify
 cargo run --release --bin kinovox-verify -- --script /path/to/scripts --lint-only
 cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --lint-only
 
-# 3. 实机全链路校验本地单脚本（含 VodRelayServer HLS 分片与海报中转实测）
-cargo run --release --bin kinovox-verify -- --script /path/to/my-source.js --probe-stream
+# 3. 实机全链路校验本地单脚本（含搜索、VodRelayServer HLS 分片与海报实测）
+cargo run --release --bin kinovox-verify -- --script /path/to/my-source.js --search "关键词" --probe-stream
 
-# 4. 校验 manifest.json 指定源，并在桌面端弹出原生 WebView 处理 CF 5 秒盾
-cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --only my-cf-source --webview --probe-stream
+# 4. 校验 manifest.json 指定源，支持本地脚本覆写、代理指定（--proxy）及桌面端原生 WebView 处理 CF 5 秒盾
+cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --only my-cf-source --override-script my-cf-source=/path/to/local.js --webview --probe-stream
 ```
 
-- 退出码 `0` = `ok`；`2` = `needs_webview_challenge`（准确识别到 CF 盾而不会误报死链）；`1` = 解析或播放失败。默认使用临时目录隔离运行，不修改桌面端本地缓存（如需复用客户端已过盾凭证可追加 `--use-local-clearance`）。
+- 退出码 `0` = `ok`；`2` = `needs_webview_challenge`（准确识别到 CF 盾而不会误报死链）；`1` = 解析或播放失败。默认使用临时目录隔离运行，不修改桌面端本地缓存（如需复用客户端已过盾凭证可追加 `--use-local-clearance`）；如需经代理验证海外/区域站点可加 `--proxy http://127.0.0.1:<port>`（注入 `KINOVOX_HTTP_PROXY`），严格区分 `direct` / `proxy-only` / `dead`。
+- **真媒体分片验收（拒绝“假 200”）**：`--probe-stream` 内置 `validate_media_payload` 校验，不仅看 HTTP 200，还会实拉 `#EXTM3U` 的首个真实分片字节，拒绝 HTML 错误页、JSON 报错、XML 或嵌套返回 M3U8 假文件，同时兼容 MPEG-TS（`0x47`）、MP4（`ftyp`）及伪装 PNG 头内嵌 `0x47` 切片。
+
+### 常见影视源排障与验收清单
+
+| 现象 / 问题类型 | 常见原因 | 标准修法 |
+| :--- | :--- | :--- |
+| **接口返回 HTTP 200，但播放器黑屏或秒退** | CDN 实际吐回 HTML 拦截页、JSON 403 或嵌套死循环 M3U8 | 必须以 `kinovox-verify --probe-stream` 实测分片字节过关为准，禁止只凭 HTTP 200 判活 |
+| **首页正常但搜不到片 / 搜索报错** | HTML 搜索页触发 JS 质询、选择器混入导航链接，或超出 5 秒单源预算 | 用 `--search <关键词>` 实测；优先切站点自带 AJAX / Suggest JSON 接口（如 `/index.php/ajax/suggest`）并剔除导航噪点 |
+| **接口能通但拉流报 CDN `403`** | 把网页抓包的 `Referer` 或过时 UA 原封不动带入 `streams[].headers` / `playback.headers` | 媒体 CDN 拒收页面 `Referer` 时优先剥离该头；选用现代浏览器/移动端 UA 或默认 `Host.http`（`channel: "auto"` + `headersPreset: "browser"`） |
+| **CMS `/share/` 线路卡顿或优先于直连线路** | 部分苹果 CMS 把慢速 `/share/` 网页线排在 `m3u8` 线之前 | 内置 `cms` 驱动已自动将直连 `m3u8` 线路排在最前，并支持从 `/share/` HTML 自动提取内嵌直链（标记 `renewable: true`）；自定义 `script_js` 建议在 `detail()` 剔除死线路并优先直连 |
+| **改完 `.js` 后客户端行为未更新** | 修改脚本后忘记递增 `manifest.json` 的 `source.version` | 每次更新 `.js` / `.zip` 务必同步递增 `source.version` 以刷新客户端缓存 |
+| **选源弹窗分组乱、单站搜索按钮状态不对** | `meta.tags` 写入过多噪声词，或未准确设置 `searchable` / `quickSearch` / `filterable` | `meta.tags` 控制为 1–3 个简洁分类词（如 `电影`、`网盘`）；`searchable` 控制单站「搜本站」，`quickSearch` 控制全局并发搜，`filterable` 控制弹窗筛选开关 |

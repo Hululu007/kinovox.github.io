@@ -66,11 +66,11 @@ cargo build --release --bin kinovox-verify
 cargo run --release --bin kinovox-verify -- --script path/to/scripts --lint-only
 cargo run --release --bin kinovox-verify -- --manifest path/to/manifest.json --lint-only
 
-# 2. Verify a single local JS script end-to-end (home -> detail -> play -> VodRelayServer HLS segment & poster probe):
-cargo run --release --bin kinovox-verify -- --script path/to/source.js --probe-stream
+# 2. Verify a single local JS script end-to-end including search and real segment-byte probing:
+cargo run --release --bin kinovox-verify -- --script path/to/source.js --search "Keyword" --probe-stream
 
-# 3. Verify selected manifest items with an explicit proxy and JSON output (inherits operator proxy; never hardcode a port):
-cargo run --release --bin kinovox-verify -- --manifest path/to/manifest.json --only site-js --proxy http://127.0.0.1:<port> --probe-stream --json-out report.json
+# 3. Override a manifest item's script locally and test via explicit operator proxy (`KINOVOX_HTTP_PROXY`):
+cargo run --release --bin kinovox-verify -- --manifest path/to/manifest.json --only site-js --override-script site-js=path/to/local.js --search "Keyword" --proxy http://127.0.0.1:<port> --probe-stream --json-out report.json
 
 # 4. Interactive Cloudflare 5s / Turnstile challenge solving on desktop (Windows / macOS / Linux), or reuse Kinovox desktop cache:
 cargo run --release --bin kinovox-verify -- --manifest path/to/manifest.json --only cf-site --webview --probe-stream
@@ -81,7 +81,19 @@ cargo run --release --bin kinovox-verify -- --manifest path/to/manifest.json --o
   - `0` (`ok`): `home` → `detail` → `play` (and `--probe-stream` if set) succeeded cleanly.
   - `2` (`needs_webview_challenge`): Headless run accurately hit a Cloudflare 5s JS / Turnstile wall (`challengedUrls` reported, distinct from dead `403`). Re-run with `--webview` (desktop) or `--use-local-clearance`.
   - `1` (`failed`): Script syntax/contract error, HTTP/TLS failure, zero streams, or stream/segment probe failure (includes `diagnostic.log` tail).
-- Default CLI runs are **isolated** in a temporary directory and do not read or mutate the desktop app's `cache/http_clearance.json` unless `--use-local-clearance` is explicitly passed. Never call legacy `detail(ids)` or `play(flag, id)`, and classify endpoints strictly as `direct`, `proxy-only`, or `dead`.
+- **Real Media Payload Check (`--probe-stream`)**: `kinovox-verify` does NOT treat HTTP `200` + non-empty body as playable. Its `validate_media_payload` check verifies `#EXTM3U` playlists by fetching the first real media segment and rejecting false-200 HTML error pages, JSON errors (`{"code":403,...}`), XML error payloads, and nested playlists returned as segment bytes — while accepting MPEG-TS (`0x47`), MP4 (`ftyp`), and PNG-disguised TS (`\x89PNG...0x47`).
+- Default CLI runs are **isolated** in a temporary directory and do not read or mutate the desktop app's `cache/http_clearance.json` unless `--use-local-clearance` is explicitly passed. Never call legacy `detail(ids)` or `play(flag, id)`, and classify endpoints strictly as `direct`, `proxy-only`, or `dead` (using `--proxy` / `KINOVOX_HTTP_PROXY` when verifying geo-restricted endpoints).
+
+## 3.6 Common VOD Source Pitfalls & Fixes
+
+| Symptom / Failure Pattern | Root Cause | Canonical Fix |
+| :--- | :--- | :--- |
+| **HTTP 200 in probe, but player fails immediately** | Upstream CDN returned an HTML block page, JSON error, XML, or nested M3U8 instead of real media segments | Always verify with `kinovox-verify --probe-stream` (checks actual TS `0x47` / MP4 `ftyp` / PNG-TS segment bytes) |
+| **`home()` works, `search()` returns empty or errors** | HTML search page triggers JS challenge or injects nav links into card selectors, or misses 5s search budget | Test with `--search <keyword>`; prefer site AJAX / JSON Suggest endpoints (e.g. `/index.php/ajax/suggest`), filter non-VOD cards, keep within 5s |
+| **Playback URL returns CDN `403` even though API succeeded** | Blindly forwarding the site's HTML/API `Referer` or an outdated UA into `streams[].headers` / `playback.headers` | Strip page `Referer` from stream headers when CDNs reject it; prefer modern browser/mobile UA or default `Host.http` (`channel: "auto"`, `headersPreset: "browser"`) |
+| **CMS `/share/` line fails or hangs before real `m3u8` plays** | Some CMS feeds list slow `/share/` HTML player pages before direct `.m3u8` lines | Built-in `cms` driver automatically prioritizes direct `m3u8` lines first and extracts embedded `.m3u8` from `/share/` HTML (`renewable: true`); in `script_js`, prune dead lines and rank direct lines first in `detail()` |
+| **Updated `.js` pushed, client still runs old logic** | Modified script without bumping `source.version` in `manifest.json` | Always bump `source.version` (e.g. `1.0.1`) on every script edit |
+| **Source missing from picker tags or wrong search toggle** | `meta.tags` polluted with noise words, or `vod.searchable`/`quickSearch`/`filterable` misconfigured | Set 1–3 concise content `tags` (e.g. `Movies`, `Cloud`); set `searchable` (single-site), `quickSearch` (multi-site), `filterable` (picker toggle) accurately |
 
 ---
 
@@ -119,4 +131,6 @@ Compress-Archive -Path manifest.json,index.js,danmaku.js,lib,assets -Destination
 - Zero Node/Browser globals (`fetch`, `document`, `crypto-js`, `axios`, `cheerio`).
 - Every `Host.http` `timeout` is in **seconds** (not ms); manifest `timeoutMs` is in **milliseconds**.
 - Every secret/token config uses `type: "secret"` in `configSchema` (never hardcoded into public manifests).
-- `source.sha256` (if set) matches the exact compressed artifact bytes.
+- `source.sha256` (if set) matches the exact compressed artifact bytes, and `source.version` is incremented after any `.js`/`.zip` edit.
+- Verified both `--search <keyword>` and `--probe-stream` via `kinovox-verify` (not HTTP `200` alone).
+- `meta.tags` uses 1–3 clean content labels (no noise tags) and `vod.{searchable,quickSearch,filterable}` match actual script support.

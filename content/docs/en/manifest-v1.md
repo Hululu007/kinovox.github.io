@@ -36,14 +36,14 @@ Manifest files must be UTF-8 JSON objects up to **`4 MB`**.
 | `driver` | `"cms" \| "t4" \| "script_js" \| "http_api" \| "playlist" \| "angellive_zip"` | Executor driver |
 | `capabilities` | `("live" \| "vod" \| "danmaku")[]` | Non-empty capability array |
 | `requiredPermissions` | `ManifestPermission[]` | Item-level permissions |
-| `source` | `{ url, urls?, format?, entry?, version?, sha256?, minAppVersion?, apiVersion? }` | `format`: `"auto" \| "js" \| "zip"`; `apiVersion` (default `1`) marks item `upgrade_required` on older apps; 64-char hex `sha256` verified on download |
+| `source` | `{ url, urls?, format?, entry?, version?, sha256?, minAppVersion?, apiVersion? }` | `format`: `"auto" \| "js" \| "zip"`; always bump `version` after `.js`/`.zip` edits to bust client cache; `apiVersion` (default `1`) marks item `upgrade_required` on older apps; 64-char hex `sha256` verified on download |
 | `meta` | `{ icon?, localeNames?, tags?, geoHint?, nsfw?, enabledByDefault? }` | `nsfw: true` hides the item unless unlocked locally; the VOD source picker groups sources dynamically by clean `tags` appearing `2 <= count < total` times (ignoring noise tags like `cms`/`t4`/`js`/`采集`/`搜索`/`筛选`/`xptv`/`nsfw`/`原画直出`/`原生态js`) |
 | `rateLimit` | `{ maxConcurrent?, minIntervalMs? }` | Per-item request concurrency and throttle delay |
 | `cachePolicy` | `{ homeTtlSec?, detailTtlSec? }` | In-memory cache TTL (`1..=3600`s) for `vod` home/detail responses |
 | `auth` | `{ mode?, methods?, cookieDomains?, slots? }` | Auth capabilities (`qr`, `webview`, `cookie`) and cloud slots across all 8 built-in providers (`cloud:quark`, `cloud:uc`, `cloud:115`, `cloud:aliyun`, `cloud:tianyi`, `cloud:baidu`, `cloud:123`, `cloud:pikpak`) |
 | `configSchema` / `config` | `ConfigFieldSchema[]` / `object` | User-editable `text`, `secret`, `bool`, `number`, `select` fields passed via `payload.config` |
 | `live` | `{ danmaku? }` | Live metadata flag indicating real-time `plugin_js_v1` danmaku support |
-| `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `filterable: true` enables a "Filterable" header toggle when heterogeneous sources exist; `danmakuIds` boosts matching providers by `+10,000 - idx * 10` priority; `defaultSkip` (`{ introSec?, outroSec? }`) sets per-source intro/outro skip defaults |
+| `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `searchable` enables single-site "Search This Site", `quickSearch` enables multi-site search, `filterable: true` enables a "Filterable" toggle (`cms` driver auto-prioritizes direct `m3u8` over `/share/` & extracts embedded `/share/` streams); `danmakuIds` boosts matching providers by `+10,000 - idx * 10`; `defaultSkip` (`{ introSec?, outroSec? }`) sets intro/outro skip defaults |
 | `danmaku` | `{ protocol?, format?, priority?, autoMatch? }` | `protocol`: `"dandanplay" \| "danmu_api"` |
 | `playback` | `{ userAgent?, headers?, relay?, playerHints? }` | `relay`: `"auto" \| "always" \| "off"` (use `"always"` for cloud CDNs needing Cookie/Referer/Range relay) |
 

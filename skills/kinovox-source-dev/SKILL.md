@@ -35,6 +35,7 @@ Pick the **simplest** `driver` and matching `capabilities` for the target:
 8. **Bundle & text limits**: Max manifest size **4 MB**; max single JS **4 MB**; max ZIP **64 MB** extracted (max 512 files); max `Host.cache` **256 keys / 8 MB** total. Never leave unencrypted keys in shared repos without marking secret fields as `type: "secret"` in `configSchema`.
 9. **Diagnostics (`cache/diagnostic.log`)**: `console.log/info/warn/error/debug`, unhandled JS stack traces, and `Host.http` failures (`>= 400` or timeouts) write automatically to `<data_dir>/cache/diagnostic.log` (single file, **10 MB** cap, overwritten on app launch).
 10. **Anti-bot / Cloudflare Transport**: Under default `channel: "auto"`, `Host.http` fills missing browser headers (`headersPreset: "browser"`), upgrades `403`/`429`/CF requests to platform-native TLS stacks (`libcurl` / `NSURLSession` / `HttpURLConnection`) with 30m domain affinity, and opens a one-shot embedded WebView challenge for 5s JS / Turnstile walls (`cache/http_clearance.json`). Scripts usually need zero changes; only pass `channel: "native"`, `headersPreset: "raw"`, or stream `relay: "always"` when an upstream CDN demands it.
+11. **`source.version` Cache-Busting & API vs. Stream Headers**: Always increment `source.version` in `manifest.json` after editing any `.js`/`.zip` — otherwise clients serve the cached script. Do not blindly forward page scraping `Referer` or stale UA into `streams[].headers`: if a CDN rejects playback with `403`, strip page `Referer` first and use a modern browser/mobile UA.
 
 ## 3. Progressive Routing (Load Only What You Need)
 
@@ -59,8 +60,8 @@ git clone --depth 1 https://github.com/kinovox/kinovox.git && cd kinovox
 cargo build --release --bin kinovox-verify
 # Fast offline QuickJS syntax + KinovoxVod contract + manifest check (single file or directory):
 cargo run --release --bin kinovox-verify -- --script path/to/scripts --lint-only
-# Full live end-to-end check (home -> detail -> play -> VodRelayServer HLS/poster + optional --webview):
-cargo run --release --bin kinovox-verify -- --script path/to/source.js --probe-stream
+# Full live end-to-end check (home -> detail -> search -> play -> VodRelayServer real segment probe):
+cargo run --release --bin kinovox-verify -- --script path/to/source.js --search "关键词" --probe-stream
 ```
 
-See [references/debugging-and-packaging.md](references/debugging-and-packaging.md) Section 3.5 for `--manifest`, `--override-script`, `--webview`, `--use-local-clearance`, and exit codes (`0` / `2` / `1`).
+See [references/debugging-and-packaging.md](references/debugging-and-packaging.md) Section 3.5–3.6 for `--manifest`, `--override-script`, `--search`, `--proxy`, `--webview`, real segment payload validation, common VOD pitfalls, and exit codes (`0` / `2` / `1`).

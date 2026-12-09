@@ -343,11 +343,23 @@ cargo build --release --bin kinovox-verify
 cargo run --release --bin kinovox-verify -- --script /path/to/scripts --lint-only
 cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --lint-only
 
-# 3. Verify a standalone local JS file end-to-end + probe VodRelayServer segments and poster relay
-cargo run --release --bin kinovox-verify -- --script /path/to/my-source.js --probe-stream
+# 3. Verify a standalone local JS file end-to-end including search and real segment-byte probing
+cargo run --release --bin kinovox-verify -- --script /path/to/my-source.js --search "Keyword" --probe-stream
 
-# 4. Verify specific manifest items and pop a native WebView window for CF challenges on desktop
-cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --only my-cf-source --webview --probe-stream
+# 4. Verify manifest items with optional local script override, proxy (--proxy), and desktop WebView challenge
+cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --only my-cf-source --override-script my-cf-source=/path/to/local.js --webview --probe-stream
 ```
 
-- Exit codes: `0` (`ok`), `2` (`needs_webview_challenge` — CF 5s / Turnstile detected rather than misclassified as dead `403`), `1` (`failed`). Runs are isolated in a temp directory by default; pass `--use-local-clearance` to reuse an existing desktop clearance cache.
+- Exit codes: `0` (`ok`), `2` (`needs_webview_challenge` — CF 5s / Turnstile detected rather than misclassified as dead `403`), `1` (`failed`). Runs are isolated in a temp directory by default; pass `--use-local-clearance` to reuse an existing desktop clearance cache, or `--proxy http://127.0.0.1:<port>` (`KINOVOX_HTTP_PROXY`) to verify geo-restricted sites and classify sources cleanly as `direct` / `proxy-only` / `dead`.
+- **Real segment payload verification (rejecting false 200s)**: `--probe-stream` runs `validate_media_payload` on `#EXTM3U` playlists and real first-segment bytes — rejecting false-200 HTML block pages, JSON error responses, XML, and recursive playlist segments while accepting MPEG-TS (`0x47`), MP4 (`ftyp`), and PNG-disguised TS (`\x89PNG...0x47`).
+
+### Common VOD Source Pitfalls & Verification Checklist
+
+| Symptom / Failure Pattern | Root Cause | Standard Fix |
+| :--- | :--- | :--- |
+| **HTTP 200 in probe, but playback fails immediately** | Media CDN returned an HTML block page, JSON error, XML, or nested playlist instead of real segments | Always verify with `kinovox-verify --probe-stream` (probing actual TS `0x47` / MP4 `ftyp` / PNG-TS bytes), never trust HTTP 200 alone |
+| **`home()` works, `search()` returns empty or errors** | HTML search page triggers JS challenge, captures nav links, or exceeds the 5s per-source budget | Always run `--search <keyword>`; prefer site AJAX / Suggest JSON endpoints (e.g. `/index.php/ajax/suggest`), prune non-VOD cards, stay under 5s |
+| **API succeeds, CDN returns `403` on stream URL** | Blindly forwarding page scraping `Referer` or an outdated UA into `streams[].headers` / `playback.headers` | Strip page `Referer` when CDNs reject it; use a modern browser/mobile UA or default `Host.http` (`channel: "auto"`, `headersPreset: "browser"`) |
+| **CMS `/share/` lines hang ahead of direct `m3u8` lines** | Feeds place slow `/share/` HTML pages before direct `.m3u8` URLs | Built-in `cms` driver automatically ranks direct `m3u8` ahead of `/share/` and extracts embedded `.m3u8` from `/share/` HTML (`renewable: true`); in `script_js`, prune dead lines and rank fast lines first in `detail()` |
+| **Updated `.js` pushed, client still runs old script** | Modified script without incrementing `source.version` in `manifest.json` | Always bump `source.version` (e.g. `1.0.1`) on every `.js`/`.zip` edit to bust client cache |
+| **Missing picker tags or mismatched search toggles** | `meta.tags` contains noise labels, or `searchable`/`quickSearch`/`filterable` mismatch script behavior | Keep `meta.tags` to 1–3 concise content tags; set `searchable` (single-site), `quickSearch` (global aggregated), and `filterable` (picker toggle) accurately |

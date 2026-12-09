@@ -47,7 +47,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
     "urls": ["https://backup.example.com/plugins/example.js"],
     "format": "js",                       // auto | js | zip
     "entry": "index.js",                  // optional entry override inside ZIP
-    "version": "1.2.0",
+    "version": "1.2.0",                    // ALWAYS bump on script/ZIP edits to bust client cache
     "sha256": "e3b0c442...",              // optional hex digest checked on download
     "minAppVersion": "0.9.0",             // optional Kinovox SemVer floor
     "apiVersion": 1                       // optional script API version (default 1; triggers upgrade_required if newer)
@@ -98,8 +98,8 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
     "danmaku": true
   },
   "vod": {
-    "searchable": true,
-    "quickSearch": true,
+    "searchable": true,                   // enables single-site "Search This Site" mode (plus CMS auto-prioritizes direct m3u8 over /share/ & extracts /share/ HTML)
+    "quickSearch": true,                  // participates in aggregated multi-site search
     "filterable": true,                   // enables picker "Filterable" header toggle when heterogeneous sources exist
     "categories": ["movie", "series", "anime"],
     "resolverIds": ["sniff.default"],
