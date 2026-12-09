@@ -187,7 +187,12 @@
             "mode": { "type": ["string", "null"] },
             "methods": { "type": "array", "items": { "type": "string" } },
             "cookieDomains": { "type": "array", "items": { "type": "string" } },
-            "slots": { "type": "array", "items": { "type": "string" } }
+            "slots": { "type": "array", "items": { "type": "string" } },
+            "loginUrl": { "type": ["string", "null"] },
+            "cookieNames": { "type": "array", "items": { "type": "string" } },
+            "storageKeys": { "type": "array", "items": { "type": "string" } },
+            "userAgent": { "type": ["string", "null"] },
+            "hint": { "type": ["string", "null"] }
           }
         },
         "network": { "$ref": "#/$defs/networkConfig" },

@@ -318,7 +318,28 @@ Cloud-drive plugins run on the exact same `driver: "script_js"` + `KinovoxVod` r
 - **Personal Drive (`quark_drive.js`)**: Call `Host.cloud.quark.listFolder`, `Host.cloud.quark.listFoldersBatch`, and `Host.cloud.quark.playFile(fid, subs)` (which handles `__puus` refresh, raw + transcode streams, and `renewable: true`).
 - **Cloud VOD Sites (HTML or JSON API)**: Scrape cards via `Host.html.*` (`duoduo_pan.js`) or JSON APIs (`quark4k_pan.js`, `aipan_pan.js`), then pass the detail HTML or share refs straight to `await Host.cloud.resolveShareSources(html)` in `detail()` and `await Host.cloud.playShare(playData)` in `play()` — automatically supporting both Quark and UC Pan! Full runnable files live in [`unifangg/kinovox-sources`](https://github.com/unifangg/kinovox-sources/tree/main/scripts).
 
-## 10. Debugging with Diagnostic Log
+## 10. Single-Site VOD WebView Login (`vod:<item.id>`)
+
+For standalone VOD sites requiring a user account (without storing plaintext passwords):
+
+1. Request `"auth:session"` in `requiredPermissions` and set `auth.loginUrl` + `auth.cookieDomains` in `manifest.json` (plus optional `cookieNames` for `HttpOnly`/session cookies, `storageKeys` to capture SPA `localStorage`/`sessionStorage` tokens automatically, `userAgent` override if the site blocks mobile browsers, and `hint`).
+2. The host automatically provisions an isolated slot **`vod:<item.id>`** (scripts cannot read other sites' `vod:*` slots).
+3. In JS, read credentials with `Host.session.getCookieHeader("vod:<item.id>")`. If missing or expired (`401`), call `Host.raise("AUTH_REQUIRED", "...")`; Kinovox automatically opens the embedded WebView sign-in flow and **resumes playback** as soon as login succeeds.
+
+```json
+"auth": {
+  "mode": "cookie",
+  "methods": ["webview", "cookie"],
+  "loginUrl": "https://example.com/login",
+  "cookieDomains": ["example.com", ".example.com"],
+  "cookieNames": ["session_id"],
+  "storageKeys": ["auth:v2"],
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+  "hint": "Sign in to capture your session and resume playback automatically."
+}
+```
+
+## 11. Debugging with Diagnostic Log
 
 > [!TIP]
 > **Anti-bot / Cloudflare sites rarely need script changes**: `Host.http` fills missing Chrome headers automatically, upgrades to OS-native TLS on fingerprint blocks, and opens a one-shot WebView verification prompt for JS/Turnstile challenges (posters and playback on cleared domains are relayed automatically with `cf_clearance`). Use `channel: "native"` only to skip the initial `ureq` probe, `headersPreset: "raw"` when an endpoint rejects browser defaults, and `relay: "always"` on a stream (or `playback.relay: "always"`) only if a separate media CDN blocks `libmpv` directly.
@@ -350,7 +371,7 @@ cargo run --release --bin kinovox-verify -- --script /path/to/my-source.js --sea
 cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --only my-cf-source --override-script my-cf-source=/path/to/local.js --webview --probe-stream
 ```
 
-- Exit codes: `0` (`ok`), `2` (`needs_webview_challenge` — CF 5s / Turnstile detected rather than misclassified as dead `403`), `1` (`failed`). Runs are isolated in a temp directory by default; pass `--use-local-clearance` to reuse an existing desktop clearance cache, or `--proxy http://127.0.0.1:<port>` (`KINOVOX_HTTP_PROXY`) to verify geo-restricted sites and classify sources cleanly as `direct` / `proxy-only` / `dead`.
+- Exit codes: `0` (`ok`), `2` (`needs_webview_challenge` — CF 5s / Turnstile detected rather than misclassified as dead `403`), `1` (`failed`). Runs are isolated in a temp directory by default; pass `--use-local-clearance` or `--use-local-cloud-auth` to reuse existing desktop clearance or `cloud:*` cookies read-only, or `--proxy http://127.0.0.1:<port>` (`KINOVOX_HTTP_PROXY`) to verify geo-restricted sites and classify sources cleanly as `direct` / `proxy-only` / `dead`.
 - **Real segment payload verification (rejecting false 200s)**: `--probe-stream` runs `validate_media_payload` on `#EXTM3U` playlists and real first-segment bytes — rejecting false-200 HTML block pages, JSON error responses, XML, and recursive playlist segments while accepting MPEG-TS (`0x47`), MP4 (`ftyp`), and PNG-disguised TS (`\x89PNG...0x47`).
 
 ### Common VOD Source Pitfalls & Verification Checklist
@@ -362,4 +383,5 @@ cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --
 | **API succeeds, CDN returns `403` on stream URL** | Blindly forwarding page scraping `Referer` or an outdated UA into `streams[].headers` / `playback.headers` | Strip page `Referer` when CDNs reject it; use a modern browser/mobile UA or default `Host.http` (`channel: "auto"`, `headersPreset: "browser"`) |
 | **CMS `/share/` lines hang ahead of direct `m3u8` lines** | Feeds place slow `/share/` HTML pages before direct `.m3u8` URLs | Built-in `cms` driver automatically ranks direct `m3u8` ahead of `/share/` and extracts embedded `.m3u8` from `/share/` HTML (`renewable: true`); in `script_js`, prune dead lines and rank fast lines first in `detail()` |
 | **Updated `.js` pushed, client still runs old script** | Modified script without incrementing `source.version` in `manifest.json` | Always bump `source.version` (e.g. `1.0.1`) on every `.js`/`.zip` edit to bust client cache |
+| **Direct MP4/MKV buffers slowly (~40 KB/s) despite fast multi-thread downloaders** | Upstream throttles single-connection `mpv` range reads | Set `relay: "always"` on the stream or `playback.relay: "always"` to engage the adaptive 4→10 chunked Range relay |
 | **Missing picker tags or mismatched search toggles** | `meta.tags` contains noise labels, or `searchable`/`quickSearch`/`filterable` mismatch script behavior | Keep `meta.tags` to 1–3 concise content tags; set `searchable` (single-site), `quickSearch` (global aggregated), and `filterable` (picker toggle) accurately |

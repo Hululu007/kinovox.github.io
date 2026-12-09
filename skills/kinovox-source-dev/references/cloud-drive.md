@@ -7,7 +7,7 @@ Personal cloud-drive browsers and cloud-share VOD sites use the exact same `driv
 When a manifest item declares any `cloud:*` slot in `auth.slots`:
 
 1. **Relaxed Default Timeout (20s)**: Default execution timeout for `home`, `detail`, and `play` automatically widens from `8s` to **`20s`** (configurable up to `30000` ms via `network.timeoutMs`).
-2. **Concurrent Prefetch Relay (`VodRelayServer`)**: Unless a stream explicitly sets `relay: "off"`, non-HLS direct cloud links automatically route through Kinovox's local `VodRelayServer` — fetching an initial 1 MiB chunk plus a bounded **4-connection x 2 MiB sliding prefetch window** so 4K playback avoids single-connection CDN throttling. Set `"playback": { "relay": "always" }` in the manifest and return `renewable: true` in `MediaPlayResult` so expired direct URLs refresh seamlessly.
+2. **Adaptive Concurrent Prefetch Relay (`VodRelayServer`)**: Unless a stream explicitly sets `relay: "off"`, non-HLS direct links with `cloud:*` (or `relay: "always"`) automatically route through Kinovox's local `VodRelayServer` — fetching a parallel `256 KiB` first chunk plus a `4 × 2 MiB` window on fast origins, and adaptively switching to `512 KiB` chunks with up to a polite `10`-worker cap (+ `12s` straggler hedge) when per-connection throughput is `< 250 KiB/s`. Set `"playback": { "relay": "always" }` in the manifest and return `renewable: true` in `MediaPlayResult` so expired direct URLs refresh seamlessly.
 
 ## 2. All 8 Built-In `cloud:*` Credential Slots
 

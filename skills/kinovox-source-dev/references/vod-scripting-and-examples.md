@@ -436,7 +436,7 @@ globalThis.KinovoxVod = {
 
 Cloud-drive sources reuse the exact same `driver: "script_js"` and `KinovoxVod` contract, backed by built-in **`Host.cloud`** (`Host.runtime.loadBuiltinScript("cloud")`).
 - Manifest requirements: `"auth": { "mode": "cookie", "methods": ["cookie"], "slots": ["cloud:quark", "cloud:uc"] }`, `"requiredPermissions": ["network:public", "auth:session", "local_proxy", "storage"]`, `"playback": { "relay": "always" }`.
-- Host automatically grants `cloud:*` items a **20s** default timeout (`home`/`detail`/`play`) and **automatic 4-worker bounded Range relay** for non-HLS streams unless `relay: "off"`.
+- Host automatically grants `cloud:*` items a **20s** default timeout (`home`/`detail`/`play`) and **adaptive 4→10 worker bounded Range relay** for non-HLS streams (fast `4 × 2 MiB` -> polite `10 × 512 KiB` when `< 250 KiB/s`) unless `relay: "off"`. For single-site authenticated VOD (e.g. `auth.loginUrl` + optional `cookieNames`/`storageKeys`/`userAgent`/`hint`), host auto-grants isolated `vod:<item.id>` slot; read with `Host.session.getCookieHeader("vod:<item.id>")` and call `Host.raise("AUTH_REQUIRED", ...)` to auto-open WebView + resume playback.
 
 ### I-1. Personal Drive (`quark_drive.js` pattern)
 

@@ -7,7 +7,7 @@ Kinovox **personal cloud-drive browsers** and **cloud VOD share-link sites** use
 
 The built-in **[`Host.cloud`](/docs/js-sdk/)** SDK (also exposed via `Host.runtime.loadBuiltinScript("cloud")`) provides high-level Quark & UC helpers, and declaring any `cloud:*` slot in `manifest.json` automatically enables two host-side optimizations:
 1. **Relaxed 20s Default Timeout**: Items with `cloud:*` in `auth.slots` automatically get **20,000 ms** default execution timeout on `home`, `detail`, and `play` (configurable up to `30,000 ms` via `network.timeoutMs`).
-2. **Automatic Bounded Parallel Range Relay**: Non-HLS streams from `cloud:*` sources automatically route through Kinovox's local `VodRelayServer` unless `relay: "off"` is set, splitting open-ended `Range: bytes=X-` requests into a 1 MiB first chunk + 4 concurrent 2 MiB prefetch workers to bypass CDN single-stream throttling.
+2. **Adaptive Bounded Parallel Range Relay**: Non-HLS streams from `cloud:*` sources (or any non-HLS stream/item with `relay: "always"`) automatically route through Kinovox's local `VodRelayServer` — starting with a parallel `256 KiB` first chunk and a `4 × 2 MiB` prefetch window on fast origins, then adaptively switching to `512 KiB` chunks and scaling smoothly up to a polite `10`-worker cap (with a `12s` straggler hedge) whenever per-connection throughput drops below `250 KiB/s`.
 
 ---
 

@@ -40,12 +40,12 @@ Manifest files must be UTF-8 JSON objects up to **`4 MB`**.
 | `meta` | `{ icon?, localeNames?, tags?, geoHint?, nsfw?, enabledByDefault? }` | `nsfw: true` hides the item unless unlocked locally; the VOD source picker groups sources dynamically by clean `tags` appearing `2 <= count < total` times (ignoring noise tags like `cms`/`t4`/`js`/`采集`/`搜索`/`筛选`/`xptv`/`nsfw`/`原画直出`/`原生态js`) |
 | `rateLimit` | `{ maxConcurrent?, minIntervalMs? }` | Per-item request concurrency and throttle delay |
 | `cachePolicy` | `{ homeTtlSec?, detailTtlSec? }` | In-memory cache TTL (`1..=3600`s) for `vod` home/detail responses |
-| `auth` | `{ mode?, methods?, cookieDomains?, slots? }` | Auth capabilities (`qr`, `webview`, `cookie`) and cloud slots across all 8 built-in providers (`cloud:quark`, `cloud:uc`, `cloud:115`, `cloud:aliyun`, `cloud:tianyi`, `cloud:baidu`, `cloud:123`, `cloud:pikpak`) |
+| `auth` | `{ mode?, methods?, cookieDomains?, slots?, loginUrl?, cookieNames?, storageKeys?, userAgent?, hint? }` | Auth capabilities (`qr`, `webview`, `cookie`), built-in cloud slots (`cloud:quark`, `cloud:uc`, `cloud:115`, `cloud:aliyun`, `cloud:tianyi`, `cloud:baidu`, `cloud:123`, `cloud:pikpak`), and per-site VOD WebView login (`loginUrl`, optional `cookieNames`, SPA `storageKeys` capture from `localStorage`/`sessionStorage`, optional `userAgent` override, `hint`) with strict `vod:<item.id>` slot isolation and `[AUTH_REQUIRED]` auto-resume |
 | `configSchema` / `config` | `ConfigFieldSchema[]` / `object` | User-editable `text`, `secret`, `bool`, `number`, `select` fields passed via `payload.config` |
 | `live` | `{ danmaku? }` | Live metadata flag indicating real-time `plugin_js_v1` danmaku support |
 | `vod` | `{ searchable?, quickSearch?, filterable?, categories?, resolverIds?, danmakuIds?, defaultSkip? }` | `searchable` enables single-site "Search This Site", `quickSearch` enables multi-site search, `filterable: true` enables a "Filterable" toggle (`cms` driver auto-prioritizes direct `m3u8` over `/share/` & extracts embedded `/share/` streams); `danmakuIds` boosts matching providers by `+10,000 - idx * 10`; `defaultSkip` (`{ introSec?, outroSec? }`) sets intro/outro skip defaults |
 | `danmaku` | `{ protocol?, format?, priority?, autoMatch? }` | `protocol`: `"dandanplay" \| "danmu_api"` |
-| `playback` | `{ userAgent?, headers?, relay?, playerHints? }` | `relay`: `"auto" \| "always" \| "off"` (use `"always"` for cloud CDNs needing Cookie/Referer/Range relay) |
+| `playback` | `{ userAgent?, headers?, relay?, playerHints? }` | `relay`: `"auto" \| "always" \| "off"` (use `"always"` for cloud CDNs needing Cookie/Referer/Range relay and throttled single-connection direct MP4/MKV streams needing adaptive 4→10 chunked Range prefetch) |
 
 ## 3. Network Merge, `resolvers`, `adRules` & Permissions
 

@@ -7,7 +7,7 @@ Kinovox 中的**个人网盘目录**与**网盘影视站**复用完全同一套�
 
 宿主已经内置了高阶模块 **[`Host.cloud`](/docs/js-sdk/)**（也可通过 `Host.runtime.loadBuiltinScript("cloud")` 获取），并且对所有网盘源自动提供两项专属保护：
 1. **默认超时放宽到 20 秒**：凡是在 `manifest.json` 的 `auth.slots` 中声明了任意 `cloud:*` 槽位的源，`home` / `detail` / `play` 默认执行超时自动从 8 秒放宽到 **20 秒**（最高可通过 `network.timeoutMs` 配置到 `30000` ms）。
-2. **自动并发分片加速中转**：为了绕开部分网盘 CDN 对 `mpv`/`ffmpeg` 开放式单连接 `Range: bytes=X-` 的限速，凡声明了 `cloud:*` 槽位的源，除非流对象显式设置 `relay: "off"`，非 HLS 直链均会**自动经过本地 `VodRelayServer`**——首片 1 MiB + 4 并发 2 MiB 有界分片滑动窗口预取（实测可将 4K 原画拉流速度从 ~100 KB/s 提升至数 MB/s）。
+2. **自适应并发分片加速中转**：为了绕开网盘 CDN 或海外直连节点对单连接 `Range: bytes=X-` 的限速，凡声明了 `cloud:*` 槽位的源（或流/清单显式设置 `relay: "always"` 的非 HLS 直链），均会**自动经过本地 `VodRelayServer`**——首片 `256 KiB` 并行起步，高速源保持温和 `4` 并发 × `2 MiB` 预取窗口，检测到单连接 `< 250 KiB/s` 时自动切换到 `512 KiB` 分片并平滑扩容至克制上限 `10` 并发（配 `12s` 慢块 hedge 重试）。
 
 ---
 

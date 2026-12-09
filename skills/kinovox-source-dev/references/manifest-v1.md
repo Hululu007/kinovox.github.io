@@ -67,7 +67,12 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
     "mode": "cookie",
     "methods": ["qr", "webview", "cookie"],
     "cookieDomains": [".example.com"],
-    "slots": ["cloud:quark"]              // All 8 built-in cloud slots: cloud:quark, cloud:uc, cloud:115, cloud:aliyun, cloud:tianyi, cloud:baidu, cloud:123, cloud:pikpak
+    "slots": ["cloud:quark"],             // Built-in cloud slots: cloud:quark, cloud:uc, cloud:115, cloud:aliyun, cloud:tianyi, cloud:baidu, cloud:123, cloud:pikpak
+    "loginUrl": "https://example.com/login", // Enables isolated vod:<item.id> WebView login & Settings -> Accounts -> VOD Sites entry
+    "cookieNames": ["session_id"],        // Optional cookie whitelist for capture/completion
+    "storageKeys": ["auth:v2"],           // Optional localStorage/sessionStorage keys captured for SPA sites
+    "userAgent": "Mozilla/5.0 ...",       // Optional UA override for login WebView
+    "hint": "Sign in to unlock playback." // Optional user-facing sign-in hint
   },
   "configSchema": [
     {

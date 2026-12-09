@@ -553,6 +553,32 @@ globalThis.KinovoxVod = {
 
 ---
 
+## 范式 10：点播单站点内置网页登录（`vod:<item.id>`）
+
+如果某个独立影视/动漫站点需要用户先登录自己的账号才返回播放地址，不需要让用户在配置里填写明文账号密码：
+
+1. 在 `manifest.json` 的 `requiredPermissions` 加入 `"auth:session"`，并在该条目的 `auth` 中配置 `loginUrl` 与 `cookieDomains`：
+   - 可选 `cookieNames`：仅捕获或判定指定 Cookie 名（含 `HttpOnly` Cookie）；
+   - 可选 `storageKeys`：对把 JWT/Token 存在 `localStorage` 或 `sessionStorage` 的现代 SPA 站点，内置 WebView 会在登录完成后自动提取对应 Key 并合入凭据；
+   - 可选 `userAgent` / `hint`：覆写登录页 UA（例如绕过屏蔽移动端浏览器的站点）并展示登录提示。
+2. 宿主会为该条目自动开放严格隔离的独立槽位 **`vod:<item.id>`**（不可跨站点读取他人 `vod:*` 槽位，也不会修改通用接口结构，保持零破坏性兼容）。
+3. 在脚本中通过 `Host.session.getCookieHeader("vod:<item.id>")` 读取登录态（包含捕获到的 `storageKeys` 键值对）；若尚未登录或上游返回 `401` 失效，抛出 `Host.raise("AUTH_REQUIRED", "请先登录后观看")`，客户端会自动弹出内置全屏/桌面 WebView 登录页并在同步凭据后**自动续播**。
+
+```json
+"auth": {
+  "mode": "cookie",
+  "methods": ["webview", "cookie"],
+  "loginUrl": "https://example.com/login",
+  "cookieDomains": ["example.com", ".example.com"],
+  "cookieNames": ["session_id"],
+  "storageKeys": ["auth:v2"],
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+  "hint": "登录后将自动保存凭证并继续播放。"
+}
+```
+
+---
+
 ## 调试与诊断日志
 
 > [!TIP]
@@ -588,7 +614,7 @@ cargo run --release --bin kinovox-verify -- --script /path/to/my-source.js --sea
 cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --only my-cf-source --override-script my-cf-source=/path/to/local.js --webview --probe-stream
 ```
 
-- 退出码 `0` = `ok`；`2` = `needs_webview_challenge`（准确识别到 CF 盾而不会误报死链）；`1` = 解析或播放失败。默认使用临时目录隔离运行，不修改桌面端本地缓存（如需复用客户端已过盾凭证可追加 `--use-local-clearance`）；如需经代理验证海外/区域站点可加 `--proxy http://127.0.0.1:<port>`（注入 `KINOVOX_HTTP_PROXY`），严格区分 `direct` / `proxy-only` / `dead`。
+- 退出码 `0` = `ok`；`2` = `needs_webview_challenge`（准确识别到 CF 盾而不会误报死链）；`1` = 解析或播放失败。默认使用临时目录隔离运行，不修改桌面端本地缓存（如需只读复用桌面端已过盾/网盘凭据，可追加 `--use-local-clearance` 或 `--use-local-cloud-auth`）；如需经代理验证海外/区域站点可加 `--proxy http://127.0.0.1:<port>`（注入 `KINOVOX_HTTP_PROXY`），严格区分 `direct` / `proxy-only` / `dead`。
 - **真媒体分片验收（拒绝“假 200”）**：`--probe-stream` 内置 `validate_media_payload` 校验，不仅看 HTTP 200，还会实拉 `#EXTM3U` 的首个真实分片字节，拒绝 HTML 错误页、JSON 报错、XML 或嵌套返回 M3U8 假文件，同时兼容 MPEG-TS（`0x47`）、MP4（`ftyp`）及伪装 PNG 头内嵌 `0x47` 切片。
 
 ### 常见影视源排障与验收清单
@@ -600,4 +626,5 @@ cargo run --release --bin kinovox-verify -- --manifest /path/to/manifest.json --
 | **接口能通但拉流报 CDN `403`** | 把网页抓包的 `Referer` 或过时 UA 原封不动带入 `streams[].headers` / `playback.headers` | 媒体 CDN 拒收页面 `Referer` 时优先剥离该头；选用现代浏览器/移动端 UA 或默认 `Host.http`（`channel: "auto"` + `headersPreset: "browser"`） |
 | **CMS `/share/` 线路卡顿或优先于直连线路** | 部分苹果 CMS 把慢速 `/share/` 网页线排在 `m3u8` 线之前 | 内置 `cms` 驱动已自动将直连 `m3u8` 线路排在最前，并支持从 `/share/` HTML 自动提取内嵌直链（标记 `renewable: true`）；自定义 `script_js` 建议在 `detail()` 剔除死线路并优先直连 |
 | **改完 `.js` 后客户端行为未更新** | 修改脚本后忘记递增 `manifest.json` 的 `source.version` | 每次更新 `.js` / `.zip` 务必同步递增 `source.version` 以刷新客户端缓存 |
+| **海外直连 MP4/MKV 缓冲极慢（只有几十 KB/s）** | 上游节点对单连接 TCP 限速，原生播放器单线拉流跑不满带宽 | 在返回流或 `playback` 中开启 `relay: "always"`，自动走本地 4→10 并发自适应分片预取 |
 | **选源弹窗分组乱、单站搜索按钮状态不对** | `meta.tags` 写入过多噪声词，或未准确设置 `searchable` / `quickSearch` / `filterable` | `meta.tags` 控制为 1–3 个简洁分类词（如 `电影`、`网盘`）；`searchable` 控制单站「搜本站」，`quickSearch` 控制全局并发搜，`filterable` 控制弹窗筛选开关 |
