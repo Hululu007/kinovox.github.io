@@ -106,6 +106,7 @@ Max payload size: **4 MB** (`ManifestTooLarge`).
     "searchable": true,                   // enables single-site "Search This Site" mode (plus CMS auto-prioritizes direct m3u8 over /share/ & extracts /share/ HTML)
     "quickSearch": true,                  // participates in aggregated multi-site search
     "filterable": true,                   // enables picker "Filterable" header toggle when heterogeneous sources exist
+    "orientation": "auto",                // auto | landscape | portrait (overridden per item via kind: "short_drama" / orientation)
     "categories": ["movie", "series", "anime"],
     "resolverIds": ["sniff.default"],
     "danmakuIds": ["danmu.official"],

@@ -265,6 +265,7 @@
             "searchable": { "type": ["boolean", "null"] },
             "quickSearch": { "type": ["boolean", "null"] },
             "filterable": { "type": ["boolean", "null"] },
+            "orientation": { "enum": ["auto", "landscape", "portrait", null] },
             "categories": { "type": "array", "items": { "type": "string" } },
             "resolverIds": { "type": "array", "items": { "type": "string" } },
             "danmakuIds": { "type": "array", "items": { "type": "string" } },
