@@ -107,12 +107,12 @@ Kinovox calls `home({ config })`, `category({ categoryId, page, filters, config 
 - `category` and `search`: `{ items: VodItem[], page, hasMore }`
 - `VodItem`: `{ vodId, title, poster?, remark? }`. Legacy `vod_id`, `vod_name`, or `list` is not the supported item contract.
 - `detail`: `{ vodId, title, sources: [{ sourceId, name, episodes: [{ episodeId, name, index, playData }] }] }`
-- `play`: `{ streams: [...] }` or shorthand `{ url, headers?, userAgent?, relay?, parse?, ttlSec?, expiresAt? }`
+- `play`: `{ streams: [...] }` or shorthand `{ url, headers?, userAgent?, relay?, parse?, ttlSec?, expiresAt?, decryption? }`
 
 A source is not usable until the first `featured` item passes through those exact calls and `playData` resolves to a playable URL.
 
 - **`play()` (`SdkMediaPlayResult`)**:
-  - `streams`: `[{ label, quality? (u32 number, never a string like "1080p"), codec?, url?, videoUrl?, audioUrl?, headers?, userAgent?, relay?: "auto"|"always"|"off", parse?, ttlSec?, expiresAt?, playerHints? }]` (use `videoUrl` + `audioUrl` for DASH; return `renewable: true` at result root for expirable cloud/signed links)
+  - `streams`: `[{ label, quality? (u32 number, never a string like "1080p"), codec?, url?, videoUrl?, audioUrl?, headers?, userAgent?, relay?: "auto"|"always"|"off", parse?, ttlSec?, expiresAt?, playerHints?, decryption?: { method: "cenc", key: "<32-char hex>" } }]` (use `videoUrl` + `audioUrl` for DASH; return `renewable: true` at result root for expirable cloud/signed links; use `decryption` for CENC MP4 streams without putting keys in URLs/headers)
   - `subtitles`: `[{ label, lang?, format?: "srt"|"ass"|"vtt", url?, body?, headers? }]`
   - `audioTracks`: `[{ label, lang?, url, headers? }]`
   - `skip`: `{ intro?: [startSec, endSec], outro?: [startSec, endSec], segments?: [{ start, end, kind }] }`

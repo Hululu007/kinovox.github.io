@@ -188,6 +188,8 @@ async function play({ playData }) {
 }
 ```
 
+> **MP4 CENC Stream Decryption (Optional):** When an upstream API serves CENC (`AES-128-CTR`) encrypted HD MP4 streams, attach `decryption: { method: "cenc", key: "<32-char hex>" }` to the stream entry. The Rust host validates and normalizes the hex key and passes it natively to `libmpv` (`demuxer-lavf-o=decryption_key=...`) — never append decryption keys to URLs, headers, or logs.
+
 ## 5. Multi-Module `.zip` + `kinovox-proxy://` Image-Header Stripping
 
 When a site disguises `.ts` segments with a fake `.png`/`.jpg` header before the MPEG-TS `0x47` sync byte, bundle modules in a `.zip` and route through `kinovox-proxy://` with `stripImageHeader: true`:

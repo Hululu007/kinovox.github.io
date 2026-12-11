@@ -142,6 +142,10 @@ interface SdkMediaPlayResult {
       lowLatency?: boolean | null;
       rangeSeek?: boolean | null;
     } | null;
+    decryption?: {
+      method: "cenc";            // MP4 CENC (AES-128-CTR)
+      key: string;               // 32 位十六进制 AES-128 密钥
+    } | null;
   }>;
   subtitles?: Array<{
     label: string;

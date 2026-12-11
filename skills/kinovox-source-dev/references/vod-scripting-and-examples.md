@@ -309,6 +309,8 @@ async play({ playData, config }) {
 }
 ```
 
+> **Encrypted MP4 Streams (`decryption`):** If an upstream API returns CENC (`AES-128-CTR`) encrypted MP4 URLs alongside an external 16-byte content key, attach `decryption: { method: "cenc", key: hexKey32 }` on each stream entry (never put the key in `url`, `headers`, or `console.log`).
+
 ---
 
 ## 6. Example E: Multi-File ZIP + `kinovox-proxy://` + Fake PNG Image Header Stripping

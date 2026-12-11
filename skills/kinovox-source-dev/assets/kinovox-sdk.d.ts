@@ -570,6 +570,13 @@ declare global {
     rangeSeek?: boolean | null;
   }
 
+  interface SdkStreamDecryption {
+    /** Common Encryption (MP4 CENC AES-128-CTR), passed natively to libmpv `demuxer-lavf-o=decryption_key=...`. */
+    method: "cenc";
+    /** 32-character hex AES-128 key (16 bytes). Never leak keys in URLs or logs. */
+    key: string;
+  }
+
   interface SdkMediaPlayResult {
     streams: Array<{
       label: string;
@@ -586,6 +593,7 @@ declare global {
       ttlSec?: number | null;
       expiresAt?: number | null;
       playerHints?: SdkPlayerHints | null;
+      decryption?: SdkStreamDecryption | null;
     }>;
     subtitles?: Array<{
       label: string;
@@ -619,6 +627,7 @@ declare global {
     ttlSec?: number | null;
     expiresAt?: number | null;
     playerHints?: SdkPlayerHints | null;
+    decryption?: SdkStreamDecryption | null;
     subtitles?: SdkMediaPlayResult["subtitles"];
     audioTracks?: SdkMediaPlayResult["audioTracks"];
     skip?: SdkSkipInfo | null;

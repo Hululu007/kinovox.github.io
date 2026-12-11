@@ -17,7 +17,7 @@ Full TypeScript definitions are published in [`kinovox-sdk.d.ts`](/sdk/kinovox-s
 
 ## 2. `SdkMediaPlayResult` & `SdkProxyResponse`
 
-- `streams[]`: `{ label, quality? (u32 number, never a string like "1080p"), codec?, url?, videoUrl?, audioUrl?, userAgent?, headers?, relay?, parse?, ttlSec?, expiresAt?, playerHints? }`
+- `streams[]`: `{ label, quality? (u32 number, never a string like "1080p"), codec?, url?, videoUrl?, audioUrl?, userAgent?, headers?, relay?, parse?, ttlSec?, expiresAt?, playerHints?, decryption?: { method: "cenc"; key: string } }`
 - `subtitles[]`: `{ label, lang?, format?, url?, body?, headers? }`
 - `audioTracks[]`: `{ label, lang?, url, headers? }`
 - `skip`: `{ intro?: [number, number], outro?: [number, number], segments?: [{ start, end, kind }] }`

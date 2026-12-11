@@ -245,6 +245,8 @@ async function play({ playData }) {
 }
 ```
 
+> **MP4 CENC 加密流解密（可选）**：当上游返回基于 CENC (`AES-128-CTR`) 加密的高清 MP4 直链时，可在对应流条目上附加 `decryption: { method: "cenc", key: "<32位十六进制密钥>" }`。Rust 宿主层会做格式校验与小写规范化，并通过原生 `libmpv` 参数完成硬件友好的流式解密；切勿把解密密钥拼入 `url`、`headers` 或日志中。
+
 ---
 
 ## 范式 5：多模块 `.zip` 与 `kinovox-proxy://` 剥离伪装图片切片头
